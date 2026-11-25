@@ -188,14 +188,26 @@ const CLAUDE_EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max']
 const CODEX_EFFORTS = [...CLAUDE_EFFORTS, 'ultra']
 
 // The Claude model that takes over a fresh-context role (an auditor, a panel member, a spec
-// reviewer) once its vendor's quota is used up: the first of Opus and Sonnet that no other member
-// of the same group already is, so the group keeps two models where it can. The role's own fields
-// (lens, id) stay, so its findings and rulings are filed as before.
+// reviewer) once its vendor's quota is used up: the first of Opus, Sonnet and Fable that no other
+// member of the same group already is, or null when all three are, since a duplicate would share
+// a job key and count one model twice. The role's own fields (lens, id) stay, so its findings and
+// rulings are filed as before. `standIn` gives it checkouts, jobs and threads of its own;
+// `threadless` holds until its first turn succeeds, so it is never sent a continuation prompt.
 function claudeStandIn(S, group, m) {
   const taken = new Set(group.filter(x => x !== m && x.vendor === 'claude').map(x => x.key))
+  const pick = ['opus', 'sonnet', 'fable'].find(k => !taken.has(k))
+  if (!pick) return null
   const { key, vendor, model, name, effort, external, ...role } = m
-  const seat = parseSeat(['opus', 'sonnet'].find(k => !taken.has(k)) || 'opus', CLAUDE_EFFORTS.includes(effort) ? effort : 'max')
-  return hostSeat(S.host, { ...role, ...seat })
+  return hostSeat(S.host, { ...role, ...parseSeat(pick, CLAUDE_EFFORTS.includes(effort) ? effort : 'max'), standIn: true, threadless: true })
+}
+
+// errorClass 'quota' from the helper; failing that (a relay that left the field empty), the same
+// reading of the error text as jobs.py's error_class.
+function quotaError(r) {
+  if (!r) return false
+  if (r.errorClass) return r.errorClass === 'quota'
+  const err = String(r.error || '')
+  return /quota|usage.?limit|hit your limit|insufficient credits|out of credits/i.test(err) && !/per.?minute|timed out/i.test(err)
 }
 
 function parseSeat(spec, effortSpec) {
@@ -419,7 +431,8 @@ function newState(config) {
 // What survives when the factory rebuilds the state for a fresh attempt (tier routing, the pair
 // strategy, escalation): the run's diagnostic history, so its report and retro cover the whole run
 // and not just the last attempt. That is the turn log, the agents' process notes, the notes on
-// what was dropped or degraded, the relay failures and the vendor timings. Everything else is
+// what was dropped or degraded, the relay failures, the vendor timings and the vendors whose quota
+// ran out (it doesn't come back for a later attempt). Everything else is
 // per-attempt and starts clean: config, run directory, seats, criteria, ledger and claims,
 // positions, votes, verification and baseline, worktrees, spec review, audit, build and
 // milestones. `blocked` (a vendor's CLI stuck in the sandbox) and `longPosts` (measured against
@@ -432,6 +445,7 @@ function carriedState(S) {
     notes: S.notes.slice(),
     relayFailures: S.relayFailures.slice(),
     vendorTimes: S.vendorTimes.slice(),
+    exhausted: { ...(S.exhausted || {}) },
   }
 }
 
@@ -1510,8 +1524,14 @@ Judge whether the tests that come with this change would catch it breaking. Whet
 A gap is a fact finding when you can show it, and the mutation that survives is the evidence; say which test you would add. Publish a test (below) only to demonstrate a bug you found along the way.`,
 }
 
+// An auditor's name in checkouts, jobs and threads: its lens, and for a stand-in its model too, so
+// it never inherits a checkout, job or thread the vendor it replaced left behind.
+function auditSlot(a) {
+  return a.standIn ? `${a.lens}-${a.key}` : a.lens
+}
+
 function auditCheckout(S, a, round) {
-  return `${S.run.runDir}/snap/${roundTag(round)}-${a.lens}`
+  return `${S.run.runDir}/snap/${roundTag(round)}-${auditSlot(a)}`
 }
 
 function auditPost(S, a, round) {
@@ -1539,7 +1559,7 @@ ${taskBlock(S, 'H')}
 # What you are auditing
 
 - The change, as a diff against the starting commit: ${S.run.room}/${tag}/${W.L}.diff${large}
-- Your own checkout of the changed code: ${auditCheckout(S, a, 'H')}. If it doesn't exist yet, create it with \`${S.cli} materialize --run-dir ${shp(S.run.runDir)} --seat ${W.L} --label ${tag} --name ${roundTag('H')}-${a.lens}\`, which prints its path. Run tests and experiments there; nobody else uses it.
+- Your own checkout of the changed code: ${auditCheckout(S, a, 'H')}. If it doesn't exist yet, create it with \`${S.cli} materialize --run-dir ${shp(S.run.runDir)} --seat ${W.L} --label ${tag} --name ${roundTag('H')}-${auditSlot(a)}\`, which prints its path. Run tests and experiments there; nobody else uses it.
 - The user's own checkout of the repository: ${S.run.repoRoot}. Read only. The code before the change is the diff's base; \`git log\` in your checkout gives the history.
 
 Don't open anything else under ${S.run.room}: it holds the discussion that produced this change, and reading it would cost you the independence you are here for. Write only to your checkout, to ${S.run.room}/tests/ and to your review${tierProfile(S).factory ? '; the verification helper may also write its jobs and logs' : ''}.${auditEvidenceBlock(S, a, W, tag)}
@@ -1583,7 +1603,7 @@ ${mine.map(c => `- [${c.id}] ${c.severity}${c.judgment ? ', judgment' : ''}: ${o
 The author has since made one fix pass:
 - What the fix changed: ${p.delta && p.deltaRound === 'I' ? `${p.deltaPath} (${p.delta.files} files, +${p.delta.added}/−${p.delta.removed})` : `the difference between ${S.run.room}/${S.auditedTag}/${W.L}.diff and ${S.run.room}/${roundTag('I')}/${W.L}.diff`}
 - The author's account of it: ${postPath(S, W.L, 'I')}
-- A checkout of the fixed version: ${auditCheckout(S, a, 'J')}. If it doesn't exist yet, create it with \`${S.cli} materialize --run-dir ${shp(S.run.runDir)} --seat ${W.L} --label ${roundTag('I')} --name ${roundTag('J')}-${a.lens}\`.
+- A checkout of the fixed version: ${auditCheckout(S, a, 'J')}. If it doesn't exist yet, create it with \`${S.cli} materialize --run-dir ${shp(S.run.runDir)} --seat ${W.L} --label ${roundTag('I')} --name ${roundTag('J')}-${auditSlot(a)}\`.
 
 Review only what the fix changed: defects it introduced, and fixes that don't fix what they claim to. Don't re-file findings the fix left alone, and don't widen the review to code the fix didn't touch. This is the last pass and there is no further fix, so what you find here is reported to the user as it is ruled. File fact findings only, each with evidence (a file:line, or a command and the real tail of its output). Leave \`tests\` and \`probes\` empty.
 
@@ -1667,14 +1687,14 @@ Review only what the revision changed: problems it introduced, and revisions tha
 function auditPrompt(S, a, W, round) {
   if (tierProfile(S).architecture) {
     if (round === 'H') return planReviewBody(S, a, W)
-    if (external(a)) return `The review continues. You are still the ${a.lens} reviewer of the same plan; the task and your instructions from before still apply.\n${goalBriefBlock(S)}\n${planRereviewBody(S, a, W)}`
+    if (external(a) && !a.threadless) return `The review continues. You are still the ${a.lens} reviewer of the same plan; the task and your instructions from before still apply.\n${goalBriefBlock(S)}\n${planRereviewBody(S, a, W)}`
     return `You are an independent reviewer of a milestone plan another AI wrote for the task below. You haven't seen how it was made or anything said about it, and that is deliberate. You have no stake in it. Apart from the files named below, don't open anything under ${S.run.room}: it holds the discussion that produced the plan.
 
 ${taskBlock(S, 'J')}
 ${planRereviewBody(S, a, W)}`
   }
   if (round === 'H') return auditBody(S, a, W)
-  if (external(a)) return `The audit continues. You are still the ${a.lens} auditor of the same change; the task and your instructions from before still apply.\n${goalBriefBlock(S)}\n${reauditBody(S, a, W)}`
+  if (external(a) && !a.threadless) return `The audit continues. You are still the ${a.lens} auditor of the same change; the task and your instructions from before still apply.\n${goalBriefBlock(S)}\n${reauditBody(S, a, W)}`
   return `You are an independent auditor, reviewing a change another AI made to complete a task. You haven't seen how it was made or anything said about it, and that is deliberate. You have no stake in it. Apart from the files named below, don't open anything under ${S.run.room}: it holds the discussion that produced the change.
 
 ${taskBlock(S, 'J')}

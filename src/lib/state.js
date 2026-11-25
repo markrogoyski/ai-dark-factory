@@ -77,7 +77,8 @@ function newState(config) {
 // What survives when the factory rebuilds the state for a fresh attempt (tier routing, the pair
 // strategy, escalation): the run's diagnostic history, so its report and retro cover the whole run
 // and not just the last attempt. That is the turn log, the agents' process notes, the notes on
-// what was dropped or degraded, the relay failures and the vendor timings. Everything else is
+// what was dropped or degraded, the relay failures, the vendor timings and the vendors whose quota
+// ran out (it doesn't come back for a later attempt). Everything else is
 // per-attempt and starts clean: config, run directory, seats, criteria, ledger and claims,
 // positions, votes, verification and baseline, worktrees, spec review, audit, build and
 // milestones. `blocked` (a vendor's CLI stuck in the sandbox) and `longPosts` (measured against
@@ -90,6 +91,7 @@ function carriedState(S) {
     notes: S.notes.slice(),
     relayFailures: S.relayFailures.slice(),
     vendorTimes: S.vendorTimes.slice(),
+    exhausted: { ...(S.exhausted || {}) },
   }
 }
 

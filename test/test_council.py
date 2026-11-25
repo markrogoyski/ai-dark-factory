@@ -142,6 +142,8 @@ class ErrorClass(unittest.TestCase):
             ("You\u2019ve hit your usage limit. Visit https://chatgpt.com/settings/usage to purchase more credits or try again at 3:41 PM.", 'quota'),
             ('Claude AI usage limit reached|1764000000', 'quota'),
             ('402 Insufficient credits', 'quota'),
+            ("429 RESOURCE_EXHAUSTED: Quota exceeded for quota metric 'Generate Content API requests per minute'", 'transient'),
+            ("Quota exceeded for quota metric 'Generate Content API requests per day'", 'quota'),
             ('Selected model is at capacity right now', 'transient'),
             ('429 Too Many Requests', 'transient'),
             ('rate limit reached', 'transient'),

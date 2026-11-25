@@ -171,7 +171,10 @@ TRANSIENT = re.compile(r'at capacity|overloaded|rate.?limit|too many requests|\b
 
 # A used-up allowance, in each vendor's words: Codex says "You've hit your usage limit", Claude
 # "usage limit reached", OpenRouter "insufficient credits". It stays used up for the rest of a run.
+# A per-minute limit says "quota" too (Gemini: "Quota exceeded for quota metric '... requests per
+# minute'"), but clears within a minute, so it is transient, not used up.
 QUOTA = re.compile(r'quota|usage.?limit|hit your limit|insufficient credits|out of credits', re.I)
+PER_MINUTE = re.compile(r'per.?minute', re.I)
 
 
 def error_class(err):
@@ -179,7 +182,7 @@ def error_class(err):
     err = err or ''
     if re.search(r'timed out', err, re.I):
         return 'timeout'
-    if QUOTA.search(err):
+    if QUOTA.search(err) and not PER_MINUTE.search(err):
         return 'quota'
     if TRANSIENT.search(err):
         return 'transient'

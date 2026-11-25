@@ -1789,3 +1789,27 @@ describe('tierProfile', () => {
     assert.equal(P('simple').ensemble, false)
   })
 })
+
+describe('quota stand-ins', () => {
+  const L = loadLib()
+  const S = L.newState(L.parseConfig({ task: 'Fix the parser', mode: 'implement' }))
+  test('the stand-in is the first Claude model its group lacks, or none', () => {
+    const astra = L.parseSeat('astra', 'ultra'), seat = k => L.parseSeat(k, 'high')
+    const one = L.claudeStandIn(S, [seat('opus'), astra], astra)
+    assert.deepEqual([one.key, one.vendor, one.effort, one.standIn, one.threadless], ['sonnet', 'claude', 'max', true, true])
+    assert.equal(L.claudeStandIn(S, [astra], astra).key, 'opus')
+    assert.equal(L.claudeStandIn(S, [seat('opus'), seat('sonnet'), seat('fable'), astra], astra), null)
+    const lens = { ...astra, lens: 'correctness', id: 'XC' }
+    const sub = L.claudeStandIn(S, [lens], lens)
+    assert.deepEqual([sub.lens, sub.id, L.auditSlot(sub), L.auditSlot(lens)], ['correctness', 'XC', 'correctness-opus', 'correctness'])
+  })
+  test('quotaError reads the class, or the text when a relay left it empty', () => {
+    const LIMIT = "You've hit your usage limit. Try again at 3:41 PM."
+    assert.equal(L.quotaError({ errorClass: 'quota', error: '' }), true)
+    assert.equal(L.quotaError({ errorClass: 'vendor', error: LIMIT }), false)
+    assert.equal(L.quotaError({ errorClass: '', error: LIMIT }), true)
+    assert.equal(L.quotaError({ errorClass: '', error: "Quota exceeded for quota metric 'requests per minute'" }), false)
+    assert.equal(L.quotaError({ errorClass: '', error: 'timed out waiting on quota' }), false)
+    assert.equal(L.quotaError(null), false)
+  })
+})

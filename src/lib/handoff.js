@@ -104,7 +104,10 @@ function handoffChainDefect(escalation, tier) {
 function handoffCarriedDefect(carried) {
   if (!handoffRecord(carried)) return 'carried must be an object'
   const missing = HANDOFF_HISTORY.find(key => !Array.isArray(carried[key]))
-  return missing ? `carried.${missing} must be an array` : ''
+  if (missing) return `carried.${missing} must be an array`
+  // vendor -> the error that used up its quota (see exhaust in turns.js)
+  const out = carried.exhausted
+  return handoffRecord(out) && Object.values(out).every(v => typeof v === 'string') ? '' : 'carried.exhausted must be an object of strings'
 }
 
 // Spreads copy only enumerable fields, so the reader rejects any other.

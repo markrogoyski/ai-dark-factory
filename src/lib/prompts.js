@@ -890,8 +890,14 @@ Judge whether the tests that come with this change would catch it breaking. Whet
 A gap is a fact finding when you can show it, and the mutation that survives is the evidence; say which test you would add. Publish a test (below) only to demonstrate a bug you found along the way.`,
 }
 
+// An auditor's name in checkouts, jobs and threads: its lens, and for a stand-in its model too, so
+// it never inherits a checkout, job or thread the vendor it replaced left behind.
+function auditSlot(a) {
+  return a.standIn ? `${a.lens}-${a.key}` : a.lens
+}
+
 function auditCheckout(S, a, round) {
-  return `${S.run.runDir}/snap/${roundTag(round)}-${a.lens}`
+  return `${S.run.runDir}/snap/${roundTag(round)}-${auditSlot(a)}`
 }
 
 function auditPost(S, a, round) {
@@ -919,7 +925,7 @@ ${taskBlock(S, 'H')}
 # What you are auditing
 
 - The change, as a diff against the starting commit: ${S.run.room}/${tag}/${W.L}.diff${large}
-- Your own checkout of the changed code: ${auditCheckout(S, a, 'H')}. If it doesn't exist yet, create it with \`${S.cli} materialize --run-dir ${shp(S.run.runDir)} --seat ${W.L} --label ${tag} --name ${roundTag('H')}-${a.lens}\`, which prints its path. Run tests and experiments there; nobody else uses it.
+- Your own checkout of the changed code: ${auditCheckout(S, a, 'H')}. If it doesn't exist yet, create it with \`${S.cli} materialize --run-dir ${shp(S.run.runDir)} --seat ${W.L} --label ${tag} --name ${roundTag('H')}-${auditSlot(a)}\`, which prints its path. Run tests and experiments there; nobody else uses it.
 - The user's own checkout of the repository: ${S.run.repoRoot}. Read only. The code before the change is the diff's base; \`git log\` in your checkout gives the history.
 
 Don't open anything else under ${S.run.room}: it holds the discussion that produced this change, and reading it would cost you the independence you are here for. Write only to your checkout, to ${S.run.room}/tests/ and to your review${tierProfile(S).factory ? '; the verification helper may also write its jobs and logs' : ''}.${auditEvidenceBlock(S, a, W, tag)}
@@ -963,7 +969,7 @@ ${mine.map(c => `- [${c.id}] ${c.severity}${c.judgment ? ', judgment' : ''}: ${o
 The author has since made one fix pass:
 - What the fix changed: ${p.delta && p.deltaRound === 'I' ? `${p.deltaPath} (${p.delta.files} files, +${p.delta.added}/−${p.delta.removed})` : `the difference between ${S.run.room}/${S.auditedTag}/${W.L}.diff and ${S.run.room}/${roundTag('I')}/${W.L}.diff`}
 - The author's account of it: ${postPath(S, W.L, 'I')}
-- A checkout of the fixed version: ${auditCheckout(S, a, 'J')}. If it doesn't exist yet, create it with \`${S.cli} materialize --run-dir ${shp(S.run.runDir)} --seat ${W.L} --label ${roundTag('I')} --name ${roundTag('J')}-${a.lens}\`.
+- A checkout of the fixed version: ${auditCheckout(S, a, 'J')}. If it doesn't exist yet, create it with \`${S.cli} materialize --run-dir ${shp(S.run.runDir)} --seat ${W.L} --label ${roundTag('I')} --name ${roundTag('J')}-${auditSlot(a)}\`.
 
 Review only what the fix changed: defects it introduced, and fixes that don't fix what they claim to. Don't re-file findings the fix left alone, and don't widen the review to code the fix didn't touch. This is the last pass and there is no further fix, so what you find here is reported to the user as it is ruled. File fact findings only, each with evidence (a file:line, or a command and the real tail of its output). Leave \`tests\` and \`probes\` empty.
 
@@ -1047,14 +1053,14 @@ Review only what the revision changed: problems it introduced, and revisions tha
 function auditPrompt(S, a, W, round) {
   if (tierProfile(S).architecture) {
     if (round === 'H') return planReviewBody(S, a, W)
-    if (external(a)) return `The review continues. You are still the ${a.lens} reviewer of the same plan; the task and your instructions from before still apply.\n${goalBriefBlock(S)}\n${planRereviewBody(S, a, W)}`
+    if (external(a) && !a.threadless) return `The review continues. You are still the ${a.lens} reviewer of the same plan; the task and your instructions from before still apply.\n${goalBriefBlock(S)}\n${planRereviewBody(S, a, W)}`
     return `You are an independent reviewer of a milestone plan another AI wrote for the task below. You haven't seen how it was made or anything said about it, and that is deliberate. You have no stake in it. Apart from the files named below, don't open anything under ${S.run.room}: it holds the discussion that produced the plan.
 
 ${taskBlock(S, 'J')}
 ${planRereviewBody(S, a, W)}`
   }
   if (round === 'H') return auditBody(S, a, W)
-  if (external(a)) return `The audit continues. You are still the ${a.lens} auditor of the same change; the task and your instructions from before still apply.\n${goalBriefBlock(S)}\n${reauditBody(S, a, W)}`
+  if (external(a) && !a.threadless) return `The audit continues. You are still the ${a.lens} auditor of the same change; the task and your instructions from before still apply.\n${goalBriefBlock(S)}\n${reauditBody(S, a, W)}`
   return `You are an independent auditor, reviewing a change another AI made to complete a task. You haven't seen how it was made or anything said about it, and that is deliberate. You have no stake in it. Apart from the files named below, don't open anything under ${S.run.room}: it holds the discussion that produced the change.
 
 ${taskBlock(S, 'J')}

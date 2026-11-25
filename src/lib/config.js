@@ -84,14 +84,26 @@ const CLAUDE_EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max']
 const CODEX_EFFORTS = [...CLAUDE_EFFORTS, 'ultra']
 
 // The Claude model that takes over a fresh-context role (an auditor, a panel member, a spec
-// reviewer) once its vendor's quota is used up: the first of Opus and Sonnet that no other member
-// of the same group already is, so the group keeps two models where it can. The role's own fields
-// (lens, id) stay, so its findings and rulings are filed as before.
+// reviewer) once its vendor's quota is used up: the first of Opus, Sonnet and Fable that no other
+// member of the same group already is, or null when all three are, since a duplicate would share
+// a job key and count one model twice. The role's own fields (lens, id) stay, so its findings and
+// rulings are filed as before. `standIn` gives it checkouts, jobs and threads of its own;
+// `threadless` holds until its first turn succeeds, so it is never sent a continuation prompt.
 function claudeStandIn(S, group, m) {
   const taken = new Set(group.filter(x => x !== m && x.vendor === 'claude').map(x => x.key))
+  const pick = ['opus', 'sonnet', 'fable'].find(k => !taken.has(k))
+  if (!pick) return null
   const { key, vendor, model, name, effort, external, ...role } = m
-  const seat = parseSeat(['opus', 'sonnet'].find(k => !taken.has(k)) || 'opus', CLAUDE_EFFORTS.includes(effort) ? effort : 'max')
-  return hostSeat(S.host, { ...role, ...seat })
+  return hostSeat(S.host, { ...role, ...parseSeat(pick, CLAUDE_EFFORTS.includes(effort) ? effort : 'max'), standIn: true, threadless: true })
+}
+
+// errorClass 'quota' from the helper; failing that (a relay that left the field empty), the same
+// reading of the error text as jobs.py's error_class.
+function quotaError(r) {
+  if (!r) return false
+  if (r.errorClass) return r.errorClass === 'quota'
+  const err = String(r.error || '')
+  return /quota|usage.?limit|hit your limit|insufficient credits|out of credits/i.test(err) && !/per.?minute|timed out/i.test(err)
 }
 
 function parseSeat(spec, effortSpec) {

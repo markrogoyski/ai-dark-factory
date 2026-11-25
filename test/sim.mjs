@@ -1826,11 +1826,14 @@ async function scenarioAudit() {
 async function scenarioQuota() {
   const LIMIT = "You've hit your usage limit. Visit https://chatgpt.com/settings/usage to purchase more credits or try again at 3:41 PM."
   const panelIds = prompt => [...prompt.matchAll(/^## \[([A-Za-z0-9]+)\]/gm)].map(m => m[1])
-  const { result, calls, logs } = await run('quota', async (role, prompt, opts) => {
-    if (/\(relay/.test(opts.label || '')) return { relayStatus: { status: 'error', error: LIMIT, errorClass: 'quota' } }
+  const handler = errorClass => async (role, prompt, opts) => {
+    if (/\(relay/.test(opts.label || '')) return { relayStatus: { status: 'error', error: LIMIT, errorClass } }
     switch (role.kind) {
       case 'setup': return SETUP('test-quota')
-      case 'spec': return CLEAN_SPEC()
+      case 'spec': return role.tag === 'coverage'
+        ? { summary: 'C3 is vague.', findings: [{ severity: 'minor', kind: 'fact', criterion: 'C3', statement: 'C3 should name the public method', evidence: 'src/Parser.php:1', change: 'C3: no change to Parser::parse\'s signature', readings: [] }] }
+        : CLEAN_SPEC()
+      case 'specamend': return { criteria: [{ id: 'C1', text: 'handles empty input' }, { id: 'C2', text: 'tests pass' }, { id: 'C3', text: "no change to Parser::parse's signature" }] }
       case 'solve': return solve(role.L)
       case 'check': return check(prompt, () => 'verified', () => role.tag === 'final3' ? 'yes' : 'no')
       case 'debate': return debate(role.L, 'A')
@@ -1840,17 +1843,22 @@ async function scenarioQuota() {
         ? { summary: 'Crashes on an empty string.', probes: [], tests: [],
             findings: [{ severity: 'major', kind: 'fact', statement: 'parse("") throws instead of returning []', evidence: 'src/Parser.php:12' }] }
         : CLEAN_AUDIT()
-      case 'panel': return { rulings: panelIds(prompt).map(id => ({ claim: id, verdict: 'verified', note: `panel on ${id}` })) }
+      case 'panel': return role.tag === 'spec'
+        ? { rulings: panelIds(prompt).map(id => ({ finding: `[${id}]`, verdict: 'accept', note: `${role.member} on ${id}` })) }
+        : { rulings: panelIds(prompt).map(id => ({ claim: id, verdict: 'verified', note: `panel on ${id}` })) }
       case 'auditfix': return { ...synth(), summary: 'audited and fixed', addressed: [{ ref: 'XC1', how: 'guard added' }] }
       case 'reaudit': return CLEAN_AUDIT()
       default: throw new Error(`unexpected role ${role.kind}`)
     }
-  }, { task: 'Fix the empty-input crash in Parser::parse', seats: ['opus', 'sonnet', 'fable'], rounds: 1 }, { audit: true, spec: true })
+  }
+  const args = { task: 'Fix the empty-input crash in Parser::parse', seats: ['opus', 'sonnet', 'fable'], rounds: 1 }
+  const { result, calls, logs } = await run('quota', handler('quota'), args, { audit: true, spec: true })
   const relays = calls.filter(c => /\(relay/.test(c.label))
   assert.deepEqual(relays.map(c => c.label), ['spec coverage: astra (relay)'], 'one relay: the turn that found the quota used up; no Sonnet relay retry')
   const by = (kind, tag) => calls.filter(c => c.role.kind === kind && (tag === undefined || c.role.tag === tag)).map(c => c.label)
   assert.deepEqual(by('spec').sort(), ['spec coverage: astra (relay)', 'spec coverage: sonnet', 'spec intent: opus'], 'Sonnet reran the coverage lens; Opus already had intent')
   assert.deepEqual(by('audit').sort(), ['audit correctness: sonnet', 'audit design: opus'], 'the correctness auditor went straight to Sonnet')
+  assert.deepEqual(by('panel', 'spec').sort(), ['panel spec: opus', 'panel spec: sonnet'], 'the spec panel already has its stand-in')
   assert.deepEqual(by('panel', 'audit').sort(), ['panel audit: opus', 'panel audit: sonnet'], 'the panel keeps two members, on two models')
   assert.deepEqual(by('reaudit').sort(), ['reaudit correctness: sonnet', 'reaudit design: opus'], 'the stand-in also re-reviews the fix')
   assert.equal(calls.find(c => c.label === 'audit correctness: sonnet').opts.model, 'sonnet')
@@ -1861,6 +1869,11 @@ async function scenarioQuota() {
   assert.ok(result.report.markdown.includes('- **Correctness, Claude Sonnet:** Crashes on an empty string.'), 'the report names who actually audited')
   assert.equal(result.audit.items.find(x => x.id === 'XC1').status, 'fixed', "the stand-in's finding is filed under the lens and fixed")
   assert.deepEqual(result.final.readiness, { state: 'ready', blocked: [], incomplete: [] })
+
+  // A relay that copies the error but leaves errorClass empty: the text still reads as a used-up quota.
+  const bare = await run('quota-unclassed', handler(''), args, { audit: true, spec: true })
+  assert.deepEqual(bare.calls.filter(c => /\(relay/.test(c.label)).map(c => c.label), ['spec coverage: astra (relay)'], 'classified from its text')
+  assert.ok(bare.calls.some(c => c.label === 'audit correctness: sonnet'))
   return 'a used-up Codex quota cost one relay; Sonnet stood in for the coverage spec lens, the panel slot and the correctness auditor, and the run ended ready'
 }
 
@@ -2090,8 +2103,9 @@ async function scenarioFactorySimple() {
   assert.deepEqual([h.factory.brief.state, h.factory.brief.brief.outcome, h.factory.briefFile], ['settled', 'Log the retry count at debug level.', '/tmp/proj/.council/brief-one/BRIEF.json'])
   assert.deepEqual(['tier', 'chosenBy', 'asked', 'recommended'].map(k => h.factory[k]), ['tier', 'chosenBy', 'asked', 'recommended'].map(k => result.factory[k]), 'the record the inline run reported')
   assert.deepEqual(h.carried.turnLog.map(t => t.turn), ['brief shape', 'brief challenge', 'intake'])
-  assert.deepEqual(Object.keys(h.carried), ['turnLog', 'processNotes', 'notes', 'relayFailures', 'vendorTimes'])
-  assert.ok(Object.values(h.carried).every(Array.isArray))
+  assert.deepEqual(Object.keys(h.carried), ['turnLog', 'processNotes', 'notes', 'relayFailures', 'vendorTimes', 'exhausted'])
+  assert.ok(Object.entries(h.carried).every(([k, v]) => k === 'exhausted' ? v && typeof v === 'object' && !Array.isArray(v) : Array.isArray(v)))
+  assert.deepEqual(h.carried.exhausted, {}, 'no vendor ran out before routing')
   assert.deepEqual(h.carried.processNotes, [{ turn: 'brief shape', role: 'intake', who: 'opus', text: note }])
   const lib = loadLib()
   assert.equal(lib.readHandoff({ factoryHandoff: h }, lib.childWorkflow(h).replace('dark-factory:', '')), h, 'the child accepts it')

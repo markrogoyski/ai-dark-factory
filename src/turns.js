@@ -110,7 +110,7 @@ async function externalTurn(o, prompt, schema, label, ph) {
 // A used-up quota doesn't come back within a run: the vendor's later turns are skipped without a
 // relay, and its fresh-context roles go to a Claude stand-in (withStandIn).
 function exhaust(vendor, r) {
-  if (!r || r.errorClass !== 'quota' || S.exhausted[vendor]) return
+  if (!quotaError(r) || S.exhausted[vendor]) return
   S.exhausted[vendor] = oneLine(r.error, 200) || 'quota used up'
   log(`${VENDOR_NAME[vendor]} is out of quota for the rest of the run (${S.exhausted[vendor]})`)
 }
@@ -123,14 +123,18 @@ async function withStandIn(members, i, what, turn) {
   const replace = () => {
     const m = members[i]
     if (m.vendor === 'claude' || !S.exhausted[m.vendor]) return false
-    members[i] = claudeStandIn(S, members, m)
+    const sub = claudeStandIn(S, members, m)
+    if (!sub) { S.notes.push(`No Claude model was left to stand in for ${m.name} as ${what}: the group already has Opus, Sonnet and Fable.`); return false }
+    members[i] = sub
     S.notes.push(`${members[i].name} stood in for ${m.name} as ${what} for the rest of the run: ${VENDOR_NAME[m.vendor]}'s quota ran out (${S.exhausted[m.vendor]}).`)
     log(`${what}: ${members[i].name} stands in for ${m.name}`)
     return true
   }
   replace()
-  const r = await turn(members[i])
-  return r || !replace() ? r : turn(members[i])
+  let r = await turn(members[i])
+  if (!r && replace()) r = await turn(members[i])
+  if (r && members[i].threadless) members[i] = { ...members[i], threadless: false }
+  return r
 }
 
 const timeoutKindOf = r => r === 0 ? 'solve' : typeof r === 'number' ? 'debate' : r === 'ratify' ? 'ratify' : /^b\d/.test(r) ? 'ballot' : 'final'
@@ -146,12 +150,12 @@ function auditTurn(a, W, round) {
   if (a.vendor === 'claude' && !hostRuntime) return ask(prompt, { label, phase: 'Audit', schema, model: a.model, effort: a.effort }, 'auditor', a.name)
   if (S.tier === 'architecture') {
     return externalTurn({
-      key: `${roundTag(round)}-${a.lens}`, threadKey: `audit-${a.lens}`, configKey: `audit-${a.lens}`, fresh: round === 'H', vendor: a.vendor, model: a.model, effort: a.effort,
+      key: `${roundTag(round)}-${auditSlot(a)}`, threadKey: `audit-${auditSlot(a)}`, configKey: `audit-${a.lens}`, fresh: round === 'H' || !!a.threadless, vendor: a.vendor, model: a.model, effort: a.effort,
       role: 'auditor', who: a.name, sandbox: 'read-only', cwd: S.run.repoRoot, writable: [], timeoutKind: 'audit',
     }, prompt, schema, label, 'Audit')
   }
   return externalTurn({
-    key: `${roundTag(round)}-${a.lens}`, threadKey: `audit-${a.lens}`, configKey: `audit-${a.lens}`, fresh: round === 'H', vendor: a.vendor, model: a.model, effort: a.effort,
+    key: `${roundTag(round)}-${auditSlot(a)}`, threadKey: `audit-${auditSlot(a)}`, configKey: `audit-${a.lens}`, fresh: round === 'H' || !!a.threadless, vendor: a.vendor, model: a.model, effort: a.effort,
     role: 'auditor', who: a.name, sandbox: 'workspace-write', cwd: auditCheckout(S, a, round),
     writable: [`${S.run.room}/tests`, `${S.run.room}/${roundTag(round)}`,
       ...(S.tier ? [`${S.run.runDir}/jobs`, `${S.run.runDir}/logs`] : [])], timeoutKind: 'audit',
@@ -294,12 +298,12 @@ async function runSpecReview() {
   if (!S.spec.findings.length) return null
 
   const prompt = specPanelPrompt(S, S.spec.findings)
-  applySpecPanel(S, await parallel(S.panel.map(m => () => m.vendor === 'claude' && !hostRuntime
+  applySpecPanel(S, await parallel(S.panel.map((_, i) => () => withStandIn(S.panel, i, 'a panel member', m => m.vendor === 'claude' && !hostRuntime
     ? ask(prompt, { label: `panel spec: ${m.key}`, phase: 'Spec', schema: SPEC_PANEL_SCHEMA, model: m.model, effort: m.effort }, 'panel', m.name)
     : externalTurn({
         key: `panel-${panelKey(S, m)}-spec`, threadKey: `panel-${panelKey(S, m)}-spec`, configKey: `panel-${panelKey(S, m)}`, fresh: true, vendor: m.vendor, model: m.model, effort: m.effort, role: 'panel', who: m.name,
         sandbox: 'read-only', cwd: S.run.repoRoot, writable: [], timeoutKind: 'panel',
-      }, prompt, SPEC_PANEL_SCHEMA, `panel spec: ${m.key}`, 'Spec'))))
+      }, prompt, SPEC_PANEL_SCHEMA, `panel spec: ${m.key}`, 'Spec')))))
   const { todo, open } = specTodo(S)
   log(`spec: ${S.spec.findings.map(f => `${f.id} (${f.lens}) ${storyWords(f.statement, 120)}: ${f.status}`).join('; ')}`)
   if (S.specAsk && open.length) return open

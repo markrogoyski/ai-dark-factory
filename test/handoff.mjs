@@ -60,14 +60,14 @@ test('factory handoff carries the routed factory record, control and a copy of t
   const state = routedState()
   const control = L.factoryControl({ started: null, turns: 1, ...state.controls }, 0)
   const envelope = L.factoryHandoff(state, control)
-  const history = Object.fromEntries(historyFields.map(key => [key, state[key]]))
+  const history = { ...Object.fromEntries(historyFields.map(key => [key, state[key]])), exhausted: state.exhausted }
 
   assert.deepEqual(envelope, {
     version: 1, strategy: 'independent', tier: 'fix', factory: state.factory, carried: history, control,
   })
   assert.equal(envelope.factory, state.factory)
   assert.equal(envelope.control, control)
-  for (const key of historyFields) assert.notEqual(envelope.carried[key], state[key], key)
+  for (const key of [...historyFields, 'exhausted']) assert.notEqual(envelope.carried[key], state[key], key)
 })
 
 test('the handoff tier and Pair states match the inline Factory rebuilds', () => {
@@ -231,6 +231,9 @@ test('the reader reports the first malformed envelope field in the named error',
   for (const key of historyFields) {
     cases.push([`missing ${key}`, h => { delete h.carried[key] }, `carried.${key} must be an array`])
   }
+  cases.push(['missing exhausted', h => { delete h.carried.exhausted }, 'carried.exhausted must be an object of strings'],
+    ['exhausted list', h => { h.carried.exhausted = ['codex'] }, 'carried.exhausted must be an object of strings'],
+    ['exhausted flag', h => { h.carried.exhausted = { codex: true } }, 'carried.exhausted must be an object of strings'])
   for (const [label, mutate, reason] of cases) {
     const envelope = roundTrip(routedHandoff())
     mutate(envelope)

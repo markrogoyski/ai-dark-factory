@@ -67,24 +67,24 @@ name:"Codex Luna"},terra:{vendor:"codex",model:"gpt-6.1-terra",name:"Codex Terra
 -4-hydrogen",name:"Gemini Hydrogen",efforts:["low","medium","high","xhigh"]},argon:{vendor:"gemini",model:"gemini-4-argo\
 n",name:"Gemini Argon",efforts:["low","medium","high"]},neon:{vendor:"gemini",model:"gemini-4-neon",name:"Gemini Neon",efforts:[
 "low","medium","high","xhigh"]}};const He=["opus","sonnet","astra","gemini"];const Xe=["opus","astra","sol"];const Ke=/^(?=.*[A-Za-z0-9])[A-Za-z0-9._~:@+\/-]{1,128}$/;
-const Je=e=>e.external===true||e.vendor!=="claude";const E=(e,t)=>e==="codex"?{...t,external:true}:t;const U={intake:"as\
+const Je=e=>e.external===true||e.vendor!=="claude";const R=(e,t)=>e==="codex"?{...t,external:true}:t;const U={intake:"as\
 tra",setup:"astra",checker:"astra",questions:"luna",spec:"astra",retro:"astra",record:"luna"};const ze={intake:"medium",
-setup:"medium",checker:"medium",questions:"low",spec:"medium",retro:"medium",record:"low"};function Se(e){if(e.host!=="c\
+setup:"medium",checker:"medium",questions:"low",spec:"medium",retro:"medium",record:"low"};function Ve(e){if(e.host!=="c\
 odex")return{};const t=e.roles&&typeof e.roles==="object"?e.roles:{};for(const n of Object.keys(t))if(!(n in U))throw new Error(
 `factory: unknown role '${n}'. Known: ${Object.keys(U).join(", ")}.`);return Object.fromEntries(Object.entries(U).map(([
 n,r])=>{const i=t[n];const a=i&&typeof i==="object"?i:{model:i};const s=a.model||n==="checker"&&e.checkModel||r;return[n,
 x(s,a.effort||ze[n])]}))}function ie(e,t,n){return e.roles&&e.roles[t]?e.roles[t]:{vendor:"claude",model:n.model,name:n.
-model,effort:n.effort}}const oe=["low","medium","high","xhigh","max"];const Ve=[...oe,"ultra"];function x(e,t){const n=String(
+model,effort:n.effort}}const oe=["low","medium","high","xhigh","max"];const Ze=[...oe,"ultra"];function x(e,t){const n=String(
 e).trim(),r=n.toLowerCase();let i;if(G[r])i={key:r,...G[r]};else if(r.startsWith("codex:")&&r.length>6)i={key:r,vendor:"\
 codex",model:r.slice(6),name:`Codex ${r.slice(6)}`};else if(r.startsWith("gemini:")&&r.length>7)i={key:r,vendor:"gemini",
 model:r.slice(7),name:`Gemini ${r.slice(7)}`,slug:true};else if(r.startsWith("openrouter:")&&Ke.test(n.slice(11))){const c=n.
 slice(11);i={key:`openrouter:${c}`,vendor:"openrouter",model:c,name:`OpenRouter ${c}`}}else throw new Error(`council: un\
 known seat '${e}'. Known: ${Object.keys(G).join(", ")}, codex:<model-id>, gemini:<model-id> or openrouter:<model-id>.`);
-const a=t&&typeof t==="object"?t[i.key]:t;i.effort=a?String(a).toLowerCase():"high";const s=i.vendor==="codex"?Ve:oe;if(!s.
+const a=t&&typeof t==="object"?t[i.key]:t;i.effort=a?String(a).toLowerCase():"high";const s=i.vendor==="codex"?Ze:oe;if(!s.
 includes(i.effort))throw new Error(`council: effort '${i.effort}' is not valid for ${i.name}. Valid: ${s.join(", ")}.`);
 if(i.vendor==="gemini"&&!i.slug){const c=["low","medium","high","xhigh","max","ultra"];const l=c.indexOf(i.effort);i.effort=
 i.efforts.reduce((d,f)=>Math.abs(c.indexOf(f)-l)<=Math.abs(c.indexOf(d)-l)?f:d);i.model=`${i.model}-${i.effort}`}delete i.
-efforts;delete i.slug;return i}const Ze=e=>e.vendor==="openrouter"?`openrouter:${e.model}`:e.vendor;const F=e=>(Array.isArray(
+efforts;delete i.slug;return i}const Se=e=>e.vendor==="openrouter"?`openrouter:${e.model}`:e.vendor;const F=e=>(Array.isArray(
 e)?e:typeof e==="string"?e.split(","):[]).map(t=>String(t).trim()).filter(Boolean);const H={correctness:{model:"astra",id:"\
 XC"},design:{model:"opus",id:"XD"}};const se={tests:{model:"sonnet",id:"XT"}};const ae=4;const ce={review:{model:"astra",
 id:"XR"}};const le={grounding:{model:"astra",id:"XG"},sequencing:{model:"opus",id:"XS"},risk:{model:"gemini",id:"XK"}};const Ye={
@@ -93,11 +93,11 @@ model:"astra",id:"XG"},sequencing:{model:"astra",id:"XS"},risk:{model:"luna",id:
 const n=e&&typeof e==="object"?e:{};return Object.entries(t).map(([r,i])=>({lens:r,id:i.id,...x(n[r]||i.model,n.effort||
 "high")}))}const ue={coverage:"astra",intent:"opus"};function nt(e,t=ue){if(e===false)return{reviewers:[],ask:false};const n=e&&
 typeof e==="object"?e:{};return{reviewers:Object.entries(t).map(([r,i])=>({lens:r,...x(n[r]||i,n.effort||"high")})),ask:e===
-"ask"||n.ask===true}}function rt(e,t={}){const n=re(e);const r=n.host==="codex"?"codex":"claude";const i=Se(n);const a=String(
+"ask"||n.ask===true}}function rt(e,t={}){const n=re(e);const r=n.host==="codex"?"codex":"claude";const i=Ve(n);const a=String(
 n.task||n.prompt||n.question||"").trim();if(!a){throw new Error("council: no task given. Pass args as a string, or {task\
 , mode?, seats?, rounds?, ...}.")}const s=t.tier==="simple"?pe(n).simple:null;const c=!!s||W.includes(n.mode);const l=s?
 "implement":c?n.mode:We.test(a)?"implement":Ge.test(a)?"design":"investigate";const d=(s?[x(s.implementer,n.effort)]:(F(
-n.seats).length?F(n.seats):r==="codex"?Xe:He).map(u=>x(u,n.effort))).map(u=>E(r,u));if(!s&&(d.length<2||d.length>6))throw new Error(
+n.seats).length?F(n.seats):r==="codex"?Xe:He).map(u=>x(u,n.effort))).map(u=>R(r,u));if(!s&&(d.length<2||d.length>6))throw new Error(
 "council: use between 2 and 6 seats.");const f=r==="codex"?Ye:H;const $=r==="codex"?Qe:se;const D=r==="codex"?et:le;const N=s?
 {reviewers:[],ask:false}:nt(n.spec,r==="codex"?{coverage:"astra",intent:"astra"}:ue);return{raw:n,host:r,roles:i,task:a,
 modeGiven:c,mode:l,controls:Mt(n),rounds:Math.max(1,Math.min(3,Number(n.rounds)||2)),context:String(n.context||"").trim(),
@@ -105,9 +105,9 @@ plan:(Array.isArray(n.plan)?n.plan:n.plan?[n.plan]:[]).map(u=>String(u).trim()).
 factory"),allowDirty:n.allowDirty===true,evidence:n.evidence===true,narrow:n.narrow!==false,retro:n.retro!==false,approval:n.
 approval===true,ballot:n.ballot===true,clarifications:(Array.isArray(n.clarifications)?n.clarifications:[]).filter(u=>u&&
 u.id&&u.answer).map(u=>({id:String(u.id),answer:String(u.answer),afterRound:Number.isInteger(u.afterRound)?u.afterRound:
--1})),lineup:d,panel:(F(n.panel).length?F(n.panel):r==="codex"?["astra","sol"]:["opus","astra"]).map(u=>E(r,x(u,"high"))),
-auditors:s?[{lens:"review",id:ce.review.id,...x(s.reviewer,"high")}].map(u=>E(r,u)):tt(n.audit,t.tier==="feature"?{...f,
-...$}:t.tier==="architecture"?D:f).map(u=>E(r,u)),specReviewers:s?[]:N.reviewers.map(u=>E(r,u)),specAsk:s?false:N.ask,workflowName:t.
+-1})),lineup:d,panel:(F(n.panel).length?F(n.panel):r==="codex"?["astra","sol"]:["opus","astra"]).map(u=>R(r,x(u,"high"))),
+auditors:s?[{lens:"review",id:ce.review.id,...x(s.reviewer,"high")}].map(u=>R(r,u)):tt(n.audit,t.tier==="feature"?{...f,
+...$}:t.tier==="architecture"?D:f).map(u=>R(r,u)),specReviewers:s?[]:N.reviewers.map(u=>R(r,u)),specAsk:s?false:N.ask,workflowName:t.
 workflow||"council",tier:t.tier||null,simple:s,escalation:t.escalation||null,checkModel:r==="codex"?i.checker.key:["sonn\
 et","opus","haiku","fable"].includes(n.checkModel)?n.checkModel:"sonnet",letters:"ABCDEF".slice(0,d.length).split("")}}function it(e){
 return{...e,postWords:Ue[e.mode],run:null,seats:[],criteria:[],verify:"",refs:[],baselineOk:true,baselineNote:"",ledger:[],
@@ -115,22 +115,22 @@ byId:{},challenges:[],adoptions:[],votes:{},ballots:{},questions:[],pendingQ:[],
 seatNotes:{},processNotes:[],turnLog:[],relayFailures:[],longPosts:[],inContention:null,dropped:[],declined:[],lastRound:0,
 blocked:{},exhausted:{},vendorTimes:[],spec:{ran:false,reviews:{},findings:[],applied:[],assumptions:[],answered:[],before:null},
 auditedTag:null,factory:null,build:null,milestones:null}}function de(e){return{turnLog:e.turnLog.slice(),processNotes:e.
-processNotes.slice(),notes:e.notes.slice(),relayFailures:e.relayFailures.slice(),vendorTimes:e.vendorTimes.slice()}}function ot(e){
-return[...e.lineup,...e.panel,...e.specReviewers,...e.auditors,...e.ensemble?[e.ensemble.compare]:[],...e.host==="codex"?
-Object.values(e.roles).map(t=>E(e.host,t)):[]].filter(Je)}function fe(e){return[...new Set(ot(e).map(Ze))]}function st(e){
-if(e.host!=="codex"||e.raw.hostRunId===void 0||e.raw.hostRunId===null)return null;const t=e.raw.hostRunId;const n=e.pair?.
-setupAttempt||0;const r=`${t}-${e.tier||e.workflowName}${n?`-answered${n>1?`-${n}`:""}`:""}`;if(typeof t!=="string"||!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.
-test(t)||!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(r)){throw new Error("factory: hostRunId must contain only letters, digits,\
- dots, underscores and hyphens, starting with a letter or digit.")}return r}function at(e,t){return e.auditors.find(n=>n.
-id===t)}function ct(e,t){return e.seats.find(n=>n.L===t)}function lt(e){return e.seats.filter(t=>t.active)}function ut(e,t){
-return e.seats.some(n=>n.L===t&&n.active)}function dt(e,t){const n=lt(e).length||e.seats.length;const r=Number(t);return r?
-Math.max(1,Math.min(n,r)):Math.max(2,Math.ceil(2*n/3))}function ft(e){return dt(e,e.raw.escalateAt)}const pt=e=>(Object.
-entries({...H,...se,...ce,...le}).find(([,t])=>t.id===e)||[])[0];function ht(e,t,n=Infinity){return e.clarifications.some(
-r=>r.id===t&&!(Number(r.afterRound)>n))}function mt(e,t){return new Set([...t.raisedBy,...t.seconds].filter(n=>ut(e,n))).
-size}function gt(e){const t=e.raw.intakeLimits||{};return`Choose collaboration separately from complexity: strategy=pair\
- for a scoped implementation with one clear approach that benefits from repeated review; strategy=independent for compet\
-ing root causes or plans. Keep the tier based on task complexity. Architecture and investigations always use independent\
- attempts.
+processNotes.slice(),notes:e.notes.slice(),relayFailures:e.relayFailures.slice(),vendorTimes:e.vendorTimes.slice(),exhausted:{
+...e.exhausted||{}}}}function ot(e){return[...e.lineup,...e.panel,...e.specReviewers,...e.auditors,...e.ensemble?[e.ensemble.
+compare]:[],...e.host==="codex"?Object.values(e.roles).map(t=>R(e.host,t)):[]].filter(Je)}function fe(e){return[...new Set(
+ot(e).map(Se))]}function st(e){if(e.host!=="codex"||e.raw.hostRunId===void 0||e.raw.hostRunId===null)return null;const t=e.
+raw.hostRunId;const n=e.pair?.setupAttempt||0;const r=`${t}-${e.tier||e.workflowName}${n?`-answered${n>1?`-${n}`:""}`:""}`;
+if(typeof t!=="string"||!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(t)||!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(r)){throw new Error(
+"factory: hostRunId must contain only letters, digits, dots, underscores and hyphens, starting with a letter or digit.")}
+return r}function at(e,t){return e.auditors.find(n=>n.id===t)}function ct(e,t){return e.seats.find(n=>n.L===t)}function lt(e){
+return e.seats.filter(t=>t.active)}function ut(e,t){return e.seats.some(n=>n.L===t&&n.active)}function dt(e,t){const n=lt(
+e).length||e.seats.length;const r=Number(t);return r?Math.max(1,Math.min(n,r)):Math.max(2,Math.ceil(2*n/3))}function ft(e){
+return dt(e,e.raw.escalateAt)}const pt=e=>(Object.entries({...H,...se,...ce,...le}).find(([,t])=>t.id===e)||[])[0];function ht(e,t,n=Infinity){
+return e.clarifications.some(r=>r.id===t&&!(Number(r.afterRound)>n))}function mt(e,t){return new Set([...t.raisedBy,...t.
+seconds].filter(n=>ut(e,n))).size}function gt(e){const t=e.raw.intakeLimits||{};return`Choose collaboration separately f\
+rom complexity: strategy=pair for a scoped implementation with one clear approach that benefits from repeated review; st\
+rategy=independent for competing root causes or plans. Keep the tier based on task complexity. Architecture and investig\
+ations always use independent attempts.
 
 You are the intake for a software factory. A task arrives, and you decide how much process it needs, before anyone works\
  on it. Read; don't change anything, don't attempt the task, and don't run tests or builds. A few minutes of reading is \
@@ -232,17 +232,17 @@ command||e.verify,log:n.suite.log||null,...n.suite.failureKind?{failureKind:n.su
 {overrides:n.suite.overrides}:{}}:null},findings:(t.findings||[]).filter(i=>i.status==="open").map(i=>({id:i.id,severity:i.
 severity,statement:i.statement})),questions:t.questions||[],delivery:t.delivery||null,artifacts:{room:t.room||e.run?.room||
 null,verification:t.runDir?`${t.runDir}/verification.json`:null,measurement:r?`${t.runDir}/jobs/measure-${r[1]}-${r[2]}/\
-status.json`:null},cleanupAfterDelivery:`dark-factory cleanup --run-dir ${k(t.runDir)}`}}const R=["simple","fix","featur\
+status.json`:null},cleanupAfterDelivery:`dark-factory cleanup --run-dir ${k(t.runDir)}`}}const T=["simple","fix","featur\
 e","architecture"];const C={implementer:"sonnet",reviewer:"astra",maxLines:200,maxFiles:8};const bt={...C,implementer:"a\
-stra"};function pe(e){const t=e.tier===void 0||e.tier===null||e.tier===""?null:String(e.tier).toLowerCase();if(t&&!R.includes(
-t))throw new Error(`factory: unknown tier '${e.tier}'. Known: ${R.join(", ")}.`);const n=e.simple&&typeof e.simple==="ob\
+stra"};function pe(e){const t=e.tier===void 0||e.tier===null||e.tier===""?null:String(e.tier).toLowerCase();if(t&&!T.includes(
+t))throw new Error(`factory: unknown tier '${e.tier}'. Known: ${T.join(", ")}.`);const n=e.simple&&typeof e.simple==="ob\
 ject"?e.simple:{};const r=e.host==="codex"?bt:C;const i=(a,s)=>Number.isInteger(Number(a))&&Number(a)>0?Number(a):s;return{
 tier:t,tierConfirmed:e.tierConfirmed===true,noSplit:e.noSplit===true,simple:{implementer:String(n.implementer||r.implementer),
 reviewer:String(n.reviewer||r.reviewer),maxLines:i(n.maxLines,C.maxLines),maxFiles:i(n.maxFiles,C.maxFiles)}}}function M(e){
-const t=e&&R.includes(e.tier)?e.tier:"feature";if((t==="simple"||t==="feature")&&e&&e.mode&&e.mode!=="implement")return e.
+const t=e&&T.includes(e.tier)?e.tier:"feature";if((t==="simple"||t==="feature")&&e&&e.mode&&e.mode!=="implement")return e.
 mode==="design"?"architecture":"fix";return t}function kt(e){const t=e&&e.status==="needs-split"&&Array.isArray(e.split)?
 e.split.filter(n=>n&&String(n.task||"").trim()):[];if(t.length<2)return[];return t.map((n,r)=>({n:r+1,title:g(n.title,120)||
-`Piece ${r+1}`,task:String(n.task).trim(),tier:R.includes(n.tier)?n.tier:"feature",after:[...new Set((Array.isArray(n.after)?
+`Piece ${r+1}`,task:String(n.task).trim(),tier:T.includes(n.tier)?n.tier:"feature",after:[...new Set((Array.isArray(n.after)?
 n.after:[]).filter(i=>Number.isInteger(i)&&i>=1&&i<=r))]}))}function vt(e,t){const n=e.factory;if(!n.asked||n.tierConfirmed)
 return null;const r=M(t);return r===n.asked?null:{asked:n.asked,recommended:r}}function $t(e,t,n){return{status:"needs-t\
 ier",task:e.task,asked:t.asked,recommended:t.recommended,reasons:n.reasons||"",signals:n.signals||null,notes:e.notes,forTheOrchestrator:`\
@@ -382,21 +382,22 @@ tier:e.factory.tier,factory:e.factory,carried:de(e),control:t}}const J="$factory
 if(e===void 0||typeof e==="number"&&(!Number.isFinite(e)||Object.is(e,-0))){return{[J]:Object.is(e,-0)?"-0":String(e)}}if(e===
 null||typeof e!=="object")return e;if(Array.isArray(e))return Array.from(e,z);const t=Object.fromEntries(Object.entries(
 e).map(([n,r])=>[n,z(r)]));return Object.hasOwn(e,J)?{[J]:"object",value:t}:t}function Ht(e,t){return{started:e.started??
-null,turns:e.turns,maxTurns:e.maxTurns??null,maxRunMin:e.maxRunMin??null,meterStart:Number.isFinite(t)?t:null}}function T(e){
+null,turns:e.turns,maxTurns:e.maxTurns??null,maxRunMin:e.maxRunMin??null,meterStart:Number.isFinite(t)?t:null}}function E(e){
 return e!==null&&typeof e==="object"&&!Array.isArray(e)}function xe(e,t){return e==="simple"&&(t==="fix"||t==="feature")||
-e==="feature"&&t==="architecture"}function Xt(e,t){for(let n=e;n!==null&&n!==void 0;n=n.earlier){if(!T(n)||!xe(n.from,n.
+e==="feature"&&t==="architecture"}function Xt(e,t){for(let n=e;n!==null&&n!==void 0;n=n.earlier){if(!E(n)||!xe(n.from,n.
 to))return"illegal escalation edge";if(n.to!==t)return"escalation chain does not lead to this tier";t=n.from}return""}function Kt(e){
-if(!T(e))return"carried must be an object";const t=Gt.find(n=>!Array.isArray(e[n]));return t?`carried.${t} must be an ar\
-ray`:""}function S(e,t){const n=Reflect.ownKeys(e);return n.length===t.length&&n.every(r=>t.includes(r))}function Ee(e,t,n=new WeakMap){
+if(!E(e))return"carried must be an object";const t=Gt.find(r=>!Array.isArray(e[r]));if(t)return`carried.${t} must be an \
+array`;const n=e.exhausted;return E(n)&&Object.values(n).every(r=>typeof r==="string")?"":"carried.exhausted must be an \
+object of strings"}function V(e,t){const n=Reflect.ownKeys(e);return n.length===t.length&&n.every(r=>t.includes(r))}function Ee(e,t,n=new WeakMap){
 if(Object.is(e,t))return true;if(!e||!t||typeof e!=="object"||typeof t!=="object")return false;if(Array.isArray(e)!==Array.
 isArray(t))return false;const r=n.get(e)??new WeakSet;if(r.has(t))return true;r.add(t);n.set(e,r);const i=Reflect.ownKeys(
 e);return i.length===Reflect.ownKeys(t).length&&i.every(a=>Object.hasOwn(t,a)&&Ee(e[a],t[a],n))}function Jt(e,t){const n=l=>{
-throw new Error(`factory: unexpected result from ${$e(e)} (${l}).`)};if(!T(t)||t.factoryChild!==1)n("invalid child resul\
-t marker");if(S(t,["factoryChild","final","usage"])){if(!T(t.final))n("final must be an object");if(typeof t.usage!=="bo\
-olean")n("usage must be a boolean");return t}if(!S(t,["factoryChild","handUp"]))n("invalid child result fields");const r=t.
-handUp;if(!T(r)||!S(r,["to","trigger","why","escalation","carried","turns"])){n("invalid handUp fields")}if(typeof r.trigger!==
+throw new Error(`factory: unexpected result from ${$e(e)} (${l}).`)};if(!E(t)||t.factoryChild!==1)n("invalid child resul\
+t marker");if(V(t,["factoryChild","final","usage"])){if(!E(t.final))n("final must be an object");if(typeof t.usage!=="bo\
+olean")n("usage must be a boolean");return t}if(!V(t,["factoryChild","handUp"]))n("invalid child result fields");const r=t.
+handUp;if(!E(r)||!V(r,["to","trigger","why","escalation","carried","turns"])){n("invalid handUp fields")}if(typeof r.trigger!==
 "string"||typeof r.why!=="string")n("trigger and why must be strings");if(e.strategy!=="independent")n("only independent\
- children can hand up");if(!xe(e.tier,r.to))n("illegal hand-up edge");if(!T(r.escalation)||r.escalation.from!==e.tier||r.
+ children can hand up");if(!xe(e.tier,r.to))n("illegal hand-up edge");if(!E(r.escalation)||r.escalation.from!==e.tier||r.
 escalation.to!==r.to){n("escalation does not match hand-up edge")}const i=r.escalation;const a=l=>Array.isArray(l)&&l.every(
 d=>typeof d==="string");if(!a(i.findings)||!a(i.tests)||!a(i.criteria)){n("escalation findings, tests and criteria must \
 be arrays of strings")}if(["trigger","why","runDir","suiteTail"].some(l=>typeof i[l]!=="string")){n("escalation trigger,\
@@ -404,14 +405,14 @@ be arrays of strings")}if(["trigger","why","runDir","suiteTail"].some(l=>typeof 
 escalation.earlier??null)){n("escalation.earlier does not match incoming escalation")}if(!Number.isInteger(r.turns)||r.turns<
 e.control.turns)n("turns must be an integer at least as large as the incoming count");const c=Kt(r.carried);if(c)n(c);return t}
 function zt(e,t){return{version:e.version,strategy:e.strategy,tier:t.to,factory:{...e.factory,tier:t.to,escalation:t.escalation},
-carried:de(t.carried),control:{...e.control,turns:t.turns}}}function St(e){const t=e.factory.args;return String((e.strategy===
+carried:de(t.carried),control:{...e.control,turns:t.turns}}}function Vt(e){const t=e.factory.args;return String((e.strategy===
 "pair"?{...t,...t.pair}:t).cli||"dark-factory")}let o=it(rt(re(args,{"no-brief":["brief",false]}),{workflow:"factory"}));
 const h=typeof factoryRuntime==="undefined"?null:factoryRuntime;const w={started:Qt(),turns:0,...o.controls};const Re=e=>({
 type:"string",description:`Feedback on the ${e} process, not on the task: at most two sentences on anything in this turn\
 's instructions, inputs or tools that got in your way, such as an unclear or conflicting instruction, missing context, w\
 asted effort, a limit that cut you short, or a command that failed. Name the instruction or input. "" if nothing did; do\
-n't invent feedback.`});const Vt=Re("council"),Zt=Re("pair");function Yt(e){if(!o.retro||!e)return e;return{...e,properties:{
-...e.properties,process:o.pair?Zt:Vt},required:[...e.required||[],"process"]}}const Te=Oe();function Oe(){try{return typeof budget!==
+n't invent feedback.`});const Zt=Re("council"),St=Re("pair");function Yt(e){if(!o.retro||!e)return e;return{...e,properties:{
+...e.properties,process:o.pair?St:Zt},required:[...e.required||[],"process"]}}const Te=Oe();function Oe(){try{return typeof budget!==
 "undefined"&&budget&&typeof budget.spent==="function"?budget.spent():null}catch{return null}}function Ae(){if(h?.usage){
 try{return h.usage()}catch{return null}}const e=Oe();const t=w.delegated?w.meterStart:Te;return e===null||t===null?null:
 {meter:Math.max(0,e-t)}}function Qt(){if(o.controls.maxRunMin&&!h?.now)throw new Error("maxRunMin requires the standalon\
@@ -439,10 +440,10 @@ name,run:o.run,fresh:true,onResult:s=>{sn(t.label,s);if(s.status!=="done")o.note
 s.error||s.status,300)}`)},timeoutMin:cn(n),...n==="setup"?{preflightVendors:fe(o),setupRunId:st(o)}:{},...i})}catch(s){
 if(en(s))throw s;o.notes.push(`${n} turn ${t.label} failed: ${g(s&&s.message||s,300)}`);return null}}function cn(e){const t=o.
 raw.timeoutMin;const n=t&&typeof t==="object"?t[e]:t;const r=Math.round(Number(n));return r>0?r:null}const p={type:"stri\
-ng"};const ln=["testing","implementation","internal design"];const V={type:"object",properties:{outcome:p,purpose:p,scope:p,
-nonGoals:p,acceptanceExamples:{type:"array",items:p},verification:p,delegated:{type:"array",items:p}}};const _={brief:V,
+ng"};const ln=["testing","implementation","internal design"];const Z={type:"object",properties:{outcome:p,purpose:p,scope:p,
+nonGoals:p,acceptanceExamples:{type:"array",items:p},verification:p,delegated:{type:"array",items:p}}};const _={brief:Z,
 planMissing:p};const De={type:"object",properties:{id:p,question:p,answer:p}};const Ne={type:"object",properties:{version:{
-type:"integer"},state:p,brief:V,decisions:{type:"array",items:De}}};const Z={type:"object",properties:{question:p,wording:p,
+type:"integer"},state:p,brief:Z,decisions:{type:"array",items:De}}};const S={type:"object",properties:{question:p,wording:p,
 outcomeA:p,outcomeB:p,evidence:p,recommendation:p,changes:p}};const un={type:"object",properties:{id:p,status:{type:"str\
 ing",enum:be},reason:p}};const Fe={type:"array",items:{type:"object",properties:{title:p,task:p}}};const je="For each, g\
 ive the competing outcomes, evidence considered, a recommended answer and what the answer changes. Write the question, b\
@@ -464,7 +465,7 @@ a,t)}function P(e,t){const n=e?.document;const r=t==="settled"?"/BRIEF.json":"/B
 "string"||!e.briefFile.startsWith("/")||!e.briefFile.endsWith(r)||!he(n,t))return v(o,"failed",e?.error||"Factory could \
 not read or save a valid goal brief.");const i=b(o);i.brief={...n,brief:{...n.brief,delegated:fn(n.brief.delegated)}};i.
 briefFile=e.briefFile;return null}function fn(e){const t=ln.filter(n=>!e.some(r=>r.trim().toLowerCase().startsWith(n)));
-return[...e,...t]}function Me(e){return A(e?.brief)&&Array.isArray(e.questions)&&e.questions.every(t=>t&&Object.keys(Z.properties).
+return[...e,...t]}function Me(e){return A(e?.brief)&&Array.isArray(e.questions)&&e.questions.every(t=>t&&Object.keys(S.properties).
 every(n=>y(t[n]))&&t.outcomeA.trim()!==t.outcomeB.trim())}function pn(e){const t=e.raw.criteria;return!!e.context||e.plan.
 length>0||W.includes(e.raw.mode)||(Array.isArray(t)?t.length>0:!!String(t||"").trim())}async function hn(){const e=o.raw;
 if(!b(o))o.goal={};if(e.brief===false)return null;if(e.brief!==void 0){if(typeof e.brief!=="string"||!e.brief.startsWith(
@@ -488,7 +489,7 @@ Return all and only unresolved what/why differences in questions. ${je} Return [
 -line goal. No criteria or harness review.${e?`
 ${Le}`:""}
 Draft: ${JSON.stringify(t.brief)}
-${Y([],true)}`,{..._,questions:{type:"array",items:Z},briefFile:p,...e?{split:Fe}:{}});if(n?.planMissing)return j(o,n.planMissing,
+${Y([],true)}`,{..._,questions:{type:"array",items:S},briefFile:p,...e?{split:Fe}:{}});if(n?.planMissing)return j(o,n.planMissing,
 null);if(!Me(n))return v(o,"failed","The brief challenger returned no usable verdict.");return await _e(n,[],[],n.questions,
 n.briefFile)}const Le="If the text bundles standalone pieces of work that should be separate tickets (fixes with separat\
 e causes, unrelated features, one change per item of a list), list each in split with a short title and the piece as a t\
@@ -512,7 +513,7 @@ Return all and only unresolved what/why differences in questions. ${je} Return [
 . No criteria or harness review.${r?`
 ${Le}`:""}
 ${i}
-${Y("held",true)}${h?"":"\nCopy the printed document.decisions into savedDecisions."}`,{..._,questions:{type:"array",items:Z},
+${Y("held",true)}${h?"":"\nCopy the printed document.decisions into savedDecisions."}`,{..._,questions:{type:"array",items:S},
 decisionReview:{type:"array",items:un},briefFile:p,...t?{document:Ne}:{},...h?{}:{savedDecisions:{type:"array",items:De}},
 ...r?{split:Fe}:{}});if(a?.planMissing)return j(o,a.planMissing,null);const s=t?a?.document:e;if(t&&!he(s,"settled"))return v(
 o,"failed","Factory could not read or save a valid goal brief.");const c=s.decisions;const l=Me(a)?Ct(c,a.decisionReview):
@@ -533,7 +534,7 @@ he user's answers. The answers settle the challenge.
 Brief: ${JSON.stringify(e.brief)}
 Questions: ${JSON.stringify(c)}
 User decisions: ${JSON.stringify(f)}
-${Y(f)}`,{brief:V,briefFile:p});if(!A(D?.brief))return v(o,"failed","The shaper returned no usable answered brief.");const N=await Ce(
+${Y(f)}`,{brief:Z,briefFile:p});if(!A(D?.brief))return v(o,"failed","The shaper returned no usable answered brief.");const N=await Ce(
 D.brief,"settled",f,D.briefFile);if(!N){const u=new Set(f.map(m=>m.id));o.raw={...o.raw,clarifications:o.raw.clarifications.
 filter(m=>!u.has(m?.id))};o.clarifications=o.clarifications.filter(m=>!u.has(m.id));if(o.pairOptions)o.pairOptions={...o.
 pairOptions,answers:o.pairOptions.answers.filter(m=>!u.has(m?.id))}}return N}function gn(e){return{status:"not-actionabl\
@@ -541,7 +542,7 @@ e",task:o.task,reason:g(e,600),forTheOrchestrator:`The text names no outcome any
 writer what is missing and groom again once the ticket says what it should achieve.`}}const wn=O({type:"object",properties:{
 strategy:{type:"string",enum:["independent","pair"],description:"Pair for scoped implementation with one clear approach \
 and iterative review; independent for competing hypotheses or plans. Architecture and investigations require independent\
-."},status:{type:"string",enum:["ok","needs-plan","needs-split"]},tier:{type:"string",enum:R},mode:{type:"string",enum:W},
+."},status:{type:"string",enum:["ok","needs-plan","needs-split"]},tier:{type:"string",enum:T},mode:{type:"string",enum:W},
 reasons:{type:"string",description:"Up to three sentences: what in the task or the code decided the tier."},planMissing:{
 type:"string",description:'With status "needs-plan": the document the task depends on that you could not find. Otherwise\
  "".'},signals:{type:"object",properties:{kind:{type:"string",enum:["bug","feature","change","question","design"]},files:{
@@ -550,7 +551,7 @@ type:"boolean",description:"Does it change a public API or schema?"},crossModule
 ng",enum:["yes","no","unknown"]},ambiguous:{type:"boolean"},planGiven:{type:"boolean"}}},split:{type:"array",description:'\
 With status "needs-split": the separate pieces of work, in the order to do them. Otherwise [].',items:{type:"object",properties:{
 title:{type:"string",description:"A few words naming the piece."},task:{type:"string",description:"The piece as a task o\
-f its own, complete for someone who has not seen this request."},tier:{type:"string",enum:R,description:"Your estimate f\
+f its own, complete for someone who has not seen this request."},tier:{type:"string",enum:T,description:"Your estimate f\
 or this piece alone."},after:{type:"array",items:{type:"integer"},description:"The numbers (from 1) of earlier pieces th\
 is one builds on; [] if none."}}}}}});async function yn(){let e=gt(o),t=wn;const n=typeof o.raw.brief==="string"&&!h&&!L(
 o);if(n){e=`Before choosing a tier, load the supplied settled brief. Run this exact command:
@@ -569,7 +570,7 @@ r);const c=t.tier||M(r);o.factory.tier=c;o.factory.chosenBy=!t.tier?"intake":c==
 ed";o.factory.strategy=Lt(o,r);log(`factory: tier ${c} (${o.factory.chosenBy}${o.factory.chosenBy==="intake"?"":`; intak\
 e recommends ${o.factory.recommended}`}): ${g(r.reasons,200)}`);return await kn(c,r)}const ee=await nn(bn);if(!ee?.handoff)
 return Tt(o,rn(ee));return await vn(ee.handoff);async function kn(){return{handoff:Ut(o,Ht(w,h?null:Te))}}async function vn(e){
-const t=n=>{const r=ve({cli:St(e),run:n.runDir?{runDir:n.runDir}:void 0},Ae());return r?{...n,report:{...n.report,markdown:`${n.
+const t=n=>{const r=ve({cli:Vt(e),run:n.runDir?{runDir:n.runDir}:void 0},Ae());return r?{...n,report:{...n.report,markdown:`${n.
 report.markdown}${r}`}}:n};for(;;){const n=Jt(e,await workflow($e(e),{factoryHandoff:z(e)}));if(n.final)return n.usage?t(
 n.final):n.final;const r=n.handUp;log(`factory: escalating from ${r.escalation.from} to ${r.to} (${r.trigger}): ${r.why}`);
 e=zt(e,r)}}

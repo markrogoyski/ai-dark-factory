@@ -493,7 +493,7 @@ function testRest(dir, base, write) {
 const freshState = () => L.newState(L.parseConfig({ task: 'Fix the parser' }))
 
 // The history a rebuilt factory state keeps: see carriedState in src/lib/state.js.
-const CARRIED = ['notes', 'processNotes', 'relayFailures', 'turnLog', 'vendorTimes']
+const CARRIED = ['exhausted', 'notes', 'processNotes', 'relayFailures', 'turnLog', 'vendorTimes']
 
 test('carriedState carries the diagnostic history and nothing else', () => {
   const S = freshState()
