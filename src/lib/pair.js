@@ -16,7 +16,29 @@ function newPairState() {
 // A string task may also start with --no-design or --no-retro, among the other flags.
 const PAIR_SWITCHES = { 'no-design': ['design', false], 'no-retro': ['retro', false], 'no-brief': ['brief', false] }
 function parsePairArgs(args) {
-  return parseArgs(args, PAIR_SWITCHES)
+  return parseArgs(args, PAIR_SWITCHES, { lenses: 'lenses' })
+}
+
+// The focused reviews a run may add (lenses: ["performance", "security"], or --lenses
+// performance,security). Each lens reviews the work once per stage, after the main reviewer
+// approves it, through that lens only; what it finds joins the run's findings ledger, and the main
+// reviewer resolves it like any other finding. A lens runs on the reviewer's model (another vendor
+// than the author) at high effort unless {lens, model, effort} says otherwise.
+const PAIR_LENSES = ['performance', 'security', 'maintainability', 'tests']
+function parsePairLenses(v, reviewer) {
+  if (v === undefined || v === false) return []
+  const list = typeof v === 'string' ? v.split(',').map(s => s.trim()).filter(Boolean) : v
+  const shape = `pair: lenses lists lens names (${PAIR_LENSES.join(', ')}), or {lens, model, effort} objects.`
+  if (!Array.isArray(list)) throw new Error(shape)
+  const seen = new Set()
+  return list.map(x => {
+    const o = typeof x === 'string' ? { lens: x.trim() } : x
+    if (!o || typeof o !== 'object' || Array.isArray(o) || Object.keys(o).some(k => !['lens', 'model', 'effort'].includes(k)) || !PAIR_LENSES.includes(o.lens))
+      throw new Error(`${shape}${o && typeof o === 'object' && typeof o.lens === 'string' && !PAIR_LENSES.includes(o.lens) ? ` "${oneLine(o.lens, 40)}" is not one.` : ''}`)
+    if (seen.has(o.lens)) throw new Error(`pair: lenses lists ${o.lens} twice.`)
+    seen.add(o.lens)
+    return { lens: o.lens, ...parseSeat(o.model || reviewer.key, o.effort || 'high') }
+  })
 }
 
 // design: false skips the design stage, for a task whose deliverable is itself a document or a
@@ -46,6 +68,7 @@ function parsePairConfig(args) {
   if (!Number.isSafeInteger(maxDesignReviews) || maxDesignReviews < 1 || maxDesignReviews > designCap)
     throw new Error(`pair: maxDesignReviews must be an integer from 1 to maxReviews - 1 (${designCap}).`)
   const spec = parsePairSpec(raw.spec, reviewer)
+  const lenses = parsePairLenses(raw.lenses, reviewer)
   // The process retro is on unless retro: false (--no-retro in a string task), as in the other workflows.
   const config = parseConfig({ ...raw, mode: 'implement',
     simple: { implementer: author.key, reviewer: reviewer.key } }, { workflow: 'pair', tier: 'simple' })
@@ -67,8 +90,9 @@ function parsePairConfig(args) {
   // Reuse setup, transport and the retro, without acquiring council roles or Simple escalation rules.
   return { ...config, raw, tier: 'pair', simple: null, panel: [], specReviewers: spec ? [{ ...hostSeat(config.host, spec), lens: 'criteria' }] : [],
     roles: { ...(retro ? { retro } : {}), ...(intake ? { intake } : {}), setup }, lineup: [hostSeat(config.host, author)],
-    auditors: [{ ...hostSeat(config.host, reviewer), lens: 'review', id: 'PR' }],
-    pairOptions: { author, reviewer, maxReviews, maxDesignReviews, design, answers: pairAnswersOf(raw.clarifications) } }
+    // auditors[0] is the loop's reviewer; the lenses follow it, so the preflight and the plan count them.
+    auditors: [{ ...hostSeat(config.host, reviewer), lens: 'review', id: 'PR' }, ...lenses.map(l => ({ ...hostSeat(config.host, l), lens: l.lens, id: `PL-${l.lens}` }))],
+    pairOptions: { author, reviewer, maxReviews, maxDesignReviews, design, answers: pairAnswersOf(raw.clarifications), ...(lenses.length ? { lenses: lenses.map(l => l.lens) } : {}) } }
 }
 
 // The spec review between setup and the first author turn: one fresh reviewer reads the criteria
@@ -839,7 +863,13 @@ function pairIngestReview(S, review) {
     // Suppress literal repeats only. Reworded issues retain identity through resolutions,
     // never by fuzzy matching that could merge distinct defects.
     const same = p.findings.find(old => old.stage === p.stage && old.status === 'open' && old.statement.trim().replace(/\s+/g, ' ') === f.statement.trim().replace(/\s+/g, ' '))
-    if (same) { same.history.push({ review: p.reviews.length + 1, status: 'open', evidence: f.evidence }); continue }
+    if (same) {
+      same.history.push({ review: p.reviews.length + 1, status: 'open', evidence: f.evidence })
+      // A repeat rating a lens finding higher (a lens's minor the reviewer finds major) raises it,
+      // failure and all. Findings of the reviewer's own keep their first rating, as before lenses.
+      if (same.lens && PAIR_SEVERITY_RANK[f.severity] > PAIR_SEVERITY_RANK[same.severity]) Object.assign(same, { severity: f.severity, failure: f.failure, evidence: `${same.evidence} ${f.evidence}` })
+      continue
+    }
     p.findings.push({ ...f, id: `P${p.findings.length + 1}`, stage: p.stage, status: 'open', resolution: '', history: [] })
   }
   // A rejected reading comes back to the author as an ordinary open finding, which only the
@@ -1013,6 +1043,77 @@ function pairMinorSection(S) {
   return `Minor findings (they never block readiness; the user decides on any left open):\n\n${head}${minors.map(f => `- ${f.id}: ${fate(f).replace(/\.$/, '')}. ${sentence(pairBrief(f.statement, 240))}`).join('\n')}`
 }
 
+// The lens seats (parsePairLenses): the auditors after the loop's reviewer, or none.
+function pairLensSeats(S) {
+  return S.pairOptions?.lenses ? S.auditors.slice(1) : []
+}
+
+// Whether this stage's lens pass is due: the run has lenses and none has reviewed this stage yet.
+// Each lens reviews each stage once, as a cost cap: a return to design or a later code round
+// does not run it again.
+function pairLensesDue(S) {
+  return pairLensSeats(S).length > 0 && !(S.pair.lensPasses || []).some(x => x.stage === S.pair.stage)
+}
+
+// One stage's lens pass, after every lens has returned: results is [{seat, res}] in the configured
+// order, res null for a failed turn. Findings get their IDs here, in that order, so a resumed run
+// names the same ones. A failed or invalid review is noted and the run goes on without it; a lens
+// never stops a run. Findings follow the main review's rules: a blocker or major naming no failure
+// is filed as minor, and a literal repeat of an open finding is not filed again. Returns the passes.
+function pairIngestLenses(S, results, label) {
+  const p = S.pair, text = v => String(v ?? '').trim(), same = v => text(v).replace(/\s+/g, ' ')
+  p.lensPasses ||= []
+  const version = pairVersion(S), ref = p.stage === 'code' ? p.measurement?.snapshot?.ref || '' : '', before = p.findings.length
+  const passes = results.map(({ seat, res }) => {
+    const pass = { lens: seat.lens, model: seat.name, stage: p.stage, label, version, ref, ok: false, summary: text(res?.summary), findings: [], suggestions: [] }
+    p.lensPasses.push(pass)
+    if (!res || res.complete !== true || res.version !== version) {
+      S.notes.push(`The ${seat.lens} lens (${label}, ${seat.name}) ${!res ? 'returned nothing' : res.complete !== true ? 'did not complete its review' : `reviewed version ${oneLine(String(res.version), 80)}, not the current one`}; the run went on without it.`)
+      return pass
+    }
+    pass.ok = true
+    pass.suggestions = (Array.isArray(res.suggestions) ? res.suggestions : []).map(text).filter(Boolean)
+    for (const raw of Array.isArray(res.findings) ? res.findings : []) {
+      if (!text(raw?.statement) || !text(raw?.evidence) || !['blocker', 'major', 'minor'].includes(raw?.severity)) {
+        S.notes.push(`The ${seat.lens} lens (${label}) left out a finding without a statement, severity or evidence${text(raw?.statement) ? `: ${oneLine(raw.statement, 160)}` : ''}.`)
+        continue
+      }
+      const severity = raw.severity !== 'minor' && !text(raw.failure) ? 'minor' : raw.severity
+      if (severity !== raw.severity) S.notes.push(`The ${seat.lens} lens (${label}) filed "${oneLine(raw.statement, 120)}" as minor, not ${raw.severity}: it names no failure.`)
+      // A literal repeat of an open finding of this stage is not filed again; one that rates it higher raises it,
+      // with its failure and evidence, so a blocking defect never hides behind a minor copy.
+      const old = p.findings.find(old => old.stage === p.stage && old.status === 'open' && same(old.statement) === same(raw.statement))
+      if (old) {
+        if (PAIR_SEVERITY_RANK[severity] > PAIR_SEVERITY_RANK[old.severity]) {
+          Object.assign(old, { severity, failure: text(raw.failure), evidence: `${old.evidence} The ${seat.lens} lens (${label}): ${text(raw.evidence)}` })
+          old.history.push({ review: p.reviews.length, status: 'open', lens: seat.lens, severity, evidence: text(raw.evidence) })
+          pass.findings.push(old.id)
+        }
+        continue
+      }
+      const id = `P${p.findings.length + 1}`
+      p.findings.push({ severity, statement: text(raw.statement), evidence: text(raw.evidence), failure: text(raw.failure), id, stage: p.stage, status: 'open', resolution: '', history: [], lens: seat.lens })
+      pass.findings.push(id)
+    }
+    return pass
+  })
+  // The lens pass belongs to the design round whose review it followed: the design question
+  // counts its findings there.
+  const round = p.stage === 'design' ? p.designRounds?.at(-1) : null
+  if (round && passes.some(x => x.findings.length)) Object.assign(round, { lens: (round.lens || 0) + p.findings.length - before, ...pairSeverityCounts(pairOpen(S).filter(f => f.stage === 'design')) })
+  return passes
+}
+
+const PAIR_SEVERITY_RANK = { minor: 0, major: 1, blocker: 2 }
+
+// The story line after one lens's review.
+function pairLensLine(S, pass) {
+  const by = `${pass.lens[0].toUpperCase()}${pass.lens.slice(1)} lens by ${pass.model} (${pass.stage})`
+  if (!pass.ok) return `${by} returned no usable review; the run went on without it.`
+  const fs = pass.findings.map(id => S.pair.findings.find(f => f.id === id))
+  return fs.length ? `${by}: ${fs.map(f => `${f.id} (${f.severity}) ${pairBrief(f.statement, 140)}`).join('; ')}.` : `${by}: no findings.`
+}
+
 // The design reviews the run may spend before it stops for the user: maxDesignReviews, and as many
 // again for every answer that continued the design. Counted over the whole run, a return to
 // design from the code stage included; the total budget bounds it as always.
@@ -1043,7 +1144,7 @@ function pairDesignStopReason(S) {
 
 function pairDesignQuestion(S) {
   const p = S.pair, o = S.pairOptions, open = pairOpen(S).filter(f => f.stage === 'design')
-  const rounds = (p.designRounds || []).map(r => `review ${r.review}: ${plural(r.fresh, 'new finding')}; open ${pairSeverities(r) || 'none'}; design ${r.words} words`).join('. ')
+  const rounds = (p.designRounds || []).map(r => `review ${r.review}: ${plural(r.fresh, 'new finding')}${r.lens ? `, and ${r.lens} from the lenses after it` : ''}; open ${pairSeverities(r) || 'none'}; design ${r.words} words`).join('. ')
   const left = o.maxReviews - p.reviews.length
   return `${pairDesignStopReason(S)} Design rounds: ${rounds}. ` +
     `Open design findings: ${open.map(f => `${f.id} (${f.severity}) ${pairBrief(f.statement, 160)}`).join('; ') || 'none'}${open.length ? '.' : ''} ` +
@@ -1158,6 +1259,12 @@ function pairHighlights(S) {
     told.add(f.id)
     out.push(`${A} disputed ${f.id} (${f.severity}, ${f.stage}), "${pairBrief(f.statement, 160)}": ${sentence(pairBrief(r.response, 240) || 'no reason given')} ${fate(f)[0].toUpperCase()}${fate(f).slice(1)}.`)
   }
+  // What each lens found and what became of it: the main reviewer resolves lens findings.
+  for (const f of p.findings.filter(f => f.lens && !told.has(f.id))) {
+    told.add(f.id)
+    const how = f.status === 'fixed' ? `${R} checked the fix and closed it` : f.status === 'refuted' ? `${R} refuted it` : 'it is still open'
+    out.push(`The ${f.lens} lens found ${f.id} (${f.severity}, ${f.stage}): ${sentence(pairBrief(f.statement, 200))} ${how[0].toUpperCase()}${how.slice(1)}${f.resolution ? `: ${sentence(pairBrief(f.resolution, 200))}` : '.'}`)
+  }
   for (const f of p.findings.filter(f => !told.has(f.id) && !f.reading)) {
     const kept = new Set(f.history.filter(h => h.status === 'open').map(h => h.review)).size
     if (!kept && f.severity !== 'blocker') continue
@@ -1202,7 +1309,8 @@ function pairResult(S, status = 'blocked') {
   const resumeSteps = resumable ? pairResumeSteps(S, S.host === 'codex' ? 'codex' : 'native', hostRunDir) : ''
   const live = ready.liveChecks, pending = [...new Set(live.map(c => c.criterion))]
   const highlights = pairHighlights(S), minors = pairMinorSection(S)
-  const report = [`Pair: ${S.pairOptions.author.name} authors; ${S.pairOptions.reviewer.name} reviews.`,
+  const lenses = pairLensSeats(S)
+  const report = [`Pair: ${S.pairOptions.author.name} authors; ${S.pairOptions.reviewer.name} reviews.${lenses.length ? ` Lenses: ${lenses.map(a => `${a.lens} (${a.name})`).join(', ')}.` : ''}`,
     `Readiness: ${ready.state}${pending.length ? `; live checks pending: ${pending.join(', ')}` : ''}. Reviews: ${p.reviews.length}/${S.pairOptions.maxReviews}.`,
     ...live.map(c => `Live check for ${c.criterion}: ${c.check}${c.reason ? ` (${c.reason})` : ''}`),
     `Verification: ${!S.verify ? 'no automated gate configured; no test pass claimed' : !m?.suite?.ran ? 'not run on a final snapshot' : m.suite.passed ? 'passed on the reviewed snapshot' : 'failed on the reviewed snapshot'}.`,
@@ -1239,7 +1347,7 @@ function pairResult(S, status = 'blocked') {
     room: S.run?.room || null, refs: S.refs, stage: p.stage, stopReason: p.stop,
     design: p.design, testContract: p.approvedContract || p.testContract, replayMapping: p.replayMapping,
     author: S.pairOptions.author.name, reviewer: S.pairOptions.reviewer.name,
-    reviews: p.reviews, ...(p.polish ? { polish: p.polish } : {}), findings: p.findings, readings: p.readings, spec: p.spec, liveChecks: live, questions, decisions: p.decisions, unusedAnswers: unused,
+    reviews: p.reviews, ...(p.polish ? { polish: p.polish } : {}), ...(lenses.length ? { lenses: p.lensPasses || [] } : {}), findings: p.findings, readings: p.readings, spec: p.spec, liveChecks: live, questions, decisions: p.decisions, unusedAnswers: unused,
     ...(resumable ? { resumable: true, resumeSteps } : {}), notes: S.notes,
     report: { markdown: report },
     final: { author: 'A', model: S.pairOptions.author.name, summary: p.author?.summary || '',

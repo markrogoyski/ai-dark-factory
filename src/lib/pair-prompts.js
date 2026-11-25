@@ -232,7 +232,7 @@ ${JSON.stringify({ findings: p.findings, addressed: p.author.addressed })}
 # Readings ledger
 ${JSON.stringify(p.readings)}
 ${pairLiveChecksNote(S)}
-Use resolutions to update existing IDs: open if still actionable, fixed only after inspecting the correction, refuted only with evidence that the finding was mistaken. Give concrete evidence for every resolution. Reopen an old ID when its defect recurs. Missing resolutions leave findings open.${designed ? ' In design review, leave code findings open until the implementation is fixed; check that the revised design explains their correction.' : ''}${pairCarriedNote(S, 'reviewer')} Add only genuinely new defects in findings; the engine assigns their IDs. When the same defect appears in more than one place (a claim restated, a pattern repeated, a call copied), file it once and list every place; resolve it fixed only after checking each one.${design ? ` ${PAIR_DESIGN_SEVERITY}` : ''} Put optional preferences and unrelated improvements in suggestions; do not manufacture findings to fill a quota.
+Use resolutions to update existing IDs: open if still actionable, fixed only after inspecting the correction, refuted only with evidence that the finding was mistaken. Give concrete evidence for every resolution. Reopen an old ID when its defect recurs. Missing resolutions leave findings open.${designed ? ' In design review, leave code findings open until the implementation is fixed; check that the revised design explains their correction.' : ''}${pairCarriedNote(S, 'reviewer')}${pairLensNote(S)} Add only genuinely new defects in findings; the engine assigns their IDs. When the same defect appears in more than one place (a claim restated, a pattern repeated, a call copied), file it once and list every place; resolve it fixed only after checking each one.${design ? ` ${PAIR_DESIGN_SEVERITY}` : ''} Put optional preferences and unrelated improvements in suggestions; do not manufacture findings to fill a quota.
 In rulings, rule on every reading the ledger lists as proposed, exactly one ruling each, with evidence. Accept a reading only when it keeps the requirement's intent and the original task, reference documents or explicit user decisions support it; setup observations alone cannot. Reject it when the requirement can and must be met as written, citing what shows that; the engine files each rejected reading as a major finding. Rule needs-user only on a reading that one of your questions cites. Accepted readings are settled: hold the work to them and do not reopen them. Return rulings=[] when no reading is proposed.
 Return a question in questions when a finding, new or existing, or a reading can be settled only by the user: two requirements that cannot both hold as written, or a requirement that a fact your evidence shows makes impossible as written, with no reading inside the task's words that settles it. Put the exact words of each requirement involved in quoted; in question, cite the finding or reading ID and give the options you see; say in summary what the user must decide. Keep any finding it concerns open as usual. A question stops the run and goes to the user at once, so ask it in the first review that can show the conflict, not after another round. Ordinary defects, missing evidence, unclear code and preferences are findings, never questions. Otherwise return questions=[].
 Return an evidenced met/partial/unmet assessment for every acceptance criterion, exactly one each, with criterion set to its bare ID (C1, not the criterion's text); challenges name their criterion the same way. ${designed ? 'In code review, set requiresDesignRevision=true only if the implementation needs a materially different design; explain it in a finding. The engine will return the author to design review. In design review, keep that field false and express needed revisions as findings.' : 'This run has no design stage to return to: keep requiresDesignRevision false, and when the approach itself must change, say so in a finding; the author reworks it in the next implementation turn.'} Return complete=false if you cannot finish the review; an empty findings list is not approval in that case.`
@@ -241,15 +241,18 @@ Return an evidenced met/partial/unmet assessment for every acceptance criterion,
 // What a finding's severity means. Without it, imprecise wording was filed as major and a run's
 // budget ran out on polish. A blocker or major names the failure it causes, or the engine files it
 // as minor; minor findings never hold the work for a review round of their own (pairPolishDue).
-const PAIR_SEVERITY = `# Severity
-
-Rate a finding by what goes wrong if it stays, not by how sure you are or how easy it is to fix. Ask whether someone using or building on this work would hit a real problem.
+// Its parts, for the lens prompt (pairLensPrompt): a lens assesses no criteria.
+const PAIR_SEVERITY_SCALE = `Rate a finding by what goes wrong if it stays, not by how sure you are or how easy it is to fix. Ask whether someone using or building on this work would hit a real problem.
 - blocker: the work does the wrong thing on the task's main path, breaks behaviour that worked before, loses data or opens a security hole; for a document or plan, it states something false that work built from it would rely on.
 - major: the same on a plausible input or case; a requirement or criterion the work does not meet; changed behaviour that no check would catch.
 - minor: anything else worth the author's time: wording, naming, style, a rare case, a check that could be tighter, polish.
-Give every blocker and major finding a failure: the concrete input or situation, and what goes wrong in it. A finding that cannot name one is minor, and the engine files it as minor. Leave failure empty for a minor finding.
+Give every blocker and major finding a failure: the concrete input or situation, and what goes wrong in it. A finding that cannot name one is minor, and the engine files it as minor. Leave failure empty for a minor finding.`
+const PAIR_SEVERITY_SCOPE = 'A problem the work neither introduced nor touched is out of scope unless the task requires fixing it. Preferences without a reason are suggestions, not findings. Finding nothing is a good outcome when it is true: an empty list from a careful review is worth more than a padded one.'
+const PAIR_SEVERITY = `# Severity
+
+${PAIR_SEVERITY_SCALE}
 Minor findings never hold the work for a review round of their own: once only minor ones are open, every criterion is met and verification passes, the author gets one pass to fix or decline them, a short check confirms that pass, and what is left goes to the user. So assess a criterion partial or unmet only when a blocker or major finding, open or new in this review, or a failing required check shows what fails it; a criterion with only minor findings against it is met.
-A problem the work neither introduced nor touched is out of scope unless the task requires fixing it. Preferences without a reason are suggestions, not findings. Finding nothing is a good outcome when it is true: an empty list from a careful review is worth more than a padded one.`
+${PAIR_SEVERITY_SCOPE}`
 
 // The author's evidence is not the deliverable: findings about a probe script or the analysis
 // around a document kept two document runs reviewing for their whole budget.
@@ -271,6 +274,97 @@ function pairCarriedNote(S, role) {
   return role === 'author'
     ? ` ${list} still open and carried into this implementation: fix each in the code, tests or documentation, or dispute it with evidence; the reviewer checks ${ids.length === 1 ? 'it' : 'them'} against the code.`
     : ` ${list} still open and carried into code review: resolve ${ids.length === 1 ? 'it' : 'each'} against the implementation, fixed once the code, tests or documentation address it, open otherwise.`
+}
+
+// Lens findings are the main reviewer's to resolve: a lens reviews each stage once and never
+// checks the fix. Empty without any, so a run without lenses has the same prompts as before.
+function pairLensNote(S) {
+  const lensed = S.pair.findings.filter(f => f.lens)
+  if (!lensed.length) return ''
+  const names = [...new Set(lensed.map(f => f.lens))]
+  return ` Findings with a lens field (${names.join(', ')}) came from a focused review through that lens, which reviewed this stage once and will not check the fix. Resolve them like any other finding, under their IDs, and don't refile them. For a blocker or major one, fixed needs the failure it names checked against the revised ${S.pair.stage === 'design' ? 'design' : 'snapshot'}: rerun its probe or one of your own, saved under your probes directory, and cite the result; refuted needs the concrete reason the lens's argument fails, not a judgement that the concern is small.`
+}
+
+// What each lens looks for, the evidence it needs, and its bar for blocker and major.
+const PAIR_LENS_TEXT = {
+  performance: `# Your lens: performance
+
+Find where this change makes the work slower or heavier than the task can afford, or satisfy yourself that it doesn't:
+- Complexity on the paths the task names: loops nested over inputs that grow, work repeated that could be done once, a linear scan where the data has an index or an order.
+- I/O and calls: queries or requests in a loop (N+1), reading a whole file or table where a part would do, missing batching, work redone on every call that could be hoisted or cached.
+- Memory: copies of large inputs, structures that grow without bound, results held longer than needed.
+- Regressions: a path that was fast before the change and isn't now. Compare against the base revision.
+- What the task asks: a stated size, latency or throughput, and the inputs the code will plausibly see. Read the callers, and any benchmarks the repository has, to judge what sizes are representative.
+
+Evidence: a probe that times base against the snapshot on the same inputs, at two or more representative sizes, reported as ratios (sandbox timings are noisy, so absolute times prove little); or a complexity argument tied to file:line, with the input that triggers it. At the design stage, argue from the design and the code it builds on. Major: asymptotically worse than base, or than the task requires, on a plausible input, or a measured slowdown of 2x or more on a path the task names; blocker when it makes the main path unusable at a size the task names. A speedup you haven't measured, or a constant factor on a cold path, is a suggestion, not a finding.`,
+  security: `# Your lens: security
+
+Find how this change could be abused or could leak, or satisfy yourself that it can't:
+- Untrusted input: every value the change reads from across a trust boundary (a user, a request, a file, the environment, another process), followed to where it is used: file paths (traversal, symlinks), shell commands, queries, templates, deserialisation, regular expressions (catastrophic backtracking), and sizes or counts (exhaustion).
+- Authority: checks that are missing, run after the action, or can be bypassed; secrets or credentials that are logged, returned, written to disk or put in error messages; permissions on files the change creates.
+- Failure: errors that fail open, partial writes left behind, temporary files in shared places, races between a check and its use.
+- Dependencies and defaults: a new dependency, a weakened default, verification turned off.
+
+Evidence: the concrete input or call sequence, the trust boundary it crosses, what it reaches, and the impact, shown by a probe in your checkout where you can. Major: an input a plausible caller or attacker controls reaches a dangerous use, or a secret reaches a place others can read; blocker when it does on the main path. A hardening idea with no input that reaches it is a suggestion.`,
+  maintainability: `# Your lens: maintainability
+
+Judge whether a strong maintainer of this codebase would merge this change as it is, not merely whether it works:
+- Simplicity: look hardest for what could be deleted or reused: a helper the codebase already has, a branch that can't happen, a parameter nobody passes, a layer that only forwards, code duplicated within the change.
+- Abstractions: at the right level, each earning its keep; no speculative generality, and no indirection a reader has to unwind for nothing.
+- Fit: the codebase's own conventions, names, error handling and helpers. Read the neighbouring code before calling something inconsistent.
+- Change tolerance: name one or two plausible next changes to this code (from the task, the history of the files it touches, or its obvious extension points), and trace what each would have to touch.
+
+Evidence: the file:line the change duplicates or ignores, or the traced next change and the places it must touch. Major: a structure with a concrete consequence on a plausible next change or on the task's own requirements: a rule copied into places that will drift apart, an abstraction that forces every caller to repeat a check, a change the task implies that would have to touch many places. Duplication or a naming or style point without such a consequence is minor; taste is a suggestion.`,
+  tests: `# Your lens: the tests
+
+Judge whether the tests would catch this change breaking. Whether the work is right is the main reviewer's lens; yours is whether anything would notice if it weren't:
+- At the design stage: for each acceptance criterion, a plausible wrong implementation that would pass every planned check. That gap is the finding.
+- At the code stage, for executable code: in your checkout, break the change in the obvious ways (invert a condition, drop a branch, return early, move a boundary by one), and run the focused test meant to catch it, confirming it actually ran: a focused test against your own mutation is the targeted probe this lens needs, even when the gate also runs it. A break no test catches is a finding: give the edit and the real tail of the run, and restore the file.
+- Coverage: each behaviour the change introduces or alters has a test that fails without it. Go through the diff hunk by hunk.
+- Edges: cases the criteria and the code imply (empty, zero, boundary, error paths) that no test exercises.
+- Quality: tests that assert implementation details, pass for the wrong reason, or depend on order, time or the environment.
+For a document or plan, judge its inspection checks instead: an inspection that would pass a plainly wrong document.
+
+Major: a wrong implementation, or a surviving break, on behaviour an acceptance criterion or the task requires. A gap on a rare case is minor.`,
+}
+
+// A lens's review of the stage the main reviewer just approved (pairLensPass): fresh context, one
+// lens, findings only. Built from the ledger as it stood before the pass, the same for every lens.
+// name is the lens's own turn name (its checkout, probes and room directory).
+function pairLensPrompt(S, a, name, checkout) {
+  const p = S.pair, design = p.stage === 'design', designed = pairDesigned(S), tag = pairReviewTag(S)
+  const accepted = p.readings.filter(r => r.status === 'accepted').map(({ id, requirement, reading }) => ({ id, requirement, reading }))
+  const open = pairOpen(S).map(({ id, severity, statement, lens }) => ({ id, severity, statement, ...(lens ? { lens } : {}) }))
+  return `You are a focused reviewer in a pair workflow, reviewing through one lens: ${a.lens}. This is a fresh review context. You did not author the work. The main reviewer has just approved this ${design ? 'design and its test contract' : 'measured snapshot'} against the task and its acceptance criteria. Your job is what a general review skims past in your lens. You review this stage once; the author then answers what you find, and the main reviewer checks each fix.
+
+${taskCore(S)}${pairDecisionsBlock(S)}${accepted.length ? `\n# Accepted readings\nThe main reviewer accepted these readings of the requirements; they are settled.\n${JSON.stringify(accepted)}\n` : ''}
+# Review stage: ${p.stage}
+Version: ${pairVersion(S)}
+Return that exact version. Return complete=true only after examining the whole ${design ? 'design and contract' : 'change'} through your lens.
+
+Repository checkout to inspect: ${checkout}
+${hostMaterializationNote(S, name, tag, checkout)}
+This checkout is separate from the author's worktree. Do not edit the author's worktree, main checkout, design, criteria, or verification configuration. You may run probes in your own checkout; assess the original snapshot, record the probe commands and results, and restore any tracked files you change. Save each probe script or command file under ${S.run.room}/review-${name}/probes/, not in /tmp or $TMPDIR, and cite it by that path in your evidence. Start each probe file's name with \`probe-\` and run Python probes with \`python3 -I\`. Do not delegate or launch models. Do not read the author's private notes or session history.${a.vendor === 'gemini' ? `\n${GEMINI_REVIEWER}` : ''}
+
+${designed ? `# Design\n${p.design}\n\n` : ''}# Test contract
+${JSON.stringify(p.approvedContract || p.testContract)}
+
+${design ? `Judge the design through your lens: what the approach, built as designed, would get wrong. Read the code it builds on. Focused probes are fine; don't run the full verification command.`
+    : `Read the whole diff at ${p.measurement.snapshot.diff}. The neutral helper measured this exact snapshot and the main reviewer approved it; its full record is ${pairMeasurementRecord(S)}. Don't rerun the verification command or the checks in it: run only targeted probes. Sandboxes can block the sockets that parallel workers use: if a probe fails that way, run the tool single-process.`}
+
+${PAIR_LENS_TEXT[a.lens]}
+
+# Severity
+
+${PAIR_SEVERITY_SCALE}
+Minor findings never hold the work: the author gets one pass to fix or decline them before the run ends, so file one when it is worth the author's time, and don't raise its severity to be heard.
+${PAIR_SEVERITY_SCOPE}
+
+# Open findings
+${JSON.stringify(open)}
+These are already filed. Don't file a defect one of them already covers; file only what is new.
+
+Return findings through your lens only: correctness against the criteria, and every other concern, is the main reviewer's. Keep the scope to what the change introduced or touched, or what the task makes relevant: a problem that was already there, in code the change doesn't touch, is out of scope. Put optional improvements in suggestions. Return complete=false if you cannot finish the review.`
 }
 
 // The reviewer reads the live checks and leaves them alone: they are for the user to run, against

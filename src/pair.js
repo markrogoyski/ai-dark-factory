@@ -99,7 +99,14 @@ async function pairRun() {
       const stopped = await pairStop('reviewer', asked, `review ${label}`)
       if (stopped) return stopped
     }
-    const ready = pairReadiness(S)
+    let ready = pairReadiness(S)
+    // A stage the main reviewer approved goes to the lenses first, once per stage. A blocker or
+    // major they find takes the approval back, and the rest of this pass runs as for any review
+    // that did not approve: the stall check, the design allowance, the budget.
+    if (ready.state === 'ready' && pairLensesDue(S)) {
+      await pairLensPass(label)
+      ready = pairReadiness(S)
+    }
     if (ready.state === 'ready') {
       if (p.stage === 'code') return pairPolishDue(S) ? pairPolish(transportModel) : pairResult(S, 'done')
       p.approvedDesign = p.design
@@ -192,6 +199,33 @@ async function pairReview(label) {
     error = pairIngestReview(S, review)
   }
   return { review, error }
+}
+
+// The lens pass (pairLensesDue): every lens reviews the stage the main reviewer approved, each
+// from the ledger as it stood before the pass, since findings are filed only once all have
+// returned, in the configured order. The lenses run one after another, not in parallel: a run
+// limit then ends the run rather than reading as a failed lens, and the Codex host's checkpoint
+// records each turn on its own, so a resumed run replays the same requests. A lens whose vendor is
+// out of quota is skipped like any failed lens, as Pair's reviewer is: no stand-in, which a run
+// pinned to its vendors could not admit.
+async function pairLensPass(label) {
+  const seats = pairLensSeats(S), results = []
+  phase(S.pair.stage === 'design' ? 'Review design' : 'Review code')
+  for (const a of seats) results.push(await pairLensTurn(a, label))
+  const passes = pairIngestLenses(S, seats.map((seat, j) => ({ seat, res: results[j] || null })), label)
+  for (const pass of passes) pairMilestone(pairLensLine(S, pass))
+}
+
+function pairLensTurn(a, label) {
+  const name = `${label}-${a.lens}`, checkout = `${S.run.runDir}/snap/pair-review-${name}`
+  const prompt = pairLensPrompt(S, a, name, checkout)
+  const ph = S.pair.stage === 'design' ? 'Review design' : 'Review code', tag = `review ${label} ${a.lens}`
+  if (a.vendor === 'claude' && !hostRuntime) return ask(prompt, { label: tag, phase: ph, schema: PAIR_LENS_SCHEMA, model: a.model, effort: a.effort }, 'reviewer', a.name)
+  return externalTurn({ key: `review-${name}`, threadKey: `review-${name}`, configKey: `pair-lens-${a.lens}`, fresh: true,
+    vendor: a.vendor, model: a.model, effort: a.effort, role: 'reviewer', who: a.name,
+    sandbox: 'workspace-write', cwd: checkout, writable: [`${S.run.room}/review-${name}`, `${S.run.runDir}/jobs`, `${S.run.runDir}/logs`],
+    timeoutKind: 'audit', checkout: `A-${pairReviewTag(S)}`,
+  }, prompt, PAIR_LENS_SCHEMA, tag, ph)
 }
 
 // The polish pass (pairPolishDue): the code review left only minor findings open, with the work
@@ -359,6 +393,10 @@ async function pairStop(kind, items, label) {
   }
   const taken = pairTakeAnswers(S)
   p.resumable = true
+  // On the Codex host, the failed turns this run handled before the stop (a lens that returned
+  // nothing) are committed now, with what they left on disk, before any later turn writes: a
+  // resume then replays them instead of finding their files unrecorded.
+  if (taken.state !== 'answered') hostRuntime?.commitHandled?.()
   if (taken.state === 'unanswered') return pairResult(S, 'needs-user')
   if (taken.state === 'incomplete') {
     // Stops again at once: no further turn, and no retro or record turn for this attempt.

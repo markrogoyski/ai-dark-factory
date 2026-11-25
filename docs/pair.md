@@ -9,6 +9,7 @@ feedback before implementation and after every revision:
 /dark-factory:pair Implement the retry policy
 /dark-factory:pair --author astra --reviewer opus Add cancellation support
 /dark-factory:pair --no-design Write the utility refactoring plan in UTIL_REFACTOR_PLAN.md
+/dark-factory:pair --lenses performance,security Implement the new search algorithm
 ```
 
 In Codex:
@@ -68,6 +69,8 @@ authenticated CLIs. `--author sol --reviewer astra` uses only Codex models.
   Ready means every criterion met, required checks passing and no blocker or major finding
   open. Every review counts against maxReviews (default 8, both stages together); the polish
   check does not.
+  With lenses, each stage the reviewer approves goes to them first, once per stage; a
+  blocker or major they find takes the approval back (see Lenses).
 ```
 
 ## Goal brief
@@ -288,6 +291,45 @@ the polish is set aside and the result is the snapshot reviewed before it, which
 recorded in `polish`, not `reviews`. The report's "Minor findings" list gives each minor finding
 the run ends with and what became of it: fixed in the polish pass, declined with the author's
 reason, or left open.
+
+### Lenses
+
+`lenses` adds focused reviews: `["performance", "security"]`, `--lenses performance,security`,
+or `[{lens: "performance", model: "opus", effort: "xhigh"}]`. Without it, a run is unchanged,
+prompt for prompt. The catalog is fixed, each lens with its own tuned prompt, evidence rule and
+bar for blocker and major:
+
+| lens | looks for | evidence it needs |
+|---|---|---|
+| `performance` | complexity on the paths the task names, N+1 calls, memory, regressions against base | a probe timing base against the snapshot at representative sizes, as ratios, or a complexity argument tied to file:line |
+| `security` | untrusted input followed to where it is used, missing or bypassable checks, leaked secrets, failing open | the input, the trust boundary it crosses, what it reaches and the impact |
+| `maintainability` | what could be deleted or reused, abstractions, the codebase's conventions, how a plausible next change would fare | the file:line, or the traced next change, with a concrete consequence; duplication alone is minor |
+| `tests` | at design, a wrong implementation every planned check would pass; at code, a break (mutation) no test catches | the wrong implementation, or the edit and the real tail of the run |
+
+Each lens runs on the reviewer's model, so it keeps the reviewer's independence from the author,
+at `high` effort, unless the object form says otherwise. It reviews each stage **once**, after
+the main reviewer approves it: the design (with the test contract) when a design review would
+approve it, and the measured snapshot when a code review finds it ready, before the polish pass.
+The lenses of a stage run one after another, in fresh contexts with their own checkouts, each
+from the ledger as it stood before the pass. A lens returns findings only: no criteria assessments,
+resolutions, rulings or questions, which stay the main reviewer's.
+
+Lens findings join the run's one ledger as `P<n>`, numbered in the configured order once every
+lens has returned, with a `lens` field and the stage they were filed at. They follow the same
+severity rules. A blocker or major one takes the approval back: the run stays at the design
+stage, or readiness is blocked, and the rest of that pass runs as for any review that did not
+approve (the stall check, the design allowance, the budget). The author then fixes or disputes
+it, and the **main reviewer** resolves it. It is told that a lens never checks a fix, so closing a
+blocker or major lens finding needs the failure re-checked on the revised work with a probe it
+cites, and refuting one needs the concrete reason the lens's argument fails. Minor lens findings
+carry into code review from the design, and join the polish pass at code. Lens reviews spend
+none of `maxReviews`; the reviews that follow up on their findings do.
+
+A lens doesn't run again after a return to design or a later code round, so a design revised
+after a code review sent the work back has had no lens review: `lenses` in the result records
+the label and version each lens reviewed, and at the code stage the snapshot ref. A lens turn that fails, is incomplete or
+reviews another version is noted, and the run goes on without it. A lens whose vendor is out of
+quota is skipped the same way (no stand-in, as for Pair's reviewer). Factory's pair strategy refuses `lenses` for now.
 
 ### Readings
 
@@ -526,6 +568,7 @@ Object arguments, or the Codex runner's `--args-file`:
 | `maxReviews` | 8 | total reviews across design and code, 2–100; `--max-reviews` |
 | `maxDesignReviews` | 3 (`maxReviews` − 2 when that is smaller, at least 1) | design reviews without approval before the run asks you how to go on, 1 to `maxReviews` − 1; `--max-design-reviews`; ignored with `design: false` |
 | `design` | true | `false` (`--no-design`) skips the design stage; see [above](#without-a-design-stage) |
+| `lenses` | none | focused reviews, once per stage after the reviewer approves it: `performance`, `security`, `maintainability`, `tests`, as names or `{lens, model, effort}`; `--lenses a,b`; see [Lenses](#lenses) |
 | `spec` | the reviewer's model, `medium` | `false` skips the [spec review](#spec-review); `{model, effort}` swaps either |
 | `brief` | shaped | `false` (`--no-brief`) skips the [goal brief](#goal-brief); an absolute path to a settled `BRIEF.json` re-checks it in one turn |
 | `effort` | `high` | for both participants, or per seat: `{astra: 'xhigh'}` |
@@ -556,12 +599,16 @@ cleanup command for after delivery), followed by `design`, `testContract`, `repl
   [Answering a stop](#answering-a-stop).
 - `brief`, `briefFile` and, for a groomed ticket, `ticket`: see [Goal brief](#goal-brief).
 - `liveChecks`: the [live checks](#live-checks) still to run (also in `final.readiness.liveChecks`).
+- `lenses`, with [lenses](#lenses) only: one entry per lens review, with its lens, model, stage,
+  label, version, snapshot ref (code stage only), whether it counted, its summary, the finding IDs it filed and its
+  suggestions. `metrics.lensFindings` counts each lens's findings, blocking ones, and how many the
+  main reviewer closed as fixed or refuted.
 - `final.replay`, `final.suite` and `final.readiness`. The first two are the measurement summary;
   the job's `status.json` keeps the output tails.
 
 `report.markdown` tells the run in "How the run went" (setup, the spec review, each author pass,
 each review, each question and answer, and how the run ended), logging each line as it happens. "Points of interest"
-follows: author disputes and how each ended, findings that took more than one revision, blockers,
+follows: author disputes and how each ended, what each lens found and what became of it, findings that took more than one revision, blockers,
 readings accepted or rejected, and code reviews that sent the work back to design.
 
 `final.suite.overrides` (also in `summary.final.suite`) is the explicit `env` object from the run's

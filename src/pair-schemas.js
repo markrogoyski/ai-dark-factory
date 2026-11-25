@@ -118,6 +118,12 @@ const PAIR_REVIEW_SCHEMA = strict({ type: 'object', properties: {
   suggestions: { type: 'array', items: { type: 'string' } },
 } })
 
+// A lens review (pairLensPass): findings through one lens, and nothing the main reviewer owns.
+const PAIR_LENS_SCHEMA = strict({ type: 'object', properties: {
+  version: PAIR_REVIEW_SCHEMA.properties.version, complete: PAIR_REVIEW_SCHEMA.properties.complete, summary: PAIR_REVIEW_SCHEMA.properties.summary,
+  findings: PAIR_REVIEW_SCHEMA.properties.findings, suggestions: PAIR_REVIEW_SCHEMA.properties.suggestions,
+} })
+
 const PAIR_MEASURE_SCHEMA = strict({ type: 'object', properties: {
   status: { type: 'string', enum: ['done', 'error'] }, error: { type: 'string' },
   scratchError: { type: 'string', description: 'Why the disposable verification checkout failed; empty when it succeeded.' },

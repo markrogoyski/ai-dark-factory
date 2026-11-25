@@ -81,7 +81,7 @@ async function runOnce(options = {}) {
     let value = defaults(schema)
     // A native stop's record turn is 'stop'; the check before a continuation is 'resume'.
     const kind = options.brief && 'brief' in schema.properties ? 'brief' : 'runDir' in schema.properties ? 'setup' : 'design' in schema.properties ? 'author'
-      : 'version' in schema.properties ? 'review' : 'snapshot' in schema.properties ? 'measure' : 'worked' in schema.properties ? 'retro'
+      : 'version' in schema.properties ? ('criteria' in schema.properties ? 'review' : 'lens') : 'snapshot' in schema.properties ? 'measure' : 'worked' in schema.properties ? 'retro'
       : 'findings' in schema.properties ? 'spec'
       : 'reason' in schema.properties && 'status' in schema.properties ? (String(meta.label).startsWith('stop ') ? 'stop' : 'resume')
       : 'strategy' in schema.properties && 'tier' in schema.properties ? 'intake' : 'saved' in schema.properties ? 'record' : 'unknown'
@@ -102,6 +102,9 @@ async function runOnce(options = {}) {
       value.challenges = /Return exactly one structured challenge per criterion/.test(prompt) ? challenges() : []
       reviewNumber++
       if (options.review) value = await options.review(value, reviewNumber, call)
+    } else if (kind === 'lens') {
+      Object.assign(value, { version: prompt.match(/^Version: (.+)$/m)[1], complete: true, summary: 'Nothing through this lens.' })
+      if (options.lens) value = await options.lens(value, prompt.match(/reviewing through one lens: (\w+)\./)[1], call)
     } else if (kind === 'spec') {
       if (options.spec) value = await options.spec(value, call)
     } else if (kind === 'measure') {
@@ -154,6 +157,7 @@ async function runOnce(options = {}) {
       const full = helperRecord(await measure(request))
       return options.record ? options.record(full) : full
     },
+    ...(options.commits ? { commitHandled: () => events.push('commitHandled') } : {}),
     ...(options.clock ? { now: () => options.clock * clockReads++ } : {}),
     ...(options.meter ? { usage: () => usageAfter(agentCalls) } : {}),
     ...(options.brief ? { brief: async ({ document }) => ({ document, briefFile: '/repo/.council/host-x/BRIEF.json' }) } : {}),
@@ -2762,4 +2766,242 @@ test('a standalone pair shapes and challenges its goal before setup on both host
     assert.equal(off.events[0], 'setup', why)
     assert.equal(off.result.brief, undefined, why)
   }
+})
+
+// Lenses: optional focused reviews, each once per stage after the main reviewer approves it.
+const onCode = call => /^# Review stage: code$/m.test(call.prompt)
+
+test('lenses parse from an array, objects or --lenses, join the auditors after the reviewer, and show in the plan', async () => {
+  const { parseCLI } = await import('../plugins/dark-factory/lib/cli-options.mjs')
+  let c = L.parsePairConfig('--lenses performance,security --author opus Implement it')
+  assert.equal(c.task, 'Implement it')
+  assert.deepEqual(c.auditors.map(a => [a.lens, a.key, a.effort]), [['review', 'astra', 'high'], ['performance', 'astra', 'high'], ['security', 'astra', 'high']])
+  assert.deepEqual(c.pairOptions.lenses, ['performance', 'security'])
+  c = L.parsePairConfig({ task: 'x', lenses: ['tests', { lens: 'maintainability', model: 'sonnet', effort: 'medium' }] })
+  assert.deepEqual(c.auditors.slice(1).map(a => [a.lens, a.key, a.effort]), [['tests', 'astra', 'high'], ['maintainability', 'sonnet', 'medium']])
+  assert.deepEqual(L.externalVendors(L.parsePairConfig({ task: 'x', lenses: [{ lens: 'security', model: 'gemini' }] })).sort(), ['codex', 'gemini'], 'a lens vendor is checked like any reviewer')
+  const plan = L.executionPlan({ ...c, controls: {} })
+  assert.deepEqual(plan.lenses.map(l => [l.lens, l.model, l.stages.join('+')]), [['tests', 'astra', 'design+code'], ['maintainability', 'sonnet', 'design+code']])
+  assert.match(plan.effort, /Lens reviews: up to 4 turns \(tests, maintainability, once per stage\)/)
+  const noDesign = L.parsePairConfig({ task: 'x', design: false, lenses: ['security'] })
+  assert.deepEqual(L.executionPlan({ ...noDesign, controls: {} }).lenses.map(l => l.stages), [['code']])
+  // Without lenses nothing changes: one auditor, no lens fields.
+  c = L.parsePairConfig('Implement it')
+  assert.equal(c.auditors.length, 1)
+  assert.equal(c.pairOptions.lenses, undefined)
+  assert.equal(L.executionPlan({ ...c, controls: {} }).lenses, undefined)
+  assert.deepEqual(L.parsePairConfig({ task: 'x', lenses: [] }).auditors.length, 1)
+  for (const [lenses, why] of [[['design'], /"design" is not one/], ['nope', /"nope" is not one/], [[{ lens: 'tests', foo: 1 }], /lens names/], [['tests', 'tests'], /tests twice/], [{ performance: true }, /lens names/]])
+    assert.throws(() => L.parsePairConfig({ task: 'x', lenses }), why)
+  // Factory's pair strategy refuses lenses until they have run there.
+  assert.throws(() => L.factoryPairConfig({ raw: { task: 'x', pair: { lenses: ['tests'] } } }), /lenses is a \/pair option/)
+  assert.throws(() => L.factoryPairConfig({ raw: { task: 'x', lenses: ['tests'] } }), /lenses is a \/pair option/)
+  // The standalone runner's flag.
+  assert.deepEqual(parseCLI(['--workflow', 'pair', '--lenses', 'performance, security', 'Do it']).args.lenses, ['performance', 'security'])
+  assert.throws(() => parseCLI(['--lenses', 'performance', 'Do it']), /lenses require --workflow pair/)
+})
+
+test('each lens reviews each stage once, after the main reviewer approves it, in a fresh context of its own', async () => {
+  for (const native of [false, true]) {
+    const { result, calls, logs } = await run({ native, args: { lenses: ['performance'] } })
+    assert.equal(result.status, 'done')
+    assert.equal(result.final.readiness.state, 'ready')
+    assert.deepEqual(calls.filter(c => ['author', 'review', 'lens'].includes(c.kind)).map(c => c.kind), ['author', 'review', 'lens', 'author', 'review', 'lens'])
+    assert.equal(result.reviews.length, 2, 'lens reviews spend none of the budget')
+    assert.deepEqual(result.lenses.map(x => [x.lens, x.stage, x.label, x.ok, x.findings.length]),
+      [['performance', 'design', 'pair-design-1', true, 0], ['performance', 'code', 'pair-code-2', true, 0]])
+    assert.equal(result.lenses[1].ref, 'refs/council/pair-test/A-pair-code-2', 'the report says which snapshot the lens reviewed')
+    const lenses = calls.filter(c => c.kind === 'lens')
+    assert.ok(lenses.every(c => c.prompt.includes('# Your lens: performance') && c.prompt.includes('Return findings through your lens only')))
+    assert.ok(lenses.every(c => !c.prompt.includes('Continue with the boundary case.')), 'private notes never reach a lens')
+    assert.match(lenses[1].prompt, /Read the whole diff at \/repo\/\.council\/pair-test\/room\/pair-code-2\/A\.diff/)
+    if (!native) {
+      assert.deepEqual([lenses[1].key, lenses[1].fresh, lenses[1].vendor, lenses[1].cwd, lenses[1].checkout, lenses[1].role],
+        ['review-pair-code-2-performance', true, 'claude', '/repo/.council/pair-test/snap/pair-review-pair-code-2-performance', 'A-pair-code-2', 'reviewer'])
+      assert.deepEqual(lenses[1].writable[0], '/repo/.council/pair-test/room/review-pair-code-2-performance')
+    } else assert.ok(lenses.every(c => c.relay))
+    assert.ok(logs.some(l => l.includes('Performance lens by') && l.includes('(code): no findings.')), logs.join('\n'))
+    assert.match(result.report.markdown, /^Pair: .* reviews\. Lenses: performance \((Claude Opus|Codex Astra)\)\./)
+  }
+  const plain = await run({})
+  assert.equal(plain.result.metrics.lensFindings, undefined)
+  assert.equal(plain.result.lenses, undefined)
+})
+
+test('a blocker or major lens finding takes the approval back, and the main reviewer closes it against the fix', async () => {
+  const { result, calls } = await run({ args: { lenses: ['performance'] },
+    lens: (v, lens, call) => onCode(call) ? { ...v, findings: [major('The lookup scans the whole index for every query.')] } : v,
+    review: (r, n, call) => {
+      if (n === 3) r.resolutions = [{ id: 'P1', status: 'fixed', evidence: 'probe-scale.py: 10x input now 9.8x time, was 97x.' }]
+      return r
+    } })
+  assert.equal(result.status, 'done')
+  assert.deepEqual(result.findings.map(f => [f.id, f.lens, f.stage, f.severity, f.status]), [['P1', 'performance', 'code', 'major', 'fixed']])
+  assert.deepEqual(calls.filter(c => ['author', 'review', 'lens'].includes(c.kind)).map(c => c.kind), ['author', 'review', 'lens', 'author', 'review', 'lens', 'author', 'review'], 'the lens does not run again')
+  assert.equal(result.reviews.length, 3)
+  const reviews = calls.filter(c => c.kind === 'review')
+  assert.ok(!reviews[1].prompt.includes('Findings with a lens field'), 'no lens note before there is a lens finding')
+  assert.ok(reviews[2].prompt.includes('Findings with a lens field (performance) came from a focused review through that lens'))
+  assert.ok(reviews[2].prompt.includes('fixed needs the failure it names checked against the revised snapshot'))
+  assert.ok(calls.filter(c => c.kind === 'author')[2].prompt.includes('"lens":"performance"'), 'the author sees where the finding came from')
+  assert.ok(result.report.markdown.includes('- The performance lens found P1 (major, code): The lookup scans the whole index for every query. Claude Opus checked the fix and closed it: probe-scale.py'), result.report.markdown)
+  assert.deepEqual(result.metrics.lensFindings, { performance: { found: 1, blocking: 1, fixed: 1, refuted: 0 } })
+})
+
+test('a lens finding at design keeps the run at the design stage until the main reviewer closes it', async () => {
+  const { result, calls } = await run({ args: { lenses: ['security'] },
+    lens: (v, lens, call) => onCode(call) ? v : { ...v, findings: [major('The design joins the user-supplied name onto the export directory unchecked.')] },
+    review: (r, n) => {
+      if (n === 2) r.resolutions = [{ id: 'P1', status: 'fixed', evidence: 'The design now resolves and checks the path stays under the directory.' }]
+      return r
+    } })
+  assert.equal(result.status, 'done')
+  assert.deepEqual(result.reviews.map(r => r.stage), ['design', 'design', 'code'])
+  assert.deepEqual(result.findings.map(f => [f.id, f.lens, f.stage, f.status]), [['P1', 'security', 'design', 'fixed']])
+  assert.deepEqual(result.lenses.map(x => [x.stage, x.label]), [['design', 'pair-design-1'], ['code', 'pair-code-3']], 'once per stage')
+  assert.ok(calls.filter(c => c.kind === 'author')[1].prompt.includes('# Stage: design'))
+})
+
+test('a lens finding at the design allowance stops for the user with it counted; implement carries it into code', async () => {
+  const { result } = await run({ args: { lenses: ['security'], maxDesignReviews: 1 },
+    lens: (v, lens, call) => onCode(call) ? v : { ...v, findings: [major('Unchecked path join.')] } })
+  assert.equal(result.status, 'needs-user')
+  assert.equal(result.questions[0].kind, 'design')
+  assert.match(result.questions[0].question, /review 1: 0 new findings, and 1 from the lenses after it; open 1 major/)
+  assert.match(result.questions[0].question, /P1 \(major\) Unchecked path join/)
+})
+
+test('a design allowance stop commits the handled lens failure at the stop, before the closing turns', async () => {
+  const { result, events } = await run({ commits: true, args: { lenses: ['performance', 'security'], maxDesignReviews: 1 },
+    lens: (v, lens, call) => onCode(call) ? v : lens === 'performance' ? { ...v, findings: [major('Unchecked path join.')] } : null })
+  assert.equal(result.status, 'needs-user')
+  assert.ok(result.resumable)
+  const at = events.indexOf('commitHandled')
+  assert.ok(at > events.lastIndexOf('lens') && at < events.indexOf('retro'), events.join(' '))
+})
+
+test('without lenses, a reviewer repeating its own finding at a higher severity keeps the first rating', async () => {
+  const { result } = await run({ review: (r, n) => {
+    if (n === 1) r.findings = [minor('The design omits the boundary.'), major('The design drops the cache.')]
+    if (n === 2) { r.findings = [major('The design omits the boundary.')]; r.resolutions = [{ id: 'P2', status: 'fixed', evidence: 'The design keeps the cache.' }] }
+    return r
+  } })
+  assert.equal(result.status, 'done')
+  assert.deepEqual(result.findings.map(f => [f.id, f.severity, f.status]), [['P1', 'minor', 'open'], ['P2', 'major', 'fixed']])
+})
+
+test('a minor lens finding goes to the polish pass; a polish set aside restores it', async () => {
+  const { result, calls } = await run({ args: { lenses: ['maintainability'] },
+    lens: (v, lens, call) => onCode(call) ? { ...v, findings: [minor('The new parser repeats the tokenizer the module already has.')] } : v })
+  assert.equal(result.status, 'done')
+  assert.deepEqual(result.polish.minors, ['P1'])
+  assert.ok(calls.some(c => c.label === 'pair-polish' || c.key === 'pair-polish'))
+  const aside = await run({ args: { lenses: ['maintainability'] }, measure: (m, n) => n === 2 ? { ...m, status: 'error', error: 'checkout failed' } : m,
+    lens: (v, lens, call) => onCode(call) ? { ...v, findings: [minor('Repeats the tokenizer.')] } : v })
+  assert.ok(aside.result.polish.discarded)
+  assert.deepEqual(aside.result.findings.map(f => [f.id, f.lens, f.status]), [['P1', 'maintainability', 'open']])
+})
+
+test('a failed or invalid lens review is noted and the run goes on without it', async () => {
+  for (const native of [false, true]) {
+    const { result } = await run({ native, args: { lenses: ['performance', 'security'] }, lens: (v, lens, call) =>
+      lens === 'performance' ? null : onCode(call) ? { ...v, version: 'code:stale' } : { ...v, findings: [{ severity: 'major', statement: 'No evidence.', evidence: '', failure: 'x' }] } })
+    assert.equal(result.status, 'done')
+    assert.equal(result.final.readiness.state, 'ready')
+    assert.deepEqual(result.findings, [])
+    assert.deepEqual(result.lenses.map(x => [x.lens, x.stage, x.ok]), [['performance', 'design', false], ['security', 'design', true], ['performance', 'code', false], ['security', 'code', false]])
+    assert.ok(result.notes.some(n => n.startsWith('The performance lens (pair-design-1, ') && n.endsWith('returned nothing; the run went on without it.')))
+    assert.ok(result.notes.some(n => n.includes('left out a finding without a statement, severity or evidence: No evidence.')))
+    assert.ok(result.notes.some(n => n.includes('reviewed version code:stale, not the current one')))
+  }
+})
+
+test('a lens rating a repeated finding higher raises it, so a blocking defect never hides behind a minor copy', async () => {
+  const { result } = await run({ args: { lenses: ['maintainability', 'performance'] },
+    lens: (v, lens, call) => !onCode(call) ? v : { ...v, findings: [lens === 'maintainability' ? minor('Each query rebuilds the index.') : major('Each query rebuilds the index.')] },
+    review: (r, n) => {
+      if (n === 3) r.resolutions = [{ id: 'P1', status: 'fixed', evidence: 'probe-scale.py on the revised snapshot: built once.' }]
+      return r
+    } })
+  assert.equal(result.status, 'done')
+  assert.deepEqual(result.findings.map(f => [f.id, f.lens, f.severity, f.status]), [['P1', 'maintainability', 'major', 'fixed']])
+  assert.match(result.findings[0].evidence, /The performance lens \(pair-code-2\): src\/example\.js:12/)
+  assert.equal(result.reviews.length, 3, 'the raised finding held the work until the main reviewer closed it')
+  assert.deepEqual(result.lenses.map(x => [x.lens, x.stage, x.findings]).filter(x => x[1] === 'code'), [['maintainability', 'code', ['P1']], ['performance', 'code', ['P1']]])
+})
+
+test('the main reviewer repeating a lens finding at a higher severity raises it', async () => {
+  const { result } = await run({ args: { lenses: ['maintainability'] },
+    lens: (v, lens, call) => onCode(call) ? { ...v, findings: [minor('Each query rebuilds the index.'), major('The cache is never invalidated.')] } : v,
+    review: (r, n) => {
+      if (n === 3) { r.findings = [major('Each query rebuilds the index.')]; r.resolutions = [{ id: 'P2', status: 'fixed', evidence: 'probe-cache.py: invalidated on write.' }] }
+      if (n === 4) r.resolutions = [{ id: 'P1', status: 'fixed', evidence: 'probe-scale.py on the revised snapshot: built once.' }]
+      return r
+    } })
+  assert.equal(result.status, 'done')
+  assert.deepEqual(result.findings.map(f => [f.id, f.lens, f.severity, f.status]), [['P1', 'maintainability', 'major', 'fixed'], ['P2', 'maintainability', 'major', 'fixed']])
+  assert.equal(result.reviews.length, 4, 'the raised finding held the work until the reviewer closed it')
+})
+
+test('a run limit during a lens pass ends the run; it never reads as a failed lens on a ready run', async () => {
+  const full = await run({ native: true, args: { lenses: ['performance'] } })
+  const cap = full.calls.findIndex(c => c.kind === 'lens' && onCode(c))
+  for (const native of [true, false]) {
+    const outcomes = new Set()
+    for (let maxTurns = cap - 1; maxTurns <= cap + 6; maxTurns++) {
+      const { result } = await run({ native, args: { lenses: ['performance'], maxTurns } })
+      const codeLens = (result.lenses || []).find(x => x.stage === 'code')
+      const ready = result.status === 'done' && result.final?.readiness?.state === 'ready'
+      outcomes.add(ready)
+      if (ready) assert.ok(codeLens?.ok, `maxTurns ${maxTurns}: ready without the code lens`)
+    }
+    assert.deepEqual([...outcomes].sort(), [false, true], `the caps span the code lens (native ${native})`)
+  }
+})
+
+test('a design allowance stop over a lens finding continues with implement: true, the finding carried into code', async () => {
+  const { result } = await run({ args: { lenses: ['security'], maxDesignReviews: 1, clarifications: [{ id: 'Q1', answer: 'Build it; fix the join in code.', implement: true }] },
+    lens: (v, lens, call) => onCode(call) ? v : { ...v, findings: [major('Unchecked path join.')] },
+    review: (r, n) => {
+      if (n === 2) r.findings = []
+      if (n === 3) r.resolutions = [{ id: 'P1', status: 'fixed', evidence: 'probe-traversal.py on the snapshot: ../ is refused.' }]
+      return r
+    } })
+  assert.equal(result.status, 'done')
+  assert.deepEqual(result.reviews.map(r => r.stage), ['design', 'code', 'code'])
+  assert.deepEqual(result.findings.map(f => [f.id, f.lens, f.stage, f.status]), [['P1', 'security', 'design', 'fixed']])
+  assert.deepEqual(result.lenses.map(x => x.stage), ['design', 'code'])
+})
+
+test('lens findings get their IDs in the configured order, whatever order the lenses finish in', async () => {
+  const { result } = await run({ args: { lenses: ['performance', 'security'] },
+    lens: async (v, lens, call) => {
+      if (!onCode(call)) return v
+      if (lens === 'performance') await new Promise(r => setTimeout(r, 20))
+      return { ...v, findings: [major(`${lens} problem.`), major('Same defect seen by both.')] }
+    },
+    review: (r, n) => {
+      if (n === 3) r.resolutions = ['P1', 'P2', 'P3'].map(id => ({ id, status: 'fixed', evidence: 'Reran the lens probe on the revised snapshot.' }))
+      return r
+    } })
+  assert.equal(result.status, 'done')
+  assert.deepEqual(result.findings.map(f => [f.id, f.lens, f.statement]), [['P1', 'performance', 'performance problem.'], ['P2', 'performance', 'Same defect seen by both.'], ['P3', 'security', 'security problem.']],
+    'a literal repeat of an open finding is not filed twice')
+})
+
+test('without a design stage the lenses review the code only', async () => {
+  const { result, calls } = await run({ args: { design: false, lenses: ['tests'] } })
+  assert.equal(result.status, 'done')
+  assert.deepEqual(calls.filter(c => c.kind === 'lens').length, 1)
+  assert.deepEqual(result.lenses.map(x => x.stage), ['code'])
+})
+
+test('lens prompts have reviewed golden coverage', async () => {
+  const { calls } = await run({ native: true, args: { lenses: ['performance', 'tests'] },
+    lens: (v, lens, call) => onCode(call) && lens === 'performance' ? { ...v, findings: [major('The lookup scans the whole index for every query.')] } : v,
+    review: (r, n) => {
+      if (n === 3) r.resolutions = [{ id: 'P1', status: 'fixed', evidence: 'probe-scale.py on the revised snapshot: linear.' }]
+      return r
+    } })
+  goldenCalls('pair-lenses', calls.filter(c => ['lens', 'review', 'author'].includes(c.kind)))
 })

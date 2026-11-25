@@ -144,6 +144,25 @@ test('a failure the run stops at is not committed, so a resume retries it', asyn
   assert.deepEqual(await resumed.agent(request), { ok: true }); assert.equal(retried, true)
 })
 
+test('a resumable stop commits the failures the workflow handled before it, with the files they left', async t => {
+  const f = fixture(t), state = { checkpointState: () => ({ sequence: 1 }) }
+  const lens = { run: f.run, prompt: 'Lens review', label: 'review pair-design-1 security' }
+  const first = journalRuntime({ ...state, agent: async r => {
+    if (r.label === 'setup') return { ok: true }
+    mkdirSync(join(f.run.runDir, 'room/review-pair-design-1-security/probes'), { recursive: true })
+    writeFileSync(join(f.run.runDir, 'room/review-pair-design-1-security/probes/probe-join.py'), 'print(1)\n')
+    return null
+  } }, f.opts)
+  await first.agent({ run: f.run, prompt: 'Setup', label: 'setup' })
+  assert.equal(await first.agent(lens), null)
+  first.commitHandled()
+  const saved = loadCheckpoint(f.hostRunDir, f.opts)
+  assert.deepEqual(saved.entries.map(e => e.label), ['setup', 'review pair-design-1 security'])
+  const resumed = journalRuntime({ ...state, agent: () => { throw new Error('must reuse') } }, { ...f.opts, saved })
+  await resumed.agent({ run: f.run, prompt: 'Setup', label: 'setup' })
+  assert.equal(await resumed.agent(lens), null, 'the handled failure replays as it was')
+})
+
 test('a recovered error status is committed, and an error that ends the run stops recording', async t => {
   const f = fixture(t), state = { checkpointState: () => ({ sequence: 1 }) }
   const runtime = journalRuntime({ ...state, measure: async () => ({ status: 'error', error: 'suite timed out' }), agent: async r => {

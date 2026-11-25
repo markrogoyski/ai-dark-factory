@@ -177,6 +177,15 @@ export function journalRuntime(runtime, { repo, hostRunDir, args, engine, execut
     }
   }
   wrapped.finishCheckpoint = commit
+  // The workflow is stopping where it can resume (Pair's pairStop, before its closing turns): it
+  // handled every failure before the stop, as a later clean batch would show, so the held batches
+  // are committed with what they left on disk, and a resume replays them rather than finding
+  // their files unrecorded. A run that ended at a failure is not such a stop, and keeps it held.
+  wrapped.commitHandled = () => {
+    if (active || stopped) return
+    if (held.length) { entries.push(...held.splice(0)); cursor = entries.length }
+    commit()
+  }
   wrapped.runDirectories = () => [hostRunDir, ...runs]
   return wrapped
 }

@@ -107,10 +107,11 @@ function withdrawResume(result) {
 // A string task may start with `--seats a,b,c,d` (as /council passes its text through as a string),
 // and for the factory with `--tier simple`, in either order. `switches` names a workflow's
 // valueless flags, each as [key, value]: Pair's `--no-design` is { 'no-design': ['design', false] }.
-function parseArgs(a, switches = {}) {
+// `values` adds a workflow's own value flags, {flag: key}, to the shared ones.
+function parseArgs(a, switches = {}, values = {}) {
   if (typeof a !== 'string') return a || {}
   const out = {}, names = { seats: 'seats', tier: 'tier', strategy: 'strategy', author: 'author', reviewer: 'reviewer',
-    'max-reviews': 'maxReviews', 'max-design-reviews': 'maxDesignReviews', 'max-turns': 'maxTurns', 'max-run-min': 'maxRunMin', candidates: 'candidates', reviewers: 'reviewers', mode: 'mode', runtime: 'runtime' }
+    'max-reviews': 'maxReviews', 'max-design-reviews': 'maxDesignReviews', 'max-turns': 'maxTurns', 'max-run-min': 'maxRunMin', candidates: 'candidates', reviewers: 'reviewers', mode: 'mode', runtime: 'runtime', ...values }
   let rest = a, match
   while (true) {
     if (/^\s*--explain(?:\s|$)/.test(rest)) { out.explain = true; rest = rest.replace(/^\s*--explain(?:\s+|$)/, ''); continue }
@@ -3174,6 +3175,7 @@ function pairOutcomeFacts(S) {
     `${p.polish ? `; a polish pass on minor ${p.polish.minors.join(', ')}, ${p.polish.discarded ? `set aside (${oneLine(p.polish.discarded, 160)})` : 'kept'}` : ''}` +
     `${p.stop ? ` (${oneLine(p.stop, 200)})` : ''}. Findings: ${p.findings.length ? countsOf(p.findings, f => `${f.stage} ${f.severity} ${f.status}`) : 'none'}. ` +
     `Verification command: ${S.verify ? `\`${oneLine(S.verify, 200)}\`` : 'none'}.` +
+    (o.lenses ? ` Lenses: ${(p.lensPasses || []).map(x => `${x.lens} by ${x.model} at ${x.stage} (${x.ok ? `${x.findings.join(', ') || 'no findings'}` : 'no usable review'})`).join('; ') || `${o.lenses.join(', ')}, none ran`}.` : '') +
     (p.asked?.length ? ` Questions for the user: ${p.asked.map(q => `${q.id} (about ${q.about}, asked in ${q.label})`).join(', ')}; ` +
       `answered: ${p.decisions.map(d => d.id).join(', ') || 'none'}.` : '')
 }
@@ -3257,7 +3259,7 @@ function retroPrompt(S, reportMd, payload, hash) {
   return `You are running a short retrospective on one run of ${S.factory ? `/factory, a workflow that routes a task to a tier of process (the run facts say which tier this run used and why) and runs it; its higher tiers run /council, in which several AI models solve one task independently, debate it on an evidence ledger, and converge on one result${S.pair ? '; this run used the pair strategy instead, in which one author designs and implements and one independent reviewer reviews the design and then the code until no finding is open' : ''}` : S.pair ? '/pair, a workflow in which one author designs and implements a change and one independent reviewer reviews the design and then the code until no finding is open' : '/council, a workflow in which several AI models solve one task independently, debate it on an evidence ledger, and converge on one result'}. Its author is still tuning the workflow and wants to know what in its process to change. Your subject is the ${S.pair ? 'workflow' : 'council'}'s process, not the task: don't judge the solution, don't redo the work, and read the code under review only to confirm a point about the process.
 
 # What you have
-- The process notes at the end. During the run, every agent could say in a line or two what in its turn's instructions, inputs or tools got in its way. ${S.pair ? 'The author drafts the design and then implements and fixes it; the reviewer reviews the design and then each measured snapshot, in a fresh context each time; relays are small agents that pass prompts to the Codex CLI or the Gemini CLI (agy); setup creates the run.' : `Seats are the debating models; checkers verify claims and run the tests; the panel adjudicates disputed claims; auditors review the final version afterwards without seeing the debate; relays are small agents that pass prompts to the Codex CLI or the Gemini CLI (agy); setup creates the run.`}
+- The process notes at the end. During the run, every agent could say in a line or two what in its turn's instructions, inputs or tools got in its way. ${S.pair ? `The author drafts the design and then implements and fixes it; the reviewer reviews the design and then each measured snapshot, in a fresh context each time;${S.pairOptions?.lenses ? ` lenses (${S.pairOptions.lenses.join(', ')}) are focused reviewers that review each stage once, after the reviewer approves it, and file findings the reviewer then resolves;` : ''} relays are small agents that pass prompts to the Codex CLI or the Gemini CLI (agy); setup creates the run.` : `Seats are the debating models; checkers verify claims and run the tests; the panel adjudicates disputed claims; auditors review the final version afterwards without seeing the debate; relays are small agents that pass prompts to the Codex CLI or the Gemini CLI (agy); setup creates the run.`}
 - The run facts at the end, computed by the workflow, and the run's report below.
 - The run directory, ${S.run.runDir}: TASK.md; room/ holds every post, by round; jobs/ holds each Codex and Gemini turn's prompt and log. \`${S.cli} usage --run-dir ${shq(S.run.runDir)}\` prints their token use.
 - The workflow's source, if a change needs it: workflows/${S.workflowName}.js (the prompts, limits and round structure) and bin/dark-factory (the CLI the agents run), both in the dark-factory plugin's directory, the parent of the bin/ that \`command -v dark-factory\` prints. Both are long, so grep for the instruction a note is about rather than reading them whole.
@@ -4361,6 +4363,8 @@ function factoryStrategy(S, intake) {
 }
 
 function factoryPairConfig(S) {
+  // Pair's lenses have run only in a standalone Pair so far.
+  if (S.raw.lenses !== undefined || S.raw.pair?.lenses !== undefined) throw new Error('lenses is a /pair option; the factory\'s pair strategy does not take it yet. Run /pair with lenses instead.')
   const raw = { ...S.raw, ...S.raw.pair }
   // design: false is a standalone /pair option; the factory's pair strategy always designs first.
   for (const key of ['tier', 'seats', 'simple', 'panel', 'spec', 'audit', 'roles', 'evidence', 'strategy', 'pair', 'design']) delete raw[key]
@@ -4381,11 +4385,15 @@ function executionPlan(S) {
     workflow: S.factory ? 'factory' : S.workflowName, tier: S.factory?.tier || S.tier, strategy: S.factory?.strategy || (S.pairOptions ? 'pair' : 'independent'),
     mode: S.mode, output: S.workflowName === 'ensemble' ? 'measured, independently reviewed candidates and advisory ranking; no automatic selection' : S.mode === 'implement' ? 'reviewed implementation in a worktree; delivery pending' : S.tier === 'architecture' ? 'reviewed design and milestones; no implementation' : S.mode,
     participants: people(S.lineup), reviewers: people(S.auditors), panel: people(S.panel), specification: people(S.specReviewers),
+    // Pair's lenses (auditors after the first), each once per stage after the main reviewer approves it.
+    ...(S.pairOptions?.lenses ? { lenses: S.auditors.slice(1).map(s => ({ lens: s.lens, model: s.key, vendor: s.vendor, effort: s.effort,
+      stages: S.pairOptions.design === false ? ['code'] : ['design', 'code'] })) } : {}),
     roles: Object.fromEntries(Object.entries(S.roles || {}).map(([role, s]) => [role, { model: s.key, vendor: s.vendor }])),
     requiredCLIs: preflightTargets(S).map(v => v === 'gemini' ? 'agy' : v),
     verification: S.verify || S.raw.verify || 'discovered during setup; not yet run',
     limits: { ...S.controls, repair: S.controls.repair || (S.tier === 'simple' ? { maxPasses: 1, minor: 'block' } : null), maxReviews: S.pairOptions?.maxReviews || null, rounds: S.pairOptions ? null : S.rounds },
-    effort: S.pairOptions ? `Setup${S.specReviewers.length ? ', a spec review' : ''}, ${S.pairOptions.design === false ? 'no design stage; ' : 'design and '}code turns, up to the review budget; measurements between code revisions.`
+    effort: S.pairOptions ? `Setup${S.specReviewers.length ? ', a spec review' : ''}, ${S.pairOptions.design === false ? 'no design stage; ' : 'design and '}code turns, up to the review budget; measurements between code revisions.` +
+      (S.pairOptions.lenses ? ` Lens reviews: up to ${plural(S.pairOptions.lenses.length * (S.pairOptions.design === false ? 1 : 2), 'turn')} (${S.pairOptions.lenses.join(', ')}, once per stage), plus the author and review rounds their findings need.` : '')
       : 'Depends on findings, retries and escalation. Limits are caps, not cost forecasts.',
     intake: S.factory?.intake || null,
   }
@@ -4557,6 +4565,11 @@ function evaluationFacts(S, result, elapsedMs, turns) {
     escalated: !!S.factory?.escalation, requestedImplementation: S.factory?.intake?.mode === 'implement' || S.mode === 'implement',
     deliveredImplementation: false, tokens: null, cost: null,
     limits: { maxTurns: S.controls.maxTurns, maxRunMin: S.controls.maxRunMin },
+    // Pair with lenses only: what each lens found and what became of it, from the ledger.
+    ...(S.pairOptions?.lenses ? { lensFindings: Object.fromEntries(S.pairOptions.lenses.map(lens => {
+      const fs = S.pair.findings.filter(f => f.lens === lens)
+      return [lens, { found: fs.length, blocking: fs.filter(f => f.severity !== 'minor').length, fixed: fs.filter(f => f.status === 'fixed').length, refuted: fs.filter(f => f.status === 'refuted').length }]
+    })) } : {}),
     // Pair only: the questions its stops asked, the answers it took, and answers no stop took.
     ...(S.pair ? { userDecisions: { asked: S.pair.asked?.length || 0, answered: S.pair.decisions?.length || 0, unused: (result.unusedAnswers || []).length } } : {}) }
 }
@@ -4779,7 +4792,29 @@ function newPairState() {
 // A string task may also start with --no-design or --no-retro, among the other flags.
 const PAIR_SWITCHES = { 'no-design': ['design', false], 'no-retro': ['retro', false], 'no-brief': ['brief', false] }
 function parsePairArgs(args) {
-  return parseArgs(args, PAIR_SWITCHES)
+  return parseArgs(args, PAIR_SWITCHES, { lenses: 'lenses' })
+}
+
+// The focused reviews a run may add (lenses: ["performance", "security"], or --lenses
+// performance,security). Each lens reviews the work once per stage, after the main reviewer
+// approves it, through that lens only; what it finds joins the run's findings ledger, and the main
+// reviewer resolves it like any other finding. A lens runs on the reviewer's model (another vendor
+// than the author) at high effort unless {lens, model, effort} says otherwise.
+const PAIR_LENSES = ['performance', 'security', 'maintainability', 'tests']
+function parsePairLenses(v, reviewer) {
+  if (v === undefined || v === false) return []
+  const list = typeof v === 'string' ? v.split(',').map(s => s.trim()).filter(Boolean) : v
+  const shape = `pair: lenses lists lens names (${PAIR_LENSES.join(', ')}), or {lens, model, effort} objects.`
+  if (!Array.isArray(list)) throw new Error(shape)
+  const seen = new Set()
+  return list.map(x => {
+    const o = typeof x === 'string' ? { lens: x.trim() } : x
+    if (!o || typeof o !== 'object' || Array.isArray(o) || Object.keys(o).some(k => !['lens', 'model', 'effort'].includes(k)) || !PAIR_LENSES.includes(o.lens))
+      throw new Error(`${shape}${o && typeof o === 'object' && typeof o.lens === 'string' && !PAIR_LENSES.includes(o.lens) ? ` "${oneLine(o.lens, 40)}" is not one.` : ''}`)
+    if (seen.has(o.lens)) throw new Error(`pair: lenses lists ${o.lens} twice.`)
+    seen.add(o.lens)
+    return { lens: o.lens, ...parseSeat(o.model || reviewer.key, o.effort || 'high') }
+  })
 }
 
 // design: false skips the design stage, for a task whose deliverable is itself a document or a
@@ -4809,6 +4844,7 @@ function parsePairConfig(args) {
   if (!Number.isSafeInteger(maxDesignReviews) || maxDesignReviews < 1 || maxDesignReviews > designCap)
     throw new Error(`pair: maxDesignReviews must be an integer from 1 to maxReviews - 1 (${designCap}).`)
   const spec = parsePairSpec(raw.spec, reviewer)
+  const lenses = parsePairLenses(raw.lenses, reviewer)
   // The process retro is on unless retro: false (--no-retro in a string task), as in the other workflows.
   const config = parseConfig({ ...raw, mode: 'implement',
     simple: { implementer: author.key, reviewer: reviewer.key } }, { workflow: 'pair', tier: 'simple' })
@@ -4830,8 +4866,9 @@ function parsePairConfig(args) {
   // Reuse setup, transport and the retro, without acquiring council roles or Simple escalation rules.
   return { ...config, raw, tier: 'pair', simple: null, panel: [], specReviewers: spec ? [{ ...hostSeat(config.host, spec), lens: 'criteria' }] : [],
     roles: { ...(retro ? { retro } : {}), ...(intake ? { intake } : {}), setup }, lineup: [hostSeat(config.host, author)],
-    auditors: [{ ...hostSeat(config.host, reviewer), lens: 'review', id: 'PR' }],
-    pairOptions: { author, reviewer, maxReviews, maxDesignReviews, design, answers: pairAnswersOf(raw.clarifications) } }
+    // auditors[0] is the loop's reviewer; the lenses follow it, so the preflight and the plan count them.
+    auditors: [{ ...hostSeat(config.host, reviewer), lens: 'review', id: 'PR' }, ...lenses.map(l => ({ ...hostSeat(config.host, l), lens: l.lens, id: `PL-${l.lens}` }))],
+    pairOptions: { author, reviewer, maxReviews, maxDesignReviews, design, answers: pairAnswersOf(raw.clarifications), ...(lenses.length ? { lenses: lenses.map(l => l.lens) } : {}) } }
 }
 
 // The spec review between setup and the first author turn: one fresh reviewer reads the criteria
@@ -5602,7 +5639,13 @@ function pairIngestReview(S, review) {
     // Suppress literal repeats only. Reworded issues retain identity through resolutions,
     // never by fuzzy matching that could merge distinct defects.
     const same = p.findings.find(old => old.stage === p.stage && old.status === 'open' && old.statement.trim().replace(/\s+/g, ' ') === f.statement.trim().replace(/\s+/g, ' '))
-    if (same) { same.history.push({ review: p.reviews.length + 1, status: 'open', evidence: f.evidence }); continue }
+    if (same) {
+      same.history.push({ review: p.reviews.length + 1, status: 'open', evidence: f.evidence })
+      // A repeat rating a lens finding higher (a lens's minor the reviewer finds major) raises it,
+      // failure and all. Findings of the reviewer's own keep their first rating, as before lenses.
+      if (same.lens && PAIR_SEVERITY_RANK[f.severity] > PAIR_SEVERITY_RANK[same.severity]) Object.assign(same, { severity: f.severity, failure: f.failure, evidence: `${same.evidence} ${f.evidence}` })
+      continue
+    }
     p.findings.push({ ...f, id: `P${p.findings.length + 1}`, stage: p.stage, status: 'open', resolution: '', history: [] })
   }
   // A rejected reading comes back to the author as an ordinary open finding, which only the
@@ -5776,6 +5819,77 @@ function pairMinorSection(S) {
   return `Minor findings (they never block readiness; the user decides on any left open):\n\n${head}${minors.map(f => `- ${f.id}: ${fate(f).replace(/\.$/, '')}. ${sentence(pairBrief(f.statement, 240))}`).join('\n')}`
 }
 
+// The lens seats (parsePairLenses): the auditors after the loop's reviewer, or none.
+function pairLensSeats(S) {
+  return S.pairOptions?.lenses ? S.auditors.slice(1) : []
+}
+
+// Whether this stage's lens pass is due: the run has lenses and none has reviewed this stage yet.
+// Each lens reviews each stage once, as a cost cap: a return to design or a later code round
+// does not run it again.
+function pairLensesDue(S) {
+  return pairLensSeats(S).length > 0 && !(S.pair.lensPasses || []).some(x => x.stage === S.pair.stage)
+}
+
+// One stage's lens pass, after every lens has returned: results is [{seat, res}] in the configured
+// order, res null for a failed turn. Findings get their IDs here, in that order, so a resumed run
+// names the same ones. A failed or invalid review is noted and the run goes on without it; a lens
+// never stops a run. Findings follow the main review's rules: a blocker or major naming no failure
+// is filed as minor, and a literal repeat of an open finding is not filed again. Returns the passes.
+function pairIngestLenses(S, results, label) {
+  const p = S.pair, text = v => String(v ?? '').trim(), same = v => text(v).replace(/\s+/g, ' ')
+  p.lensPasses ||= []
+  const version = pairVersion(S), ref = p.stage === 'code' ? p.measurement?.snapshot?.ref || '' : '', before = p.findings.length
+  const passes = results.map(({ seat, res }) => {
+    const pass = { lens: seat.lens, model: seat.name, stage: p.stage, label, version, ref, ok: false, summary: text(res?.summary), findings: [], suggestions: [] }
+    p.lensPasses.push(pass)
+    if (!res || res.complete !== true || res.version !== version) {
+      S.notes.push(`The ${seat.lens} lens (${label}, ${seat.name}) ${!res ? 'returned nothing' : res.complete !== true ? 'did not complete its review' : `reviewed version ${oneLine(String(res.version), 80)}, not the current one`}; the run went on without it.`)
+      return pass
+    }
+    pass.ok = true
+    pass.suggestions = (Array.isArray(res.suggestions) ? res.suggestions : []).map(text).filter(Boolean)
+    for (const raw of Array.isArray(res.findings) ? res.findings : []) {
+      if (!text(raw?.statement) || !text(raw?.evidence) || !['blocker', 'major', 'minor'].includes(raw?.severity)) {
+        S.notes.push(`The ${seat.lens} lens (${label}) left out a finding without a statement, severity or evidence${text(raw?.statement) ? `: ${oneLine(raw.statement, 160)}` : ''}.`)
+        continue
+      }
+      const severity = raw.severity !== 'minor' && !text(raw.failure) ? 'minor' : raw.severity
+      if (severity !== raw.severity) S.notes.push(`The ${seat.lens} lens (${label}) filed "${oneLine(raw.statement, 120)}" as minor, not ${raw.severity}: it names no failure.`)
+      // A literal repeat of an open finding of this stage is not filed again; one that rates it higher raises it,
+      // with its failure and evidence, so a blocking defect never hides behind a minor copy.
+      const old = p.findings.find(old => old.stage === p.stage && old.status === 'open' && same(old.statement) === same(raw.statement))
+      if (old) {
+        if (PAIR_SEVERITY_RANK[severity] > PAIR_SEVERITY_RANK[old.severity]) {
+          Object.assign(old, { severity, failure: text(raw.failure), evidence: `${old.evidence} The ${seat.lens} lens (${label}): ${text(raw.evidence)}` })
+          old.history.push({ review: p.reviews.length, status: 'open', lens: seat.lens, severity, evidence: text(raw.evidence) })
+          pass.findings.push(old.id)
+        }
+        continue
+      }
+      const id = `P${p.findings.length + 1}`
+      p.findings.push({ severity, statement: text(raw.statement), evidence: text(raw.evidence), failure: text(raw.failure), id, stage: p.stage, status: 'open', resolution: '', history: [], lens: seat.lens })
+      pass.findings.push(id)
+    }
+    return pass
+  })
+  // The lens pass belongs to the design round whose review it followed: the design question
+  // counts its findings there.
+  const round = p.stage === 'design' ? p.designRounds?.at(-1) : null
+  if (round && passes.some(x => x.findings.length)) Object.assign(round, { lens: (round.lens || 0) + p.findings.length - before, ...pairSeverityCounts(pairOpen(S).filter(f => f.stage === 'design')) })
+  return passes
+}
+
+const PAIR_SEVERITY_RANK = { minor: 0, major: 1, blocker: 2 }
+
+// The story line after one lens's review.
+function pairLensLine(S, pass) {
+  const by = `${pass.lens[0].toUpperCase()}${pass.lens.slice(1)} lens by ${pass.model} (${pass.stage})`
+  if (!pass.ok) return `${by} returned no usable review; the run went on without it.`
+  const fs = pass.findings.map(id => S.pair.findings.find(f => f.id === id))
+  return fs.length ? `${by}: ${fs.map(f => `${f.id} (${f.severity}) ${pairBrief(f.statement, 140)}`).join('; ')}.` : `${by}: no findings.`
+}
+
 // The design reviews the run may spend before it stops for the user: maxDesignReviews, and as many
 // again for every answer that continued the design. Counted over the whole run, a return to
 // design from the code stage included; the total budget bounds it as always.
@@ -5806,7 +5920,7 @@ function pairDesignStopReason(S) {
 
 function pairDesignQuestion(S) {
   const p = S.pair, o = S.pairOptions, open = pairOpen(S).filter(f => f.stage === 'design')
-  const rounds = (p.designRounds || []).map(r => `review ${r.review}: ${plural(r.fresh, 'new finding')}; open ${pairSeverities(r) || 'none'}; design ${r.words} words`).join('. ')
+  const rounds = (p.designRounds || []).map(r => `review ${r.review}: ${plural(r.fresh, 'new finding')}${r.lens ? `, and ${r.lens} from the lenses after it` : ''}; open ${pairSeverities(r) || 'none'}; design ${r.words} words`).join('. ')
   const left = o.maxReviews - p.reviews.length
   return `${pairDesignStopReason(S)} Design rounds: ${rounds}. ` +
     `Open design findings: ${open.map(f => `${f.id} (${f.severity}) ${pairBrief(f.statement, 160)}`).join('; ') || 'none'}${open.length ? '.' : ''} ` +
@@ -5921,6 +6035,12 @@ function pairHighlights(S) {
     told.add(f.id)
     out.push(`${A} disputed ${f.id} (${f.severity}, ${f.stage}), "${pairBrief(f.statement, 160)}": ${sentence(pairBrief(r.response, 240) || 'no reason given')} ${fate(f)[0].toUpperCase()}${fate(f).slice(1)}.`)
   }
+  // What each lens found and what became of it: the main reviewer resolves lens findings.
+  for (const f of p.findings.filter(f => f.lens && !told.has(f.id))) {
+    told.add(f.id)
+    const how = f.status === 'fixed' ? `${R} checked the fix and closed it` : f.status === 'refuted' ? `${R} refuted it` : 'it is still open'
+    out.push(`The ${f.lens} lens found ${f.id} (${f.severity}, ${f.stage}): ${sentence(pairBrief(f.statement, 200))} ${how[0].toUpperCase()}${how.slice(1)}${f.resolution ? `: ${sentence(pairBrief(f.resolution, 200))}` : '.'}`)
+  }
   for (const f of p.findings.filter(f => !told.has(f.id) && !f.reading)) {
     const kept = new Set(f.history.filter(h => h.status === 'open').map(h => h.review)).size
     if (!kept && f.severity !== 'blocker') continue
@@ -5965,7 +6085,8 @@ function pairResult(S, status = 'blocked') {
   const resumeSteps = resumable ? pairResumeSteps(S, S.host === 'codex' ? 'codex' : 'native', hostRunDir) : ''
   const live = ready.liveChecks, pending = [...new Set(live.map(c => c.criterion))]
   const highlights = pairHighlights(S), minors = pairMinorSection(S)
-  const report = [`Pair: ${S.pairOptions.author.name} authors; ${S.pairOptions.reviewer.name} reviews.`,
+  const lenses = pairLensSeats(S)
+  const report = [`Pair: ${S.pairOptions.author.name} authors; ${S.pairOptions.reviewer.name} reviews.${lenses.length ? ` Lenses: ${lenses.map(a => `${a.lens} (${a.name})`).join(', ')}.` : ''}`,
     `Readiness: ${ready.state}${pending.length ? `; live checks pending: ${pending.join(', ')}` : ''}. Reviews: ${p.reviews.length}/${S.pairOptions.maxReviews}.`,
     ...live.map(c => `Live check for ${c.criterion}: ${c.check}${c.reason ? ` (${c.reason})` : ''}`),
     `Verification: ${!S.verify ? 'no automated gate configured; no test pass claimed' : !m?.suite?.ran ? 'not run on a final snapshot' : m.suite.passed ? 'passed on the reviewed snapshot' : 'failed on the reviewed snapshot'}.`,
@@ -6002,7 +6123,7 @@ function pairResult(S, status = 'blocked') {
     room: S.run?.room || null, refs: S.refs, stage: p.stage, stopReason: p.stop,
     design: p.design, testContract: p.approvedContract || p.testContract, replayMapping: p.replayMapping,
     author: S.pairOptions.author.name, reviewer: S.pairOptions.reviewer.name,
-    reviews: p.reviews, ...(p.polish ? { polish: p.polish } : {}), findings: p.findings, readings: p.readings, spec: p.spec, liveChecks: live, questions, decisions: p.decisions, unusedAnswers: unused,
+    reviews: p.reviews, ...(p.polish ? { polish: p.polish } : {}), ...(lenses.length ? { lenses: p.lensPasses || [] } : {}), findings: p.findings, readings: p.readings, spec: p.spec, liveChecks: live, questions, decisions: p.decisions, unusedAnswers: unused,
     ...(resumable ? { resumable: true, resumeSteps } : {}), notes: S.notes,
     report: { markdown: report },
     final: { author: 'A', model: S.pairOptions.author.name, summary: p.author?.summary || '',
@@ -6246,7 +6367,7 @@ ${JSON.stringify({ findings: p.findings, addressed: p.author.addressed })}
 # Readings ledger
 ${JSON.stringify(p.readings)}
 ${pairLiveChecksNote(S)}
-Use resolutions to update existing IDs: open if still actionable, fixed only after inspecting the correction, refuted only with evidence that the finding was mistaken. Give concrete evidence for every resolution. Reopen an old ID when its defect recurs. Missing resolutions leave findings open.${designed ? ' In design review, leave code findings open until the implementation is fixed; check that the revised design explains their correction.' : ''}${pairCarriedNote(S, 'reviewer')} Add only genuinely new defects in findings; the engine assigns their IDs. When the same defect appears in more than one place (a claim restated, a pattern repeated, a call copied), file it once and list every place; resolve it fixed only after checking each one.${design ? ` ${PAIR_DESIGN_SEVERITY}` : ''} Put optional preferences and unrelated improvements in suggestions; do not manufacture findings to fill a quota.
+Use resolutions to update existing IDs: open if still actionable, fixed only after inspecting the correction, refuted only with evidence that the finding was mistaken. Give concrete evidence for every resolution. Reopen an old ID when its defect recurs. Missing resolutions leave findings open.${designed ? ' In design review, leave code findings open until the implementation is fixed; check that the revised design explains their correction.' : ''}${pairCarriedNote(S, 'reviewer')}${pairLensNote(S)} Add only genuinely new defects in findings; the engine assigns their IDs. When the same defect appears in more than one place (a claim restated, a pattern repeated, a call copied), file it once and list every place; resolve it fixed only after checking each one.${design ? ` ${PAIR_DESIGN_SEVERITY}` : ''} Put optional preferences and unrelated improvements in suggestions; do not manufacture findings to fill a quota.
 In rulings, rule on every reading the ledger lists as proposed, exactly one ruling each, with evidence. Accept a reading only when it keeps the requirement's intent and the original task, reference documents or explicit user decisions support it; setup observations alone cannot. Reject it when the requirement can and must be met as written, citing what shows that; the engine files each rejected reading as a major finding. Rule needs-user only on a reading that one of your questions cites. Accepted readings are settled: hold the work to them and do not reopen them. Return rulings=[] when no reading is proposed.
 Return a question in questions when a finding, new or existing, or a reading can be settled only by the user: two requirements that cannot both hold as written, or a requirement that a fact your evidence shows makes impossible as written, with no reading inside the task's words that settles it. Put the exact words of each requirement involved in quoted; in question, cite the finding or reading ID and give the options you see; say in summary what the user must decide. Keep any finding it concerns open as usual. A question stops the run and goes to the user at once, so ask it in the first review that can show the conflict, not after another round. Ordinary defects, missing evidence, unclear code and preferences are findings, never questions. Otherwise return questions=[].
 Return an evidenced met/partial/unmet assessment for every acceptance criterion, exactly one each, with criterion set to its bare ID (C1, not the criterion's text); challenges name their criterion the same way. ${designed ? 'In code review, set requiresDesignRevision=true only if the implementation needs a materially different design; explain it in a finding. The engine will return the author to design review. In design review, keep that field false and express needed revisions as findings.' : 'This run has no design stage to return to: keep requiresDesignRevision false, and when the approach itself must change, say so in a finding; the author reworks it in the next implementation turn.'} Return complete=false if you cannot finish the review; an empty findings list is not approval in that case.`
@@ -6255,15 +6376,18 @@ Return an evidenced met/partial/unmet assessment for every acceptance criterion,
 // What a finding's severity means. Without it, imprecise wording was filed as major and a run's
 // budget ran out on polish. A blocker or major names the failure it causes, or the engine files it
 // as minor; minor findings never hold the work for a review round of their own (pairPolishDue).
-const PAIR_SEVERITY = `# Severity
-
-Rate a finding by what goes wrong if it stays, not by how sure you are or how easy it is to fix. Ask whether someone using or building on this work would hit a real problem.
+// Its parts, for the lens prompt (pairLensPrompt): a lens assesses no criteria.
+const PAIR_SEVERITY_SCALE = `Rate a finding by what goes wrong if it stays, not by how sure you are or how easy it is to fix. Ask whether someone using or building on this work would hit a real problem.
 - blocker: the work does the wrong thing on the task's main path, breaks behaviour that worked before, loses data or opens a security hole; for a document or plan, it states something false that work built from it would rely on.
 - major: the same on a plausible input or case; a requirement or criterion the work does not meet; changed behaviour that no check would catch.
 - minor: anything else worth the author's time: wording, naming, style, a rare case, a check that could be tighter, polish.
-Give every blocker and major finding a failure: the concrete input or situation, and what goes wrong in it. A finding that cannot name one is minor, and the engine files it as minor. Leave failure empty for a minor finding.
+Give every blocker and major finding a failure: the concrete input or situation, and what goes wrong in it. A finding that cannot name one is minor, and the engine files it as minor. Leave failure empty for a minor finding.`
+const PAIR_SEVERITY_SCOPE = 'A problem the work neither introduced nor touched is out of scope unless the task requires fixing it. Preferences without a reason are suggestions, not findings. Finding nothing is a good outcome when it is true: an empty list from a careful review is worth more than a padded one.'
+const PAIR_SEVERITY = `# Severity
+
+${PAIR_SEVERITY_SCALE}
 Minor findings never hold the work for a review round of their own: once only minor ones are open, every criterion is met and verification passes, the author gets one pass to fix or decline them, a short check confirms that pass, and what is left goes to the user. So assess a criterion partial or unmet only when a blocker or major finding, open or new in this review, or a failing required check shows what fails it; a criterion with only minor findings against it is met.
-A problem the work neither introduced nor touched is out of scope unless the task requires fixing it. Preferences without a reason are suggestions, not findings. Finding nothing is a good outcome when it is true: an empty list from a careful review is worth more than a padded one.`
+${PAIR_SEVERITY_SCOPE}`
 
 // The author's evidence is not the deliverable: findings about a probe script or the analysis
 // around a document kept two document runs reviewing for their whole budget.
@@ -6285,6 +6409,97 @@ function pairCarriedNote(S, role) {
   return role === 'author'
     ? ` ${list} still open and carried into this implementation: fix each in the code, tests or documentation, or dispute it with evidence; the reviewer checks ${ids.length === 1 ? 'it' : 'them'} against the code.`
     : ` ${list} still open and carried into code review: resolve ${ids.length === 1 ? 'it' : 'each'} against the implementation, fixed once the code, tests or documentation address it, open otherwise.`
+}
+
+// Lens findings are the main reviewer's to resolve: a lens reviews each stage once and never
+// checks the fix. Empty without any, so a run without lenses has the same prompts as before.
+function pairLensNote(S) {
+  const lensed = S.pair.findings.filter(f => f.lens)
+  if (!lensed.length) return ''
+  const names = [...new Set(lensed.map(f => f.lens))]
+  return ` Findings with a lens field (${names.join(', ')}) came from a focused review through that lens, which reviewed this stage once and will not check the fix. Resolve them like any other finding, under their IDs, and don't refile them. For a blocker or major one, fixed needs the failure it names checked against the revised ${S.pair.stage === 'design' ? 'design' : 'snapshot'}: rerun its probe or one of your own, saved under your probes directory, and cite the result; refuted needs the concrete reason the lens's argument fails, not a judgement that the concern is small.`
+}
+
+// What each lens looks for, the evidence it needs, and its bar for blocker and major.
+const PAIR_LENS_TEXT = {
+  performance: `# Your lens: performance
+
+Find where this change makes the work slower or heavier than the task can afford, or satisfy yourself that it doesn't:
+- Complexity on the paths the task names: loops nested over inputs that grow, work repeated that could be done once, a linear scan where the data has an index or an order.
+- I/O and calls: queries or requests in a loop (N+1), reading a whole file or table where a part would do, missing batching, work redone on every call that could be hoisted or cached.
+- Memory: copies of large inputs, structures that grow without bound, results held longer than needed.
+- Regressions: a path that was fast before the change and isn't now. Compare against the base revision.
+- What the task asks: a stated size, latency or throughput, and the inputs the code will plausibly see. Read the callers, and any benchmarks the repository has, to judge what sizes are representative.
+
+Evidence: a probe that times base against the snapshot on the same inputs, at two or more representative sizes, reported as ratios (sandbox timings are noisy, so absolute times prove little); or a complexity argument tied to file:line, with the input that triggers it. At the design stage, argue from the design and the code it builds on. Major: asymptotically worse than base, or than the task requires, on a plausible input, or a measured slowdown of 2x or more on a path the task names; blocker when it makes the main path unusable at a size the task names. A speedup you haven't measured, or a constant factor on a cold path, is a suggestion, not a finding.`,
+  security: `# Your lens: security
+
+Find how this change could be abused or could leak, or satisfy yourself that it can't:
+- Untrusted input: every value the change reads from across a trust boundary (a user, a request, a file, the environment, another process), followed to where it is used: file paths (traversal, symlinks), shell commands, queries, templates, deserialisation, regular expressions (catastrophic backtracking), and sizes or counts (exhaustion).
+- Authority: checks that are missing, run after the action, or can be bypassed; secrets or credentials that are logged, returned, written to disk or put in error messages; permissions on files the change creates.
+- Failure: errors that fail open, partial writes left behind, temporary files in shared places, races between a check and its use.
+- Dependencies and defaults: a new dependency, a weakened default, verification turned off.
+
+Evidence: the concrete input or call sequence, the trust boundary it crosses, what it reaches, and the impact, shown by a probe in your checkout where you can. Major: an input a plausible caller or attacker controls reaches a dangerous use, or a secret reaches a place others can read; blocker when it does on the main path. A hardening idea with no input that reaches it is a suggestion.`,
+  maintainability: `# Your lens: maintainability
+
+Judge whether a strong maintainer of this codebase would merge this change as it is, not merely whether it works:
+- Simplicity: look hardest for what could be deleted or reused: a helper the codebase already has, a branch that can't happen, a parameter nobody passes, a layer that only forwards, code duplicated within the change.
+- Abstractions: at the right level, each earning its keep; no speculative generality, and no indirection a reader has to unwind for nothing.
+- Fit: the codebase's own conventions, names, error handling and helpers. Read the neighbouring code before calling something inconsistent.
+- Change tolerance: name one or two plausible next changes to this code (from the task, the history of the files it touches, or its obvious extension points), and trace what each would have to touch.
+
+Evidence: the file:line the change duplicates or ignores, or the traced next change and the places it must touch. Major: a structure with a concrete consequence on a plausible next change or on the task's own requirements: a rule copied into places that will drift apart, an abstraction that forces every caller to repeat a check, a change the task implies that would have to touch many places. Duplication or a naming or style point without such a consequence is minor; taste is a suggestion.`,
+  tests: `# Your lens: the tests
+
+Judge whether the tests would catch this change breaking. Whether the work is right is the main reviewer's lens; yours is whether anything would notice if it weren't:
+- At the design stage: for each acceptance criterion, a plausible wrong implementation that would pass every planned check. That gap is the finding.
+- At the code stage, for executable code: in your checkout, break the change in the obvious ways (invert a condition, drop a branch, return early, move a boundary by one), and run the focused test meant to catch it, confirming it actually ran: a focused test against your own mutation is the targeted probe this lens needs, even when the gate also runs it. A break no test catches is a finding: give the edit and the real tail of the run, and restore the file.
+- Coverage: each behaviour the change introduces or alters has a test that fails without it. Go through the diff hunk by hunk.
+- Edges: cases the criteria and the code imply (empty, zero, boundary, error paths) that no test exercises.
+- Quality: tests that assert implementation details, pass for the wrong reason, or depend on order, time or the environment.
+For a document or plan, judge its inspection checks instead: an inspection that would pass a plainly wrong document.
+
+Major: a wrong implementation, or a surviving break, on behaviour an acceptance criterion or the task requires. A gap on a rare case is minor.`,
+}
+
+// A lens's review of the stage the main reviewer just approved (pairLensPass): fresh context, one
+// lens, findings only. Built from the ledger as it stood before the pass, the same for every lens.
+// name is the lens's own turn name (its checkout, probes and room directory).
+function pairLensPrompt(S, a, name, checkout) {
+  const p = S.pair, design = p.stage === 'design', designed = pairDesigned(S), tag = pairReviewTag(S)
+  const accepted = p.readings.filter(r => r.status === 'accepted').map(({ id, requirement, reading }) => ({ id, requirement, reading }))
+  const open = pairOpen(S).map(({ id, severity, statement, lens }) => ({ id, severity, statement, ...(lens ? { lens } : {}) }))
+  return `You are a focused reviewer in a pair workflow, reviewing through one lens: ${a.lens}. This is a fresh review context. You did not author the work. The main reviewer has just approved this ${design ? 'design and its test contract' : 'measured snapshot'} against the task and its acceptance criteria. Your job is what a general review skims past in your lens. You review this stage once; the author then answers what you find, and the main reviewer checks each fix.
+
+${taskCore(S)}${pairDecisionsBlock(S)}${accepted.length ? `\n# Accepted readings\nThe main reviewer accepted these readings of the requirements; they are settled.\n${JSON.stringify(accepted)}\n` : ''}
+# Review stage: ${p.stage}
+Version: ${pairVersion(S)}
+Return that exact version. Return complete=true only after examining the whole ${design ? 'design and contract' : 'change'} through your lens.
+
+Repository checkout to inspect: ${checkout}
+${hostMaterializationNote(S, name, tag, checkout)}
+This checkout is separate from the author's worktree. Do not edit the author's worktree, main checkout, design, criteria, or verification configuration. You may run probes in your own checkout; assess the original snapshot, record the probe commands and results, and restore any tracked files you change. Save each probe script or command file under ${S.run.room}/review-${name}/probes/, not in /tmp or $TMPDIR, and cite it by that path in your evidence. Start each probe file's name with \`probe-\` and run Python probes with \`python3 -I\`. Do not delegate or launch models. Do not read the author's private notes or session history.${a.vendor === 'gemini' ? `\n${GEMINI_REVIEWER}` : ''}
+
+${designed ? `# Design\n${p.design}\n\n` : ''}# Test contract
+${JSON.stringify(p.approvedContract || p.testContract)}
+
+${design ? `Judge the design through your lens: what the approach, built as designed, would get wrong. Read the code it builds on. Focused probes are fine; don't run the full verification command.`
+    : `Read the whole diff at ${p.measurement.snapshot.diff}. The neutral helper measured this exact snapshot and the main reviewer approved it; its full record is ${pairMeasurementRecord(S)}. Don't rerun the verification command or the checks in it: run only targeted probes. Sandboxes can block the sockets that parallel workers use: if a probe fails that way, run the tool single-process.`}
+
+${PAIR_LENS_TEXT[a.lens]}
+
+# Severity
+
+${PAIR_SEVERITY_SCALE}
+Minor findings never hold the work: the author gets one pass to fix or decline them before the run ends, so file one when it is worth the author's time, and don't raise its severity to be heard.
+${PAIR_SEVERITY_SCOPE}
+
+# Open findings
+${JSON.stringify(open)}
+These are already filed. Don't file a defect one of them already covers; file only what is new.
+
+Return findings through your lens only: correctness against the criteria, and every other concern, is the main reviewer's. Keep the scope to what the change introduced or touched, or what the task makes relevant: a problem that was already there, in code the change doesn't touch, is out of scope. Put optional improvements in suggestions. Return complete=false if you cannot finish the review.`
 }
 
 // The reviewer reads the live checks and leaves them alone: they are for the user to run, against

@@ -3,10 +3,11 @@
 // A string task may start with `--seats a,b,c,d` (as /council passes its text through as a string),
 // and for the factory with `--tier simple`, in either order. `switches` names a workflow's
 // valueless flags, each as [key, value]: Pair's `--no-design` is { 'no-design': ['design', false] }.
-function parseArgs(a, switches = {}) {
+// `values` adds a workflow's own value flags, {flag: key}, to the shared ones.
+function parseArgs(a, switches = {}, values = {}) {
   if (typeof a !== 'string') return a || {}
   const out = {}, names = { seats: 'seats', tier: 'tier', strategy: 'strategy', author: 'author', reviewer: 'reviewer',
-    'max-reviews': 'maxReviews', 'max-design-reviews': 'maxDesignReviews', 'max-turns': 'maxTurns', 'max-run-min': 'maxRunMin', candidates: 'candidates', reviewers: 'reviewers', mode: 'mode', runtime: 'runtime' }
+    'max-reviews': 'maxReviews', 'max-design-reviews': 'maxDesignReviews', 'max-turns': 'maxTurns', 'max-run-min': 'maxRunMin', candidates: 'candidates', reviewers: 'reviewers', mode: 'mode', runtime: 'runtime', ...values }
   let rest = a, match
   while (true) {
     if (/^\s*--explain(?:\s|$)/.test(rest)) { out.explain = true; rest = rest.replace(/^\s*--explain(?:\s+|$)/, ''); continue }

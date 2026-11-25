@@ -32,6 +32,8 @@ function factoryStrategy(S, intake) {
 }
 
 function factoryPairConfig(S) {
+  // Pair's lenses have run only in a standalone Pair so far.
+  if (S.raw.lenses !== undefined || S.raw.pair?.lenses !== undefined) throw new Error('lenses is a /pair option; the factory\'s pair strategy does not take it yet. Run /pair with lenses instead.')
   const raw = { ...S.raw, ...S.raw.pair }
   // design: false is a standalone /pair option; the factory's pair strategy always designs first.
   for (const key of ['tier', 'seats', 'simple', 'panel', 'spec', 'audit', 'roles', 'evidence', 'strategy', 'pair', 'design']) delete raw[key]
@@ -52,11 +54,15 @@ function executionPlan(S) {
     workflow: S.factory ? 'factory' : S.workflowName, tier: S.factory?.tier || S.tier, strategy: S.factory?.strategy || (S.pairOptions ? 'pair' : 'independent'),
     mode: S.mode, output: S.workflowName === 'ensemble' ? 'measured, independently reviewed candidates and advisory ranking; no automatic selection' : S.mode === 'implement' ? 'reviewed implementation in a worktree; delivery pending' : S.tier === 'architecture' ? 'reviewed design and milestones; no implementation' : S.mode,
     participants: people(S.lineup), reviewers: people(S.auditors), panel: people(S.panel), specification: people(S.specReviewers),
+    // Pair's lenses (auditors after the first), each once per stage after the main reviewer approves it.
+    ...(S.pairOptions?.lenses ? { lenses: S.auditors.slice(1).map(s => ({ lens: s.lens, model: s.key, vendor: s.vendor, effort: s.effort,
+      stages: S.pairOptions.design === false ? ['code'] : ['design', 'code'] })) } : {}),
     roles: Object.fromEntries(Object.entries(S.roles || {}).map(([role, s]) => [role, { model: s.key, vendor: s.vendor }])),
     requiredCLIs: preflightTargets(S).map(v => v === 'gemini' ? 'agy' : v),
     verification: S.verify || S.raw.verify || 'discovered during setup; not yet run',
     limits: { ...S.controls, repair: S.controls.repair || (S.tier === 'simple' ? { maxPasses: 1, minor: 'block' } : null), maxReviews: S.pairOptions?.maxReviews || null, rounds: S.pairOptions ? null : S.rounds },
-    effort: S.pairOptions ? `Setup${S.specReviewers.length ? ', a spec review' : ''}, ${S.pairOptions.design === false ? 'no design stage; ' : 'design and '}code turns, up to the review budget; measurements between code revisions.`
+    effort: S.pairOptions ? `Setup${S.specReviewers.length ? ', a spec review' : ''}, ${S.pairOptions.design === false ? 'no design stage; ' : 'design and '}code turns, up to the review budget; measurements between code revisions.` +
+      (S.pairOptions.lenses ? ` Lens reviews: up to ${plural(S.pairOptions.lenses.length * (S.pairOptions.design === false ? 1 : 2), 'turn')} (${S.pairOptions.lenses.join(', ')}, once per stage), plus the author and review rounds their findings need.` : '')
       : 'Depends on findings, retries and escalation. Limits are caps, not cost forecasts.',
     intake: S.factory?.intake || null,
   }

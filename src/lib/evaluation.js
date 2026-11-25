@@ -27,6 +27,11 @@ function evaluationFacts(S, result, elapsedMs, turns) {
     escalated: !!S.factory?.escalation, requestedImplementation: S.factory?.intake?.mode === 'implement' || S.mode === 'implement',
     deliveredImplementation: false, tokens: null, cost: null,
     limits: { maxTurns: S.controls.maxTurns, maxRunMin: S.controls.maxRunMin },
+    // Pair with lenses only: what each lens found and what became of it, from the ledger.
+    ...(S.pairOptions?.lenses ? { lensFindings: Object.fromEntries(S.pairOptions.lenses.map(lens => {
+      const fs = S.pair.findings.filter(f => f.lens === lens)
+      return [lens, { found: fs.length, blocking: fs.filter(f => f.severity !== 'minor').length, fixed: fs.filter(f => f.status === 'fixed').length, refuted: fs.filter(f => f.status === 'refuted').length }]
+    })) } : {}),
     // Pair only: the questions its stops asked, the answers it took, and answers no stop took.
     ...(S.pair ? { userDecisions: { asked: S.pair.asked?.length || 0, answered: S.pair.decisions?.length || 0, unused: (result.unusedAnswers || []).length } } : {}) }
 }
