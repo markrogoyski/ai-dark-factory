@@ -26,7 +26,7 @@ async function boundedAudit(W, o) {
     const round = `review${pass}`, before = S.ledger.length
     const reviewedTree = S.pos[W.L].tree?.hash
     S.reviewedSnapshot = audit.finalTag
-    const reviews = await parallel(S.auditors.map(a => () => boundedReview(a, W, round, audit.finalTag)))
+    const reviews = await parallel(S.auditors.map((a, i) => () => withStandIn(S.auditors, i, `the ${a.lens} auditor`, x => boundedReview(x, W, round, audit.finalTag))))
     const current = {}
     S.auditors.forEach((a, i) => {
       if (reviews[i]) current[a.lens] = ingestAudit(S, a, round, W.L, reviews[i])

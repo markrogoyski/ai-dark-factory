@@ -79,45 +79,46 @@ et","opus","haiku","fable"].includes(n.checkModel)?n.checkModel:"sonnet",letters
 return{...e,postWords:Oe[e.mode],run:null,seats:[],criteria:[],verify:"",refs:[],baselineOk:true,baselineNote:"",ledger:[],
 byId:{},challenges:[],adoptions:[],votes:{},ballots:{},questions:[],pendingQ:[],pos:{},behaviour:{},testResults:{},notes:[],
 seatNotes:{},processNotes:[],turnLog:[],relayFailures:[],longPosts:[],inContention:null,dropped:[],declined:[],lastRound:0,
-blocked:{},vendorTimes:[],spec:{ran:false,reviews:{},findings:[],applied:[],assumptions:[],answered:[],before:null},auditedTag:null,
-factory:null,build:null,milestones:null}}function Ue(e){return[...e.lineup,...e.panel,...e.specReviewers,...e.auditors,...e.
-ensemble?[e.ensemble.compare]:[],...e.host==="codex"?Object.values(e.roles).map(t=>E(e.host,t)):[]].filter(De)}function ne(e){
-return[...new Set(Ue(e).map(Fe))]}function Se(e){if(e.host!=="codex"||e.raw.hostRunId===void 0||e.raw.hostRunId===null)return null;
-const t=e.raw.hostRunId;const n=e.pair?.setupAttempt||0;const r=`${t}-${e.tier||e.workflowName}${n?`-answered${n>1?`-${n}`:
-""}`:""}`;if(typeof t!=="string"||!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(t)||!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(r)){throw new Error(
-"factory: hostRunId must contain only letters, digits, dots, underscores and hyphens, starting with a letter or digit.")}
-return r}function Xe(e,t){return e.auditors.find(n=>n.id===t)}function We(e,t){return e.seats.find(n=>n.L===t)}const He=e=>(Object.
-entries({...M,...Q,...Y,...ee}).find(([,t])=>t.id===e)||[])[0];function Je(e,t){return{version:1,executor:t?.executor||null,
-evaluator:t?.evaluator||null,invocation:t?.invocation||null,candidate:t?.candidate||null,inputs:t?.inputs||null}}function Pt(e,t){
-const n=We(e,t),r=Xe(e,t);return n?`${t} (${n.name})`:r?`the ${r.lens} auditor (${r.name})`:String(t)}function q(e,t,n){
-return{status:"needs-plan",reason:`the task depends on a document the council couldn't find: ${t||"unspecified"}`,mode:e.
-mode,task:e.task,runDir:n||null,notes:e.notes,forTheOrchestrator:`The council stopped before any seat started: the task \
-depends on a plan or document it couldn't find (${g(t,300)||"unspecified"}). Seats work in worktrees checked out from HE\
-AD and can't see uncommitted files, so the document has to be passed in. Find it yourself: `+(e.host==="codex"?"look in \
-the repository and the documents named in this conversation. Then rerun the runner with the original args and the docume\
-nt's absolute path in plan. ":`a plan made in this conversation is under ~/.claude/plans/; otherwise look in the reposit\
-ory for the file the user named. Then rerun with object args and its absolute path: Workflow({name: "${ke(e.workflowName)}\
-", args: {task: <the task, saying which part to do>, plan: ["/abs/path"], …the other args}}). `)+"Don't paste the docu\
-ment into the task. If you can't tell which document is meant, ask the user."+(n?` Remove the partial run with \`${e.cli}\
- cleanup --run-dir ${J(n)} --all\`.`:"")}}function v(e,t,n,r){return{status:t,reason:n,mode:e.mode,task:e.task,runDir:e.
-run?e.run.runDir:null,notes:e.notes,...r||{},forTheOrchestrator:`The council stopped early (${t}): ${n}. Tell the user p\
-lainly; nothing was applied to their tree.`+(e.run?` Clean up with \`${e.cli} cleanup --run-dir ${J(e.run.runDir)} --all\
-\` unless they want to inspect it.`:"")}}function Ke(e,t){const n=t.final||{};const r=n.snapshotRef?.match(/\/([A-Z])-([^/]+)$/);
-return{artifactType:"dark-factory-summary",artifactVersion:1,status:t.status,workflow:t.workflow||e.workflowName,...t.provenance?
-{provenance:Je(e,t.provenance)}:{},runDir:t.runDir,stopReason:t.stopReason||t.error||"",final:{readiness:n.readiness,snapshotRef:n.
-snapshotRef||null,snapshotTree:n.snapshotTree||null,post:n.post||null,diff:n.diff||null,worktree:n.worktree||null,suite:n.
-suite?{ran:n.suite.ran,passed:n.suite.passed,command:n.suite.command||e.verify,log:n.suite.log||null,...n.suite.failureKind?
-{failureKind:n.suite.failureKind}:{},...n.suite.overrides?{overrides:n.suite.overrides}:{}}:null},findings:(t.findings||
-[]).filter(i=>i.status==="open").map(i=>({id:i.id,severity:i.severity,statement:i.statement})),questions:t.questions||[],
-delivery:t.delivery||null,artifacts:{room:t.room||e.run?.room||null,verification:t.runDir?`${t.runDir}/verification.json`:
-null,measurement:r?`${t.runDir}/jobs/measure-${r[1]}-${r[2]}/status.json`:null},cleanupAfterDelivery:`dark-factory clean\
-up --run-dir ${$(t.runDir)}`}}const re=["simple","fix","feature","architecture"];const D={implementer:"sonnet",reviewer:"\
-astra",maxLines:200,maxFiles:8};const ze={...D,implementer:"astra"};function Ze(e){const t=e.tier===void 0||e.tier===null||
-e.tier===""?null:String(e.tier).toLowerCase();if(t&&!re.includes(t))throw new Error(`factory: unknown tier '${e.tier}'. \
-Known: ${re.join(", ")}.`);const n=e.simple&&typeof e.simple==="object"?e.simple:{};const r=e.host==="codex"?ze:D;const i=(a,o)=>Number.
-isInteger(Number(a))&&Number(a)>0?Number(a):o;return{tier:t,tierConfirmed:e.tierConfirmed===true,noSplit:e.noSplit===true,
-simple:{implementer:String(n.implementer||r.implementer),reviewer:String(n.reviewer||r.reviewer),maxLines:i(n.maxLines,D.
-maxLines),maxFiles:i(n.maxFiles,D.maxFiles)}}}function Ve(e){return`Original task: ${e.task}
+blocked:{},exhausted:{},vendorTimes:[],spec:{ran:false,reviews:{},findings:[],applied:[],assumptions:[],answered:[],before:null},
+auditedTag:null,factory:null,build:null,milestones:null}}function Ue(e){return[...e.lineup,...e.panel,...e.specReviewers,
+...e.auditors,...e.ensemble?[e.ensemble.compare]:[],...e.host==="codex"?Object.values(e.roles).map(t=>E(e.host,t)):[]].filter(
+De)}function ne(e){return[...new Set(Ue(e).map(Fe))]}function Se(e){if(e.host!=="codex"||e.raw.hostRunId===void 0||e.raw.
+hostRunId===null)return null;const t=e.raw.hostRunId;const n=e.pair?.setupAttempt||0;const r=`${t}-${e.tier||e.workflowName}${n?
+`-answered${n>1?`-${n}`:""}`:""}`;if(typeof t!=="string"||!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(t)||!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.
+test(r)){throw new Error("factory: hostRunId must contain only letters, digits, dots, underscores and hyphens, starting \
+with a letter or digit.")}return r}function Xe(e,t){return e.auditors.find(n=>n.id===t)}function We(e,t){return e.seats.
+find(n=>n.L===t)}const He=e=>(Object.entries({...M,...Q,...Y,...ee}).find(([,t])=>t.id===e)||[])[0];function Je(e,t){return{
+version:1,executor:t?.executor||null,evaluator:t?.evaluator||null,invocation:t?.invocation||null,candidate:t?.candidate||
+null,inputs:t?.inputs||null}}function Pt(e,t){const n=We(e,t),r=Xe(e,t);return n?`${t} (${n.name})`:r?`the ${r.lens} aud\
+itor (${r.name})`:String(t)}function q(e,t,n){return{status:"needs-plan",reason:`the task depends on a document the coun\
+cil couldn't find: ${t||"unspecified"}`,mode:e.mode,task:e.task,runDir:n||null,notes:e.notes,forTheOrchestrator:`The cou\
+ncil stopped before any seat started: the task depends on a plan or document it couldn't find (${g(t,300)||"unspecified"}\
+). Seats work in worktrees checked out from HEAD and can't see uncommitted files, so the document has to be passed in. F\
+ind it yourself: `+(e.host==="codex"?"look in the repository and the documents named in this conversation. Then rerun th\
+e runner with the original args and the document's absolute path in plan. ":`a plan made in this conversation is under ~\
+/.claude/plans/; otherwise look in the repository for the file the user named. Then rerun with object args and its absol\
+ute path: Workflow({name: "${ke(e.workflowName)}", args: {task: <the task, saying which part to do>, plan: ["/abs/path"]\
+, …the other args}}). `)+"Don't paste the document into the task. If you can't tell which document is meant, ask the u\
+ser."+(n?` Remove the partial run with \`${e.cli} cleanup --run-dir ${J(n)} --all\`.`:"")}}function v(e,t,n,r){return{status:t,
+reason:n,mode:e.mode,task:e.task,runDir:e.run?e.run.runDir:null,notes:e.notes,...r||{},forTheOrchestrator:`The council s\
+topped early (${t}): ${n}. Tell the user plainly; nothing was applied to their tree.`+(e.run?` Clean up with \`${e.cli} \
+cleanup --run-dir ${J(e.run.runDir)} --all\` unless they want to inspect it.`:"")}}function Ke(e,t){const n=t.final||{};
+const r=n.snapshotRef?.match(/\/([A-Z])-([^/]+)$/);return{artifactType:"dark-factory-summary",artifactVersion:1,status:t.
+status,workflow:t.workflow||e.workflowName,...t.provenance?{provenance:Je(e,t.provenance)}:{},runDir:t.runDir,stopReason:t.
+stopReason||t.error||"",final:{readiness:n.readiness,snapshotRef:n.snapshotRef||null,snapshotTree:n.snapshotTree||null,post:n.
+post||null,diff:n.diff||null,worktree:n.worktree||null,suite:n.suite?{ran:n.suite.ran,passed:n.suite.passed,command:n.suite.
+command||e.verify,log:n.suite.log||null,...n.suite.failureKind?{failureKind:n.suite.failureKind}:{},...n.suite.overrides?
+{overrides:n.suite.overrides}:{}}:null},findings:(t.findings||[]).filter(i=>i.status==="open").map(i=>({id:i.id,severity:i.
+severity,statement:i.statement})),questions:t.questions||[],delivery:t.delivery||null,artifacts:{room:t.room||e.run?.room||
+null,verification:t.runDir?`${t.runDir}/verification.json`:null,measurement:r?`${t.runDir}/jobs/measure-${r[1]}-${r[2]}/\
+status.json`:null},cleanupAfterDelivery:`dark-factory cleanup --run-dir ${$(t.runDir)}`}}const re=["simple","fix","featu\
+re","architecture"];const D={implementer:"sonnet",reviewer:"astra",maxLines:200,maxFiles:8};const ze={...D,implementer:"\
+astra"};function Ze(e){const t=e.tier===void 0||e.tier===null||e.tier===""?null:String(e.tier).toLowerCase();if(t&&!re.includes(
+t))throw new Error(`factory: unknown tier '${e.tier}'. Known: ${re.join(", ")}.`);const n=e.simple&&typeof e.simple==="o\
+bject"?e.simple:{};const r=e.host==="codex"?ze:D;const i=(a,o)=>Number.isInteger(Number(a))&&Number(a)>0?Number(a):o;return{
+tier:t,tierConfirmed:e.tierConfirmed===true,noSplit:e.noSplit===true,simple:{implementer:String(n.implementer||r.implementer),
+reviewer:String(n.reviewer||r.reviewer),maxLines:i(n.maxLines,D.maxLines),maxFiles:i(n.maxFiles,D.maxFiles)}}}function Ve(e){
+return`Original task: ${e.task}
 Context: ${e.context||"(none)"}
 Documents: ${JSON.stringify(e.plan)}
 Explicit constraints: ${JSON.stringify({mode:e.raw.mode,criteria:e.raw.criteria,verify:e.raw.verify})}

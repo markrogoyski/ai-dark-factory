@@ -187,6 +187,17 @@ function roleAgent(S, role, opts) {
 const CLAUDE_EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max']
 const CODEX_EFFORTS = [...CLAUDE_EFFORTS, 'ultra']
 
+// The Claude model that takes over a fresh-context role (an auditor, a panel member, a spec
+// reviewer) once its vendor's quota is used up: the first of Opus and Sonnet that no other member
+// of the same group already is, so the group keeps two models where it can. The role's own fields
+// (lens, id) stay, so its findings and rulings are filed as before.
+function claudeStandIn(S, group, m) {
+  const taken = new Set(group.filter(x => x !== m && x.vendor === 'claude').map(x => x.key))
+  const { key, vendor, model, name, effort, external, ...role } = m
+  const seat = parseSeat(['opus', 'sonnet'].find(k => !taken.has(k)) || 'opus', CLAUDE_EFFORTS.includes(effort) ? effort : 'max')
+  return hostSeat(S.host, { ...role, ...seat })
+}
+
 function parseSeat(spec, effortSpec) {
   const text = String(spec).trim(), key = text.toLowerCase()
   let s
@@ -393,6 +404,7 @@ function newState(config) {
     declined: [],             // {round, ref, why}: findings and amendments the final author declined
     lastRound: 0,
     blocked: {},              // vendor -> true once its CLI is known to be stuck inside the sandbox
+    exhausted: {},            // vendor -> the error, once a turn of its has hit a used-up quota
     vendorTimes: [],          // {turn, vendor, seconds}: how long each Codex and Gemini turn took, for the retro
     // The specification review: each finding {id, lens, severity, kind, criterion, statement, evidence,
     // change, readings, status, note}; status is the panel's: accepted, rejected, decision, disputed or unruled.

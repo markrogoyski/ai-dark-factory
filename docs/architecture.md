@@ -219,6 +219,11 @@ function call" came back labelled "sandboxed", and Gemini was blocked for the re
 
 - `seat-run` retries a capacity error or a malformed tool call by the vendor's model once inside
   the job, never a timeout or a used-up quota, and runs an identical failed turn at most twice.
+- A used-up quota (`errorClass` `quota`: "quota", "usage limit", "insufficient credits") ends
+  that vendor for the run: its later turns are skipped without a relay. Its auditors, panel
+  members and spec reviewers, which start fresh every turn, go to a Claude stand-in for the rest
+  of the run (Opus, or Sonnet when Opus is already in that group), and the notes say who stood
+  in. A seat keeps its own thread and worktree, so its turns are skipped instead.
 - Each external turn's output schema pins a per-turn tag (`turn`, a one-value enum), so a stale
   answer from an earlier turn is rejected.
 

@@ -113,13 +113,13 @@ et","opus","haiku","fable"].includes(n.checkModel)?n.checkModel:"sonnet",letters
 return{...e,postWords:Ue[e.mode],run:null,seats:[],criteria:[],verify:"",refs:[],baselineOk:true,baselineNote:"",ledger:[],
 byId:{},challenges:[],adoptions:[],votes:{},ballots:{},questions:[],pendingQ:[],pos:{},behaviour:{},testResults:{},notes:[],
 seatNotes:{},processNotes:[],turnLog:[],relayFailures:[],longPosts:[],inContention:null,dropped:[],declined:[],lastRound:0,
-blocked:{},vendorTimes:[],spec:{ran:false,reviews:{},findings:[],applied:[],assumptions:[],answered:[],before:null},auditedTag:null,
-factory:null,build:null,milestones:null}}function de(e){return{turnLog:e.turnLog.slice(),processNotes:e.processNotes.slice(),
-notes:e.notes.slice(),relayFailures:e.relayFailures.slice(),vendorTimes:e.vendorTimes.slice()}}function ot(e){return[...e.
-lineup,...e.panel,...e.specReviewers,...e.auditors,...e.ensemble?[e.ensemble.compare]:[],...e.host==="codex"?Object.values(
-e.roles).map(t=>E(e.host,t)):[]].filter(Je)}function fe(e){return[...new Set(ot(e).map(Ze))]}function st(e){if(e.host!==
-"codex"||e.raw.hostRunId===void 0||e.raw.hostRunId===null)return null;const t=e.raw.hostRunId;const n=e.pair?.setupAttempt||
-0;const r=`${t}-${e.tier||e.workflowName}${n?`-answered${n>1?`-${n}`:""}`:""}`;if(typeof t!=="string"||!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.
+blocked:{},exhausted:{},vendorTimes:[],spec:{ran:false,reviews:{},findings:[],applied:[],assumptions:[],answered:[],before:null},
+auditedTag:null,factory:null,build:null,milestones:null}}function de(e){return{turnLog:e.turnLog.slice(),processNotes:e.
+processNotes.slice(),notes:e.notes.slice(),relayFailures:e.relayFailures.slice(),vendorTimes:e.vendorTimes.slice()}}function ot(e){
+return[...e.lineup,...e.panel,...e.specReviewers,...e.auditors,...e.ensemble?[e.ensemble.compare]:[],...e.host==="codex"?
+Object.values(e.roles).map(t=>E(e.host,t)):[]].filter(Je)}function fe(e){return[...new Set(ot(e).map(Ze))]}function st(e){
+if(e.host!=="codex"||e.raw.hostRunId===void 0||e.raw.hostRunId===null)return null;const t=e.raw.hostRunId;const n=e.pair?.
+setupAttempt||0;const r=`${t}-${e.tier||e.workflowName}${n?`-answered${n>1?`-${n}`:""}`:""}`;if(typeof t!=="string"||!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.
 test(t)||!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(r)){throw new Error("factory: hostRunId must contain only letters, digits,\
  dots, underscores and hyphens, starting with a letter or digit.")}return r}function at(e,t){return e.auditors.find(n=>n.
 id===t)}function ct(e,t){return e.seats.find(n=>n.L===t)}function lt(e){return e.seats.filter(t=>t.active)}function ut(e,t){

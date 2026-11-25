@@ -72,8 +72,9 @@ class ClaudeSeatEnvelopes(unittest.TestCase):
                          ('vendor', 'API Error: 400 deepseek/no-such-model-xyz is not a valid model ID', 1))
 
     def test_derived_envelopes(self):
-        # Derived, not recorded: see openrouter_fixtures.
-        for status, cls, calls in ((402, 'vendor', 1), (429, 'transient', 2), (502, 'vendor', 1), (503, 'transient', 2)):
+        # Derived, not recorded: see openrouter_fixtures. "Insufficient credits" reads as a used-up
+        # quota from its text alone, as an OpenRouter seat's 402 is from its status.
+        for status, cls, calls in ((402, 'quota', 1), (429, 'transient', 2), (502, 'vendor', 1), (503, 'transient', 2)):
             with self.subTest(status=status, label=fx.derived(status)['label']):
                 result, n = self.run_envelope(status)
                 self.assertEqual((result['status'], result['errorClass'], n), ('error', cls, calls))

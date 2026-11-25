@@ -62,6 +62,7 @@ function newState(config) {
     declined: [],             // {round, ref, why}: findings and amendments the final author declined
     lastRound: 0,
     blocked: {},              // vendor -> true once its CLI is known to be stuck inside the sandbox
+    exhausted: {},            // vendor -> the error, once a turn of its has hit a used-up quota
     vendorTimes: [],          // {turn, vendor, seconds}: how long each Codex and Gemini turn took, for the retro
     // The specification review: each finding {id, lens, severity, kind, criterion, statement, evidence,
     // change, readings, status, note}; status is the panel's: accepted, rejected, decision, disputed or unruled.

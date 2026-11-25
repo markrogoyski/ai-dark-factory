@@ -7,6 +7,7 @@ async function externalTurn(o, prompt, schema, label, ph) {
   reserveTurn()
   const V = VENDOR_NAME[o.vendor]
   if (S.blocked[o.vendor]) { S.notes.push(`${V} turn ${o.key} skipped: the ${VENDOR_CLI[o.vendor]} can't run in this session's sandbox.`); return null }
+  if (S.exhausted[o.vendor]) { S.notes.push(`${V} turn ${o.key} skipped: ${V}'s quota ran out earlier in the run.`); return null }
   const tag = `${o.key}-${promptHash(prompt).split('-')[1]}`        // bound to this exact request
   const full = withTurn(withProcess(schema), tag)
   const payload = `${prompt}\n\nSet \`turn\` in your output to exactly "${tag}".\n\n<<<OUTPUT_SCHEMA\n${JSON.stringify(full)}\nOUTPUT_SCHEMA>>>\n`
@@ -55,6 +56,7 @@ async function externalTurn(o, prompt, schema, label, ph) {
     }
     keepHostDiagnostics(label, r && { ...r, status: 'error' })
     if (r && r.status === 'sandboxed') S.blocked[o.vendor] = true
+    exhaust(o.vendor, r)
     return fail(r && r.status === 'done'
       ? `the result's turn tag ${r.result ? JSON.stringify(r.result.turn) : '(no result)'} is not ${tag}: an answer to an earlier turn`
       : r ? `${oneLine(r.error || r.status, 300)}${r.errorClass ? ` [${r.errorClass}]` : ''}` : 'the runtime returned no result')
@@ -97,11 +99,38 @@ async function externalTurn(o, prompt, schema, label, ph) {
     // A copy that wouldn't hash, or a Bash call the tool rejected, is the relay's own failure: a
     // stronger relay may manage. Anything else came from the vendor's CLI, which already retried.
     if (status === 'error' && !/^(relay:|hash mismatch)/i.test(r.error || '')) {
+      exhaust(o.vendor, r)
       return fail(`${oneLine(r.error, 300)}${r.errorClass ? ` [${r.errorClass}]` : ''}`)
     }
   }
   return fail(S.relayFailures.slice(-2).every(f => f.turn === o.key && f.status === 'relay ended')
     ? `Claude Code ended both relay agents (a block or an API error), so the ${V} turn may never have run` : '')
+}
+
+// A used-up quota doesn't come back within a run: the vendor's later turns are skipped without a
+// relay, and its fresh-context roles go to a Claude stand-in (withStandIn).
+function exhaust(vendor, r) {
+  if (!r || r.errorClass !== 'quota' || S.exhausted[vendor]) return
+  S.exhausted[vendor] = oneLine(r.error, 200) || 'quota used up'
+  log(`${VENDOR_NAME[vendor]} is out of quota for the rest of the run (${S.exhausted[vendor]})`)
+}
+
+// Runs a fresh-context role's turn: an auditor, a panel member or a spec reviewer, members[i]. When
+// the member's vendor is out of quota, before the turn or because of it, a Claude stand-in takes the
+// member's place in its group for the rest of the run, and the turn runs on it. A seat keeps its
+// own thread and worktree, so a seat is never replaced; its turns are skipped instead.
+async function withStandIn(members, i, what, turn) {
+  const replace = () => {
+    const m = members[i]
+    if (m.vendor === 'claude' || !S.exhausted[m.vendor]) return false
+    members[i] = claudeStandIn(S, members, m)
+    S.notes.push(`${members[i].name} stood in for ${m.name} as ${what} for the rest of the run: ${VENDOR_NAME[m.vendor]}'s quota ran out (${S.exhausted[m.vendor]}).`)
+    log(`${what}: ${members[i].name} stands in for ${m.name}`)
+    return true
+  }
+  replace()
+  const r = await turn(members[i])
+  return r || !replace() ? r : turn(members[i])
 }
 
 const timeoutKindOf = r => r === 0 ? 'solve' : typeof r === 'number' ? 'debate' : r === 'ratify' ? 'ratify' : /^b\d/.test(r) ? 'ballot' : 'final'
@@ -148,12 +177,12 @@ function seatTurn(s, round, prompt, schema) {
 function panelRun(k, ids) {
   const prompt = panelPrompt(S, k, ids.map(id => S.byId[id]))
   const tag = roundTag(k)
-  return parallel(S.panel.map(m => () => m.vendor === 'claude' && !hostRuntime
+  return parallel(S.panel.map((_, i) => () => withStandIn(S.panel, i, 'a panel member', m => m.vendor === 'claude' && !hostRuntime
     ? ask(prompt, { label: `panel ${tag}: ${m.key}`, phase: phaseOf(k), schema: PANEL_SCHEMA, model: m.model, effort: m.effort }, 'panel', m.name)
     : externalTurn({
         key: `panel-${panelKey(S, m)}-${tag}`, threadKey: `panel-${panelKey(S, m)}-${tag}`, configKey: `panel-${panelKey(S, m)}`, fresh: true, vendor: m.vendor, model: m.model, effort: m.effort, role: 'panel', who: m.name,
         sandbox: 'read-only', cwd: S.run.repoRoot, writable: [], timeoutKind: 'panel',
-      }, prompt, PANEL_SCHEMA, `panel ${tag}: ${m.key}`, phaseOf(k))))
+      }, prompt, PANEL_SCHEMA, `panel ${tag}: ${m.key}`, phaseOf(k)))))
 }
 
 function checkerRun(Y, k, items, retry = false) {
@@ -256,7 +285,7 @@ async function runSpecReview() {
   if (!S.specReviewers.length) return null
   phase('Spec')
   S.spec.ran = true
-  const res = await parallel(S.specReviewers.map(r => () => specTurn(r)))
+  const res = await parallel(S.specReviewers.map((r, i) => () => withStandIn(S.specReviewers, i, `the ${r.lens} spec reviewer`, specTurn)))
   S.specReviewers.forEach((r, i) => {
     if (res[i]) ingestSpec(S, r, res[i])
     else S.notes.push(`The spec review's ${r.lens} reviewer (${r.name}) returned nothing.`)
@@ -299,7 +328,7 @@ async function runAudit(W, o = {}) {
   if (!S.auditors.length || (S.mode !== 'implement' && S.tier !== 'architecture')) return audit
   phase('Audit')
   audit.ran = true
-  const reviews = await parallel(S.auditors.map(a => () => auditTurn(a, W, 'H')))
+  const reviews = await parallel(S.auditors.map((a, i) => () => withStandIn(S.auditors, i, `the ${a.lens} auditor`, x => auditTurn(x, W, 'H'))))
   S.auditors.forEach((a, i) => {
     if (reviews[i]) audit.reviews[a.lens] = ingestAudit(S, a, 'H', W.L, reviews[i])
     else { audit.gaps.push(`no review from the ${a.lens} auditor`); S.notes.push(`The ${a.lens} auditor (${a.name}) returned no review.`) }
@@ -354,8 +383,9 @@ async function runAudit(W, o = {}) {
   const historyOwner = historyCheck(S) ? evidenceOwner(S) : null
   if (!reviewCode && !historyOwner) return audit
 
-  const lookers = S.auditors.filter(a => audit.reviews[a.lens] && (reviewCode || a.id === historyOwner?.id))
-  const again = await parallel(lookers.map(a => () => auditTurn(a, W, 'J')))
+  const at = S.auditors.map((a, i) => i).filter(i => audit.reviews[S.auditors[i].lens] && (reviewCode || S.auditors[i].id === historyOwner?.id))
+  const again = await parallel(at.map(i => () => withStandIn(S.auditors, i, `the ${S.auditors[i].lens} auditor`, x => auditTurn(x, W, 'J'))))
+  const lookers = at.map(i => S.auditors[i])
   lookers.forEach((a, i) => {
     if (again[i]) audit.rereviews[a.lens] = ingestAudit(S, a, 'J', W.L, again[i])
     else audit.gaps.push(`no re-review of the fix from the ${a.lens} auditor`)

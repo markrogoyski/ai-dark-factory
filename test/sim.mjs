@@ -1818,6 +1818,52 @@ async function scenarioAudit() {
   return `audit on ${W}: panel upheld XC1 and XD1, split XD3; one fix pass; the re-review's XC3 refuted; a failed auditor leaves it incomplete; audit: false skips it`
 }
 
+// ---------------------------------------------------------------- a vendor's quota runs out
+
+// Codex's first turn (the coverage spec review) hits a used-up quota. Codex is then out for the
+// run: no later turn spends a relay on it, and each of its fresh-context roles (that spec lens, the
+// panel slot, the correctness auditor) goes to the Claude model its group doesn't already have.
+async function scenarioQuota() {
+  const LIMIT = "You've hit your usage limit. Visit https://chatgpt.com/settings/usage to purchase more credits or try again at 3:41 PM."
+  const panelIds = prompt => [...prompt.matchAll(/^## \[([A-Za-z0-9]+)\]/gm)].map(m => m[1])
+  const { result, calls, logs } = await run('quota', async (role, prompt, opts) => {
+    if (/\(relay/.test(opts.label || '')) return { relayStatus: { status: 'error', error: LIMIT, errorClass: 'quota' } }
+    switch (role.kind) {
+      case 'setup': return SETUP('test-quota')
+      case 'spec': return CLEAN_SPEC()
+      case 'solve': return solve(role.L)
+      case 'check': return check(prompt, () => 'verified', () => role.tag === 'final3' ? 'yes' : 'no')
+      case 'debate': return debate(role.L, 'A')
+      case 'synth': return synth()
+      case 'ratify': return ratify(true)
+      case 'audit': return role.tag === 'correctness'
+        ? { summary: 'Crashes on an empty string.', probes: [], tests: [],
+            findings: [{ severity: 'major', kind: 'fact', statement: 'parse("") throws instead of returning []', evidence: 'src/Parser.php:12' }] }
+        : CLEAN_AUDIT()
+      case 'panel': return { rulings: panelIds(prompt).map(id => ({ claim: id, verdict: 'verified', note: `panel on ${id}` })) }
+      case 'auditfix': return { ...synth(), summary: 'audited and fixed', addressed: [{ ref: 'XC1', how: 'guard added' }] }
+      case 'reaudit': return CLEAN_AUDIT()
+      default: throw new Error(`unexpected role ${role.kind}`)
+    }
+  }, { task: 'Fix the empty-input crash in Parser::parse', seats: ['opus', 'sonnet', 'fable'], rounds: 1 }, { audit: true, spec: true })
+  const relays = calls.filter(c => /\(relay/.test(c.label))
+  assert.deepEqual(relays.map(c => c.label), ['spec coverage: astra (relay)'], 'one relay: the turn that found the quota used up; no Sonnet relay retry')
+  const by = (kind, tag) => calls.filter(c => c.role.kind === kind && (tag === undefined || c.role.tag === tag)).map(c => c.label)
+  assert.deepEqual(by('spec').sort(), ['spec coverage: astra (relay)', 'spec coverage: sonnet', 'spec intent: opus'], 'Sonnet reran the coverage lens; Opus already had intent')
+  assert.deepEqual(by('audit').sort(), ['audit correctness: sonnet', 'audit design: opus'], 'the correctness auditor went straight to Sonnet')
+  assert.deepEqual(by('panel', 'audit').sort(), ['panel audit: opus', 'panel audit: sonnet'], 'the panel keeps two members, on two models')
+  assert.deepEqual(by('reaudit').sort(), ['reaudit correctness: sonnet', 'reaudit design: opus'], 'the stand-in also re-reviews the fix')
+  assert.equal(calls.find(c => c.label === 'audit correctness: sonnet').opts.model, 'sonnet')
+  assert.ok(logs.some(l => /^Codex is out of quota for the rest of the run \(You've hit your usage limit/.test(l)), logs.join('\n'))
+  for (const what of ['the coverage spec reviewer', 'a panel member', 'the correctness auditor']) {
+    assert.ok(result.notes.some(n => n.startsWith(`Claude Sonnet stood in for Codex Astra as ${what} for the rest of the run: Codex's quota ran out`)), `${what}: ${result.notes.join('\n')}`)
+  }
+  assert.ok(result.report.markdown.includes('- **Correctness, Claude Sonnet:** Crashes on an empty string.'), 'the report names who actually audited')
+  assert.equal(result.audit.items.find(x => x.id === 'XC1').status, 'fixed', "the stand-in's finding is filed under the lens and fixed")
+  assert.deepEqual(result.final.readiness, { state: 'ready', blocked: [], incomplete: [] })
+  return 'a used-up Codex quota cost one relay; Sonnet stood in for the coverage spec lens, the panel slot and the correctness auditor, and the run ended ready'
+}
+
 // ---------------------------------------------------------------- the spec review
 
 async function scenarioSpec() {
@@ -2788,7 +2834,7 @@ async function scenarioChildUsage() {
 }
 
 const ONLY = process.env.SIM_ONLY ? process.env.SIM_ONLY.split(',') : null    // SIM_ONLY=scenarioAgy,scenarioBallot
-for (const [name, fn] of Object.entries({ scenarioConsensus, scenarioDeadlock, scenarioEscalation, scenarioFailures, scenarioDirty, scenarioFocus, scenarioSandbox, scenarioPlan, scenarioPlanMissing, scenarioRefs, scenarioTranscript, scenarioRetroOff, scenarioRetroSave, scenarioLineup, scenarioAgy, scenarioLateEscalation, scenarioModeAndGuidance, scenarioInitDocs, scenarioRelayErrors, scenarioPreflight, scenarioOpenRouter, scenarioReadiness, scenarioApproval, scenarioBallot, scenarioSeatRunErrors, scenarioMeasure, scenarioPreflightCli, scenarioBlind, scenarioAudit, scenarioSpec,
+for (const [name, fn] of Object.entries({ scenarioConsensus, scenarioDeadlock, scenarioEscalation, scenarioFailures, scenarioDirty, scenarioFocus, scenarioSandbox, scenarioPlan, scenarioPlanMissing, scenarioRefs, scenarioTranscript, scenarioRetroOff, scenarioRetroSave, scenarioLineup, scenarioAgy, scenarioLateEscalation, scenarioModeAndGuidance, scenarioInitDocs, scenarioRelayErrors, scenarioPreflight, scenarioOpenRouter, scenarioReadiness, scenarioApproval, scenarioBallot, scenarioSeatRunErrors, scenarioMeasure, scenarioPreflightCli, scenarioBlind, scenarioAudit, scenarioQuota, scenarioSpec,
   scenarioFactorySimple, scenarioSetupKeeps, scenarioFactoryFindings, scenarioFactoryEscalate, scenarioFactorySpecAsk, scenarioFactoryHandUp, scenarioFactoryTier, scenarioFactoryRoute, scenarioFactorySplit,
   scenarioFactoryFeature, scenarioFactoryFeatureHard, scenarioFactoryArchitecture, scenarioFactoryFeatureToArchitecture, scenarioFactsSave, scenarioHeadlessPrompts, scenarioDirectCouncil, scenarioChildUsage, scenarioFactoryRecheck, scenarioCouncilBrief })) {
   if (ONLY && !ONLY.includes(name)) continue

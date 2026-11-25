@@ -169,12 +169,17 @@ TRANSIENT = re.compile(r'at capacity|overloaded|rate.?limit|too many requests|\b
                        r'malformed function call|improperly formatted function call', re.I)
 
 
+# A used-up allowance, in each vendor's words: Codex says "You've hit your usage limit", Claude
+# "usage limit reached", OpenRouter "insufficient credits". It stays used up for the rest of a run.
+QUOTA = re.compile(r'quota|usage.?limit|hit your limit|insufficient credits|out of credits', re.I)
+
+
 def error_class(err):
     """What kind of failure a vendor turn's error is, so callers act on a field, not on free text."""
     err = err or ''
     if re.search(r'timed out', err, re.I):
         return 'timeout'
-    if re.search(r'quota', err, re.I):
+    if QUOTA.search(err):
         return 'quota'
     if TRANSIENT.search(err):
         return 'transient'
