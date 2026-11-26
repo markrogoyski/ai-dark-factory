@@ -3490,6 +3490,18 @@ function parseFactory(raw) {
   }
 }
 
+// Pair's lenses (parsePairLenses) reach Factory only through its pair strategy, as lenses,
+// pair: {lenses} or --lenses in a string task. The council tiers review through their own
+// auditors, so lenses without strategy: "pair" stop the run before its first turn, whatever intake
+// would have picked, rather than being dropped. An empty list is no lenses.
+function factoryLenses(raw) {
+  const given = v => v !== undefined && v !== false && v !== '' && !(Array.isArray(v) && !v.length)
+  const top = given(raw.lenses), nested = given(raw.pair?.lenses)
+  if (!top && !nested) return
+  if (raw.lenses !== undefined && raw.pair?.lenses !== undefined) throw new Error('factory: give lenses once, as lenses or as pair: {lenses}, not both.')
+  if (raw.strategy !== 'pair') throw new Error('factory: lenses are Pair\'s focused reviews and run only with strategy: "pair" (--strategy pair), where Factory runs Pair, or in /dark-factory:pair. Factory\'s simple, fix, feature and architecture tiers review through their own auditors and take no lenses.')
+}
+
 // The council's args for a tier. The user's own args win, except that a tier's seats apply only
 // when the user named none, architecture is always a design, and simple and feature build a change.
 function tierArgs(raw, tier, intake) {
@@ -4381,8 +4393,8 @@ function factoryStrategy(S, intake) {
 }
 
 function factoryPairConfig(S) {
-  // Pair's lenses have run only in a standalone Pair so far.
-  if (S.raw.lenses !== undefined || S.raw.pair?.lenses !== undefined) throw new Error('lenses is a /pair option; the factory\'s pair strategy does not take it yet. Run /pair with lenses instead.')
+  // lenses or pair: {lenses} (factoryLenses) become this Pair's lenses through the merge.
+  factoryLenses(S.raw)
   const raw = { ...S.raw, ...S.raw.pair }
   // design: false is a standalone /pair option; the factory's pair strategy always designs first.
   for (const key of ['tier', 'seats', 'simple', 'panel', 'spec', 'audit', 'roles', 'evidence', 'strategy', 'pair', 'design']) delete raw[key]
@@ -6855,6 +6867,7 @@ function reachableProviders(S, request) {
     const factory = parseFactory(raw), roles = parseRoles(raw), strategy = raw.strategy || 'auto'
     if (!['auto', 'pair', 'independent'].includes(strategy)) throw new Error('strategy must be auto, pair, or independent.')
     if (strategy === 'pair' && raw.mode && raw.mode !== 'implement') throw new Error('Pair strategy requires implementation.')
+    factoryLenses(raw)
     add(roles.intake, 'intake', 'factory')
     if (!raw.explain) {
       // Enumerate only intake choices or later tiers reachable from the requested tier.

@@ -34,6 +34,18 @@ function parseFactory(raw) {
   }
 }
 
+// Pair's lenses (parsePairLenses) reach Factory only through its pair strategy, as lenses,
+// pair: {lenses} or --lenses in a string task. The council tiers review through their own
+// auditors, so lenses without strategy: "pair" stop the run before its first turn, whatever intake
+// would have picked, rather than being dropped. An empty list is no lenses.
+function factoryLenses(raw) {
+  const given = v => v !== undefined && v !== false && v !== '' && !(Array.isArray(v) && !v.length)
+  const top = given(raw.lenses), nested = given(raw.pair?.lenses)
+  if (!top && !nested) return
+  if (raw.lenses !== undefined && raw.pair?.lenses !== undefined) throw new Error('factory: give lenses once, as lenses or as pair: {lenses}, not both.')
+  if (raw.strategy !== 'pair') throw new Error('factory: lenses are Pair\'s focused reviews and run only with strategy: "pair" (--strategy pair), where Factory runs Pair, or in /dark-factory:pair. Factory\'s simple, fix, feature and architecture tiers review through their own auditors and take no lenses.')
+}
+
 // The council's args for a tier. The user's own args win, except that a tier's seats apply only
 // when the user named none, architecture is always a design, and simple and feature build a change.
 function tierArgs(raw, tier, intake) {

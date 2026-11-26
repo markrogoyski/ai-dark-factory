@@ -76,6 +76,11 @@ tracked plan also has its `progress` field committed with each task.
   execution limits, not dollar forecasts.
 - Final acceptance runs `acceptance.verify`, then a fresh Council investigation; both must pass on
   the integrated revision. Its model options go in `acceptance.args`.
+- Pair's [lenses](pair.md#lenses) go in task or default args: `lenses` for a `pair` task (a
+  `pair: {lenses}` there is read the same way), and `lenses` or `pair: {lenses}` with
+  `strategy: "pair"` for a Factory task. A plan that would hand them to a council (a Factory task
+  without `strategy: "pair"`, or `acceptance.args`) is rejected when it is loaded; the final
+  acceptance drops lenses from the defaults.
 - Reference documents named in task or default `plan` options are frozen by hash; changes
   invalidate resume. Don't reference the plan file itself.
 - To use an Architecture result, map its milestones to task IDs and `after` dependencies, keep

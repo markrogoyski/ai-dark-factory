@@ -56,7 +56,9 @@ export function parseCLI(argv, cwd = process.cwd()) {
     out.args = { ...args, ...out.args }
   }
   if (task.length) out.args.task = task.join(' ')
-  if (!out.resume && out.workflow !== 'pair' && ['author', 'reviewer', 'maxReviews', 'maxDesignReviews', 'lenses'].some(key => out.args[key] !== undefined)) throw new Error('author, reviewer, maxReviews, maxDesignReviews, and lenses require --workflow pair')
+  if (!out.resume && out.workflow !== 'pair' && ['author', 'reviewer', 'maxReviews', 'maxDesignReviews'].some(key => out.args[key] !== undefined)) throw new Error('author, reviewer, maxReviews, and maxDesignReviews require --workflow pair')
+  // Factory runs Pair's lenses through its pair strategy; the policy refuses them without --strategy pair.
+  if (!out.resume && !['pair', 'factory'].includes(out.workflow) && out.args.lenses !== undefined) throw new Error('lenses require --workflow pair, or --workflow factory with --strategy pair')
   if (!out.resume && out.workflow !== 'pair' && out.noDesign) throw new Error('--no-design requires --workflow pair')
   if (!out.resume && out.workflow !== 'pair' && out.noRetro) throw new Error('--no-retro requires --workflow pair')
   if (!out.resume && out.workflow === 'brief' && out.args.brief !== undefined) throw new Error('--workflow brief grooms the ticket text given as the task; it takes no brief file or --no-brief')

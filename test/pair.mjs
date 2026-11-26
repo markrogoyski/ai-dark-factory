@@ -196,6 +196,7 @@ const PAIR_AB_REQUIRED = {
   'needs-commit': BOTH, ask: BOTH, 'ask-host-run-id': BOTH, 'spec-default': BOTH, 'spec-off': BOTH,
   'meter-on': BOTH, 'meter-off': BOTH, 'child-nonzero': BOTH, 'child-zero': BOTH, 'child-unavailable': BOTH,
   'child-explain': BOTH, 'nested-cli': BOTH, 'turn-cap-7': BOTH, 'turn-cap-5': BOTH, deadline: ['hosted'], infinity: BOTH, 'negative-zero': BOTH,
+  lenses: BOTH,
 }
 const abSeen = {}
 async function factoryAB(options) {
@@ -2786,6 +2787,23 @@ test('Factory Pair\'s time budget stops the hosted run inside Pair', async () =>
   assert.ok(events.includes('author') && events.includes('review'), events.join(' '))
 })
 
+// Factory's pair strategy runs Pair's lenses as a standalone Pair does: they join the auditors,
+// review each stage once after the reviewer approves it, and show in the plan and the report.
+test('Factory\'s pair strategy runs the lenses it is given', async () => {
+  for (const native of [false, true]) {
+    const { result, calls } = await run({ native, factory: true, abCase: 'lenses', abHosts: [native ? 'native' : 'hosted'],
+      args: { strategy: 'pair', pair: { lenses: ['security'] } } })
+    const why = native ? 'native' : 'hosted'
+    assert.deepEqual([result.status, result.workflow, result.strategy], ['done', 'factory', 'pair'], why)
+    assert.deepEqual(calls.filter(c => ['author', 'review', 'lens'].includes(c.kind)).map(c => c.kind), ['author', 'review', 'lens', 'author', 'review', 'lens'], why)
+    assert.ok(calls.filter(c => c.kind === 'lens').every(c => c.prompt.includes('# Your lens: security')), why)
+    assert.deepEqual(result.lenses.map(x => [x.lens, x.stage, x.ok]), [['security', 'design', true], ['security', 'code', true]], why)
+    assert.deepEqual(result.plan.lenses.map(l => [l.lens, l.stages.join('+')]), [['security', 'design+code']], why)
+    assert.match(result.plan.effort, /Lens reviews: up to 2 turns \(security, once per stage\)/, why)
+    assert.match(result.report.markdown, /^Pair: .* reviews\. Lenses: security \(/m, why)
+  }
+})
+
 // Every Factory Pair case above was compared with the delegating Factory (factoryAB) on each host
 // it names in PAIR_AB_REQUIRED, once per host. Keep this test last.
 test('every Factory Pair case was compared with the delegating Factory on its hosts', () => {
@@ -2843,12 +2861,55 @@ test('lenses parse from an array, objects or --lenses, join the auditors after t
   assert.deepEqual(L.parsePairConfig({ task: 'x', lenses: [] }).auditors.length, 1)
   for (const [lenses, why] of [[['design'], /"design" is not one/], ['nope', /"nope" is not one/], [[{ lens: 'tests', foo: 1 }], /lens names/], [['tests', 'tests'], /tests twice/], [{ performance: true }, /lens names/]])
     assert.throws(() => L.parsePairConfig({ task: 'x', lenses }), why)
-  // Factory's pair strategy refuses lenses until they have run there.
-  assert.throws(() => L.factoryPairConfig({ raw: { task: 'x', pair: { lenses: ['tests'] } } }), /lenses is a \/pair option/)
-  assert.throws(() => L.factoryPairConfig({ raw: { task: 'x', lenses: ['tests'] } }), /lenses is a \/pair option/)
-  // The standalone runner's flag.
+  // The standalone runner's flag: Pair's, and Factory's for its pair strategy.
   assert.deepEqual(parseCLI(['--workflow', 'pair', '--lenses', 'performance, security', 'Do it']).args.lenses, ['performance', 'security'])
-  assert.throws(() => parseCLI(['--lenses', 'performance', 'Do it']), /lenses require --workflow pair/)
+  assert.deepEqual(parseCLI(['--strategy', 'pair', '--lenses', 'performance', 'Do it']).args.lenses, ['performance'])
+  assert.throws(() => parseCLI(['--workflow', 'council', '--lenses', 'performance', 'Do it']), /lenses require --workflow pair, or --workflow factory with --strategy pair/)
+})
+
+test('Factory\'s pair strategy takes lenses, pair: {lenses} or --lenses, and every other route refuses them', () => {
+  const roles = {}
+  for (const raw of [{ task: 'x', strategy: 'pair', lenses: ['tests'] }, { task: 'x', strategy: 'pair', pair: { lenses: ['tests'] } }, { task: 'x', strategy: 'pair', lenses: 'tests' }]) {
+    const c = L.factoryPairConfig({ raw, roles })
+    assert.deepEqual(c.auditors.map(a => [a.lens, a.id]), [['review', 'PR'], ['tests', 'PL-tests']], JSON.stringify(raw))
+    assert.deepEqual(c.pairOptions.lenses, ['tests'])
+    assert.equal(c.pairOptions.design, true, 'Factory\'s Pair always designs, so its lenses run at both stages')
+  }
+  const lensed = L.factoryPairConfig({ raw: { task: 'x', strategy: 'pair', pair: { reviewer: 'sonnet', lenses: [{ lens: 'performance', effort: 'xhigh' }] } }, roles })
+  assert.deepEqual(lensed.auditors.slice(1).map(a => [a.lens, a.key, a.effort]), [['performance', 'sonnet', 'xhigh']], 'a lens runs on Factory Pair\'s reviewer')
+  assert.deepEqual(L.executionPlan({ ...lensed, controls: {} }).lenses.map(l => [l.lens, l.model, l.stages.join('+')]), [['performance', 'sonnet', 'design+code']])
+  // The string task's flag, parsed by Factory's boot.
+  assert.deepEqual(L.parseArgs('--strategy pair --lenses performance,security Fix it', {}, { lenses: 'lenses' }), { task: 'Fix it', strategy: 'pair', lenses: 'performance,security' })
+  // Without lenses Factory's Pair has none.
+  const plain = L.factoryPairConfig({ raw: { task: 'x', strategy: 'pair' }, roles })
+  assert.equal(plain.auditors.length, 1)
+  assert.equal(plain.pairOptions.lenses, undefined)
+  const notPair = /factory: lenses are Pair's focused reviews and run only with strategy: "pair" \(--strategy pair\), where Factory runs Pair, or in \/dark-factory:pair\. Factory's simple, fix, feature and architecture tiers review through their own auditors and take no lenses\./
+  for (const raw of [{ task: 'x', lenses: ['tests'] }, { task: 'x', strategy: 'auto', pair: { lenses: ['tests'] } }, { task: 'x', strategy: 'independent', lenses: ['tests'] }, { task: 'x', tier: 'feature', lenses: 'tests' }])
+    assert.throws(() => L.factoryLenses(raw), notPair, JSON.stringify(raw))
+  for (const pair of [{ lenses: ['security'] }, { lenses: [] }])
+    assert.throws(() => L.factoryLenses({ task: 'x', strategy: 'pair', lenses: ['tests'], pair }), /factory: give lenses once, as lenses or as pair: \{lenses\}, not both\./)
+  // No lenses, or an empty list, is no lenses on any route.
+  for (const raw of [{ task: 'x' }, { task: 'x', lenses: [] }, { task: 'x', lenses: false }, { task: 'x', pair: { lenses: [] } }]) assert.equal(L.factoryLenses(raw), undefined)
+  assert.throws(() => L.factoryPairConfig({ raw: { task: 'x', strategy: 'pair', lenses: ['design'] }, roles }), /"design" is not one/)
+  // Intake still picks the tier, but the requested strategy decides: Pair runs whatever intake
+  // would have chosen below Architecture, and a design or Architecture reading stops as before.
+  const at = (tier, intake) => L.factoryStrategy({ raw: { task: 'x', strategy: 'pair', lenses: ['tests'] }, factory: { tier } }, intake)
+  for (const tier of ['simple', 'fix', 'feature']) assert.equal(at(tier, { strategy: 'independent', mode: 'implement' }), 'pair', tier)
+  assert.throws(() => at('architecture', { strategy: 'independent', mode: 'design' }), /Pair strategy requires an implementation below Architecture/)
+  assert.throws(() => at('fix', { strategy: 'independent', mode: 'investigate' }), /Pair strategy requires an implementation below Architecture/)
+})
+
+test('a Factory run with lenses but no pair strategy stops before its first turn', async () => {
+  for (const native of [false, true]) {
+    const calls = []
+    const agent = async (prompt, opts) => { calls.push(opts.label); throw new Error('no turn may run') }
+    const host = { agent, parallel: () => { throw new Error('no panel') }, pipeline: null, phase: () => {}, log: () => {}, budget: {},
+      factoryRuntime: native ? undefined : { agent: r => agent(r.prompt, r), turn: r => agent(r.prompt, r), measure: () => { throw new Error('no measure') } } }
+    await assert.rejects(runHosted(executeFactory, host, { task: 'Implement the behavior', repo: '/repo', brief: false, lenses: ['security'], ...(native ? {} : { host: 'codex' }) }),
+      /lenses are Pair's focused reviews and run only with strategy: "pair"/)
+    assert.deepEqual(calls, [], native ? 'native' : 'hosted')
+  }
 })
 
 test('each lens reviews each stage once, after the main reviewer approves it, in a fresh context of its own', async () => {

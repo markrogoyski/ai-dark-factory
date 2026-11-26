@@ -37,8 +37,8 @@ as any other finding. Without lenses, a run is unchanged, byte for byte.
   and the vendor list then include them with no further change. `executionPlan` (`--explain`)
   lists each lens, its model and the stages it runs at, since four reviewers on one model say
   little on their own.
-- Factory's pair strategy refuses `lenses` for now (`factoryPairConfig` merges `raw.pair`, so
-  without a guard they would reach Factory's Pair untested).
+- Factory takes `lenses` with `strategy: "pair"` only (`factoryLenses`), and run-plan passes them
+  to its Pair tasks and Factory pair-strategy tasks; a route to a council refuses them.
 
 ### When a lens runs: once per stage, after the main reviewer approves
 
@@ -138,8 +138,6 @@ as any other finding. Without lenses, a run is unchanged, byte for byte.
 
 - A lens re-check of its own findings. The main reviewer resolves them. If live runs show
   generalists accepting weak performance fixes, add a re-check then.
-- Factory and run-plan passing `lenses` through. Factory's Pair takes Factory's args. Add the
-  pass-through once Pair lenses have been tried live.
 - Lenses chosen automatically from the task.
 
 ## Milestones

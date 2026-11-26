@@ -41,6 +41,15 @@ test('launch requirements name reachable vendors with roles and absolute plan do
   assert.throws(() => launchRequirements({}, { workflow: 'run-plan', args: {} }), /does not support run-plan/)
 })
 
+test('Factory\'s pair strategy preflights its lens vendors, and lenses without it are refused before any turn', () => {
+  const factory = args => launchRequirements({}, { workflow: 'factory', args: { task: 'x', host: 'codex', ...args } })
+  assert.equal('gemini' in factory({ strategy: 'pair' }).vendors, false)
+  assert.equal('gemini' in factory({ strategy: 'pair', pair: { lenses: [{ lens: 'security', model: 'gemini' }] } }).vendors, true)
+  assert.equal('gemini' in factory({ strategy: 'pair', lenses: [{ lens: 'security', model: 'gemini' }] }).vendors, true)
+  for (const args of [{ lenses: ['security'] }, { strategy: 'independent', pair: { lenses: ['security'] } }])
+    assert.throws(() => factory(args), /lenses are Pair's focused reviews and run only with strategy: "pair"/)
+})
+
 test('launch report blocks on missing CLIs or documents and only warns about tracked changes', () => {
   const requirements = launchRequirements({}, { workflow: 'pair', args: { task: 'x' } })
   const ready = launchReport({}, requirements, { vendors: { codex: { ok: true, version: 'v' }, claude: { ok: true } }, missing: [], dirty: ['a.js'] })

@@ -76,7 +76,11 @@ acceptance mean incomplete work. Run-plan commits locally; publishing/deploying 
 For factory and council, preserve requested
 `--tier` and `--seats`. Use `--args-file` with a JSON object for other factory options: `task`,
 `context`, `plan`, `simple`, `roles`, `panel`, `spec`, `audit`, or `clarifications`. Write the
-object as a file rather than interpolating it into a shell command. Pass absolute paths for
+object as a file rather than interpolating it into a shell command. Factory runs Pair's lenses
+only with `--strategy pair`: `--strategy pair --lenses a,b`, or `strategy: "pair"` with
+`pair: {lenses}` (or `lenses`) in the args file; without it Factory refuses them before its first
+turn. In a run-plan, put `lenses` in a Pair task's args, or `lenses` or `pair: {lenses}` with
+`strategy: "pair"` in a Factory task's. Pass absolute paths for
 documents in `plan`, including uncommitted plans; seats start from HEAD and cannot otherwise
 see those files. Never silently enable `allowDirty` or commit/stash the user's changes to get
 past a dirty-tree result. When the task builds on uncommitted changes, such as fixing review

@@ -330,7 +330,13 @@ A lens doesn't run again after a return to design or a later code round, so a de
 after a code review sent the work back has had no lens review: `lenses` in the result records
 the label and version each lens reviewed, and at the code stage the snapshot ref. A lens turn that fails, is incomplete or
 reviews another version is noted, and the run goes on without it. A lens whose vendor is out of
-quota is skipped the same way (no stand-in, as for Pair's reviewer). Factory's pair strategy refuses `lenses` for now.
+quota is skipped the same way (no stand-in, as for Pair's reviewer).
+
+Factory runs lenses through its pair strategy only: `strategy: "pair"` with `pair: {lenses}`,
+`lenses`, or `--strategy pair --lenses a,b` ([Factory](factory.md)). Factory's Pair always designs
+first, so its lenses review both stages. Without `strategy: "pair"` Factory refuses `lenses` before
+its first turn, since its other tiers review through their own auditors; a run-plan task gets them
+as a Pair task or a Factory task with `strategy: "pair"` ([Run-plan](run-plan.md)).
 
 ### Readings
 

@@ -25,6 +25,19 @@ criteria before its first author turn like a standalone run ([Spec review](pair.
 `spec: false` inside `pair` skips it). The result reports tier and strategy separately. Passing `seats`, `simple`, `panel`, `spec`, `audit`, `roles` or `evidence` keeps
 routing independent, and combining one with `strategy: "pair"` is rejected.
 
+Pair's [lenses](pair.md#lenses) work here with `strategy: "pair"` only: `pair: {lenses: ["security"]}`,
+top-level `lenses`, or `--strategy pair --lenses security` in a string task (one of these, not
+both). Intake still reads the task and picks the tier, and Pair runs below Architecture whatever
+strategy intake would have chosen; an Architecture or non-implement reading stops as any
+`strategy: "pair"` run does. `lenses` without `strategy: "pair"` stops the run before its first
+turn, because the simple, fix, feature and architecture tiers review through their own auditors:
+
+```text
+factory: lenses are Pair's focused reviews and run only with strategy: "pair" (--strategy pair), where Factory runs Pair, or in /dark-factory:pair. Factory's simple, fix, feature and architecture tiers review through their own auditors and take no lenses.
+```
+
+`--explain` and the result's `plan.lenses` list each lens, its model and stages, as for Pair.
+
 ## Goal brief
 
 The goal stage is shared with standalone [Pair](pair.md) and [council](council.md) runs and the

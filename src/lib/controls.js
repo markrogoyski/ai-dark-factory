@@ -32,8 +32,8 @@ function factoryStrategy(S, intake) {
 }
 
 function factoryPairConfig(S) {
-  // Pair's lenses have run only in a standalone Pair so far.
-  if (S.raw.lenses !== undefined || S.raw.pair?.lenses !== undefined) throw new Error('lenses is a /pair option; the factory\'s pair strategy does not take it yet. Run /pair with lenses instead.')
+  // lenses or pair: {lenses} (factoryLenses) become this Pair's lenses through the merge.
+  factoryLenses(S.raw)
   const raw = { ...S.raw, ...S.raw.pair }
   // design: false is a standalone /pair option; the factory's pair strategy always designs first.
   for (const key of ['tier', 'seats', 'simple', 'panel', 'spec', 'audit', 'roles', 'evidence', 'strategy', 'pair', 'design']) delete raw[key]

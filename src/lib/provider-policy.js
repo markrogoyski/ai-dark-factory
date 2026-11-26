@@ -203,6 +203,7 @@ function reachableProviders(S, request) {
     const factory = parseFactory(raw), roles = parseRoles(raw), strategy = raw.strategy || 'auto'
     if (!['auto', 'pair', 'independent'].includes(strategy)) throw new Error('strategy must be auto, pair, or independent.')
     if (strategy === 'pair' && raw.mode && raw.mode !== 'implement') throw new Error('Pair strategy requires implementation.')
+    factoryLenses(raw)
     add(roles.intake, 'intake', 'factory')
     if (!raw.explain) {
       // Enumerate only intake choices or later tiers reachable from the requested tier.

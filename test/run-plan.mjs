@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url'
 import { runPlan } from '../plugins/dark-factory/lib/run-plan-runner.mjs'
 import { parseCLI, resultExitCode, validateResult } from '../plugins/dark-factory/lib/codex-runner.mjs'
 import { build } from '../tools/build.mjs'
+import { loadLib } from './lib.mjs'
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)))
 const helper = join(root, 'plugins/dark-factory/bin/dark-factory')
@@ -503,6 +504,66 @@ test('a Pair task keeps the plan\'s retro switch and drops council-only options'
   assert.equal(brief.retro, false)
   assert.equal(brief.author, 'sol')
   assert.equal('seats' in brief || 'roles' in brief, false)
+})
+
+test('a Pair task and a Factory pair-strategy task get the plan\'s lenses; the acceptance council drops them', () => {
+  const S = p => ({ plan: policy.runPlanDefinition(p), active: { decisionsFile: '/repo/.council/run-plan-test/one-1/decisions.json', turns: 20, milliseconds: 60000 },
+    tasks: {}, decisions: [] })
+  let p = plan([{ ...task('one'), workflow: 'pair' }, { ...task('two'), args: { strategy: 'pair', pair: { lenses: ['security'] } } }])
+  p.defaults = { lenses: ['performance'] }
+  // The defaults' top-level lenses reach a Factory task too, but it names its own in pair: {lenses}.
+  assert.throws(() => policy.runPlanDefinition(p), /run-plan: two: give lenses once, as lenses or as pair: \{lenses\}/)
+  p.tasks[1].args = { strategy: 'pair' }
+  let s = S(p)
+  assert.deepEqual(policy.runPlanBrief(s, s.plan.tasks[0]).lenses, ['performance'])
+  const factory = policy.runPlanBrief(s, s.plan.tasks[1])
+  assert.deepEqual([factory.lenses, factory.strategy], [['performance'], 'pair'])
+  const acceptance = policy.runPlanBrief(s, { id: 'acceptance', workflow: 'council', task: 'Verify', criteria: ['C'], args: s.plan.acceptance.args })
+  assert.equal('lenses' in acceptance, false)
+  // pair: {lenses}, as a Factory task reads it, becomes a Pair task's lenses; the acceptance drops it.
+  p = plan([{ ...task('one'), workflow: 'pair' }, { ...task('two'), args: { strategy: 'pair' } }])
+  p.defaults = { pair: { lenses: [{ lens: 'tests', model: 'sonnet' }], reviewer: 'astra' } }
+  s = S(p)
+  const pair = policy.runPlanBrief(s, s.plan.tasks[0])
+  assert.deepEqual([pair.lenses, 'pair' in pair], [[{ lens: 'tests', model: 'sonnet' }], false])
+  assert.deepEqual(policy.runPlanBrief(s, s.plan.tasks[1]).pair, p.defaults.pair)
+  assert.deepEqual(policy.runPlanBrief(s, { id: 'acceptance', workflow: 'council', task: 'Verify', criteria: ['C'], args: s.plan.acceptance.args }).pair, { reviewer: 'astra' })
+  assert.deepEqual(p.defaults.pair.lenses, [{ lens: 'tests', model: 'sonnet' }], 'the plan\'s defaults are not changed')
+  // Without lenses a brief has none.
+  s = S(plan([{ ...task('one'), workflow: 'pair' }]))
+  assert.equal('lenses' in policy.runPlanBrief(s, s.plan.tasks[0]), false)
+})
+
+test('a plan whose lenses would reach a council is refused before any task runs', () => {
+  const notPair = /run-plan: one: lenses run only in Pair: give the task workflow: "pair", or strategy: "pair" so Factory runs Pair/
+  for (const args of [{ lenses: ['security'] }, { strategy: 'independent', pair: { lenses: ['security'] } }, { tier: 'fix', lenses: 'security' }])
+    assert.throws(() => policy.runPlanDefinition(plan([{ ...task('one'), args }])), notPair, JSON.stringify(args))
+  const defaults = { ...plan([task('one')]), defaults: { lenses: ['security'] } }
+  assert.throws(() => policy.runPlanDefinition(defaults), notPair)
+  assert.throws(() => policy.runPlanDefinition({ ...plan([task('one')]), acceptance: { verify: 'true', criteria: ['Works.'], args: { lenses: ['tests'] } } }),
+    /run-plan: acceptance runs the council and takes no lenses/)
+  for (const args of [{ lenses: [] }, { strategy: 'pair', lenses: ['security'] }]) policy.runPlanDefinition(plan([{ ...task('one'), args }]))
+  policy.runPlanDefinition(plan([{ ...task('one'), workflow: 'pair', args: { lenses: ['security'] } }]))
+})
+
+// The task runner hands each task's args to the standalone CLI as an args file; those args must
+// give a Pair task, and a Factory pair-strategy task, their lens auditors.
+test('run-plan\'s Pair and Factory tasks reach the runner with their lens auditors', async t => {
+  const f = fixture(t, plan([{ ...task('one'), workflow: 'pair', args: { lenses: ['performance', 'security'] } },
+    { ...task('two', ['one']), args: { strategy: 'pair', pair: { lenses: ['tests'] } } }]))
+  const result = await f.invoke()
+  assert.equal(resultExitCode(result), 0, JSON.stringify(result))
+  const lib = loadLib()
+  const argsOf = (workflow, args) => {
+    const file = join(f.temp, `${workflow}-args.json`)
+    writeFileSync(file, JSON.stringify(args))
+    return parseCLI(['--workflow', workflow, '--args-file', file]).args
+  }
+  const one = argsOf('pair', f.calls.find(c => c.id === 'one').args)
+  assert.deepEqual(lib.parsePairConfig(one).auditors.map(a => a.id), ['PR', 'PL-performance', 'PL-security'])
+  const two = argsOf('factory', f.calls.find(c => c.id === 'two').args)
+  const factory = lib.newState(lib.parseConfig(two, { workflow: 'factory' }))
+  assert.deepEqual(lib.factoryPairConfig(factory).auditors.map(a => a.id), ['PR', 'PL-tests'])
 })
 
 test('CLI routes run-plan inputs without a task and rejects checkpoint resume', () => {
