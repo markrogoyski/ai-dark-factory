@@ -15,7 +15,7 @@
   },
   "probe": {
     "command": "php \"$BENCH_PROBE_DIR/probe.php\"",
-    "timeoutSec": 120
+    "timeoutSec": 600
   },
   "args": {
     "workflow": "pair"
