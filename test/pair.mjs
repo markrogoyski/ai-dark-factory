@@ -2814,6 +2814,7 @@ test('each lens reviews each stage once, after the main reviewer approves it, in
     const lenses = calls.filter(c => c.kind === 'lens')
     assert.ok(lenses.every(c => c.prompt.includes('# Your lens: performance') && c.prompt.includes('Return findings through your lens only')))
     assert.ok(lenses.every(c => !c.prompt.includes('Continue with the boundary case.')), 'private notes never reach a lens')
+    assert.ok(lenses.every(c => c.prompt.includes('so a minor finding about where tests live')), 'a lens knows the test layout is fixed')
     assert.match(lenses[1].prompt, /Read the whole diff at \/repo\/\.council\/pair-test\/room\/pair-code-2\/A\.diff/)
     if (!native) {
       assert.deepEqual([lenses[1].key, lenses[1].fresh, lenses[1].vendor, lenses[1].cwd, lenses[1].checkout, lenses[1].role],

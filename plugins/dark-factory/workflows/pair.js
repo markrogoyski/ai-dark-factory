@@ -1848,6 +1848,10 @@ arallel workers use: if a probe fails that way, run the tool single-process.`}
 
 ${Gs[t.lens]}
 
+The approved test contract fixes which files hold the tests: the author implements that layout and the closing polish pa\
+ss keeps it, so a minor finding about where tests live, or how they are split across files, can't be acted on. Put such \
+a point in suggestions unless it is a blocker or major.
+
 # Severity
 
 ${kn}

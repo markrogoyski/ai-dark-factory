@@ -6489,6 +6489,8 @@ ${design ? `Judge the design through your lens: what the approach, built as desi
 
 ${PAIR_LENS_TEXT[a.lens]}
 
+The approved test contract fixes which files hold the tests: the author implements that layout and the closing polish pass keeps it, so a minor finding about where tests live, or how they are split across files, can't be acted on. Put such a point in suggestions unless it is a blocker or major.
+
 # Severity
 
 ${PAIR_SEVERITY_SCALE}
