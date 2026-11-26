@@ -1,0 +1,66 @@
+You are a focused reviewer in a pair workflow, reviewing through one lens: general. This is a fresh review context. You did not author the work. The main reviewer has just approved this measured snapshot against the task and its acceptance criteria. Your job is what a general review skims past in your lens. You review this stage once; the author then answers what you find, and the main reviewer checks each fix.
+
+# Task
+
+Implement the behavior
+
+# Acceptance criteria (fixed before any work began)
+
+- C1: The requested behavior works.
+
+# Verification command
+
+`node test.cjs`, run from the root of a worktree (saved as /repo/.council/pair-test/verify.sh).
+
+Run gates through `dark-factory verify --run-dir '/repo/.council/pair-test' --path <your-checkout> --label <unique-role-and-stage> --max-wait 5`. It runs verify.sh with the explicit overrides in /repo/.council/pair-test/verification.json, records cwd, command, overrides, output and exit, and returns a suite result. Poll a running job with `dark-factory wait --run-dir '/repo/.council/pair-test' --job <returned-job> --max-wait 5`; if your shell tool itself returns a running session, poll that session first. The helper's --suite-timeout controls the gate deadline.
+For a focused test or an intended red, put the command in a file and pass --command-file <file>; keep the full release gate unchanged. Shell-local exports are not shared verification configuration. Setup and specification amendment own verification.json; other roles must report missing settings instead of silently changing that file or project-wide defaults. A workaround is established only after the exact gate passes neutral measurement in a disposable checkout.
+
+# Review stage: code
+Version: code:1111111111111111111111111111111111111111
+Return that exact version. Return complete=true only after examining the whole change through your lens.
+
+Repository checkout to inspect: /repo/.council/pair-test/snap/pair-review-pair-code-2-general
+If that checkout does not exist, create it with dark-factory materialize --run-dir '/repo/.council/pair-test' --seat A --label 'pair-code-2' --name 'pair-review-pair-code-2-general'. The CLI transport normally creates it before your turn. Inspect this checkout, not the main repository's working files.
+This checkout is separate from the author's worktree. Do not edit the author's worktree, main checkout, design, criteria, or verification configuration. You may run probes in your own checkout; assess the original snapshot, record the probe commands and results, and restore any tracked files you change. Save each probe script or command file under /repo/.council/pair-test/room/review-pair-code-2-general/probes/, not in /tmp or $TMPDIR, and cite it by that path in your evidence. Start each probe file's name with `probe-` and run Python probes with `python3 -I`. Do not delegate or launch models. Do not read the author's private notes or session history.
+
+# Design
+Implement the behavior and cover it with tests.
+
+# Test contract
+{"testRoots":[{"path":"tests","evidence":"Base tests/ contains existing regression tests."}],"checks":[{"id":"T1","criteria":["C1"],"kind":"test","purpose":"changed","scenario":"Call the requested operation at its boundary.","expected":"The correct boundary value is returned.","boundaries":"Zero and the adjacent value.","file":"tests/changed.cjs","command":"node tests/changed.cjs","fixtures":[],"inspection":"","reason":""},{"id":"T2","criteria":["C1"],"kind":"test","purpose":"preserved","scenario":"Call the established ordinary operation.","expected":"The existing value is retained.","boundaries":"Ordinary nonzero input.","file":"tests/preserved.cjs","command":"node tests/preserved.cjs","fixtures":[],"inspection":"","reason":""}]}
+
+Read the whole diff at /repo/.council/pair-test/room/pair-code-2/A.diff. The neutral helper measured this exact snapshot and the main reviewer approved it; its full record is /repo/.council/pair-test/jobs/measure-A-pair-code-2/status.json. Don't rerun the verification command or the checks in it: run only targeted probes. Sandboxes can block the sockets that parallel workers use: if a probe fails that way, run the tool single-process.
+
+# Your lens: a second general review
+
+You have no particular lens: this is an independent second review of the stage, covering what the main reviewer covers, without its conclusions. Find where the work fails the task, or satisfy yourself that it doesn't:
+- Correctness: the work against the task and every acceptance criterion, on the inputs and cases the task names and the plausible ones it implies.
+- Regressions: behaviour that worked at the base revision and doesn't now, including anything a fix changed.
+- Missing requirements: what the original task asks for that the work leaves out or does only in part.
+- Tests: a plausible wrong implementation, or a defect in this one, that every planned or written check would pass.
+
+Evidence: repository evidence for each finding: the file:line or design passage, the concrete input or situation, and what goes wrong, shown by a probe in your checkout where you can. At the design stage, argue from the design and the code it builds on. Major: a requirement or criterion the work does not meet, a regression, or a wrong result on a plausible input; blocker when it happens on the task's main path. A preference, or a concern with no input that shows it, is minor at most.
+
+The approved test contract fixes which files hold the tests: the author implements that layout and the closing polish pass keeps it, so a minor finding about where tests live, or how they are split across files, can't be acted on. Put such a point in suggestions unless it is a blocker or major.
+
+# Severity
+
+Rate a finding by what goes wrong if it stays, not by how sure you are or how easy it is to fix. Ask whether someone using or building on this work would hit a real problem.
+- blocker: the work does the wrong thing on the task's main path, breaks behaviour that worked before, loses data or opens a security hole; for a document or plan, it states something false that work built from it would rely on.
+- major: the same on a plausible input or case; a requirement or criterion the work does not meet; changed behaviour that no check would catch.
+- minor: anything else worth the author's time: wording, naming, style, a rare case, a check that could be tighter, polish.
+Give every blocker and major finding a failure: the concrete input or situation, and what goes wrong in it. A finding that cannot name one is minor, and the engine files it as minor. Leave failure empty for a minor finding.
+Minor findings never hold the work: the author gets one pass to fix or decline them before the run ends, so file one when it is worth the author's time, and don't raise its severity to be heard.
+A problem the work neither introduced nor touched is out of scope unless the task requires fixing it. Preferences without a reason are suggestions, not findings. Finding nothing is a good outcome when it is true: an empty list from a careful review is worth more than a padded one.
+
+# Open findings
+[]
+These are already filed. Don't file a defect one of them already covers; file only what is new.
+
+Keep the scope to what the change introduced or touched, or what the task makes relevant: a problem that was already there, in code the change doesn't touch, is out of scope. Put optional improvements in suggestions. Return complete=false if you cannot finish the review.
+
+Set `turn` in your output to exactly "review-pair-code-2-general-d26b7fd2".
+
+<<<OUTPUT_SCHEMA
+{"type":"object","properties":{"version":{"type":"string"},"complete":{"type":"boolean"},"summary":{"type":"string"},"findings":{"type":"array","items":{"type":"object","properties":{"severity":{"type":"string","enum":["blocker","major","minor"]},"statement":{"type":"string"},"evidence":{"type":"string"},"failure":{"type":"string","description":"For a blocker or major finding: the concrete input or situation, and what goes wrong in it. Empty for a minor finding."}},"required":["severity","statement","evidence","failure"],"additionalProperties":false}},"suggestions":{"type":"array","items":{"type":"string"}},"process":{"type":"string","description":"Feedback on the pair process, not on the task: at most two sentences on anything in this turn's instructions, inputs or tools that got in your way, such as an unclear or conflicting instruction, missing context, wasted effort, a limit that cut you short, or a command that failed. Name the instruction or input. \"\" if nothing did; don't invent feedback."},"turn":{"type":"string","enum":["review-pair-code-2-general-d26b7fd2"],"description":"Exactly \"review-pair-code-2-general-d26b7fd2\"."}},"required":["version","complete","summary","findings","suggestions","process","turn"],"additionalProperties":false}
+OUTPUT_SCHEMA>>>

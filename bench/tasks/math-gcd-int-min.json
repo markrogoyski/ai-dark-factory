@@ -13,6 +13,10 @@
       "vendor"
     ]
   },
+  "probe": {
+    "command": "php \"$BENCH_PROBE_DIR/probe.php\"",
+    "timeoutSec": 120
+  },
   "args": {
     "workflow": "pair"
   },

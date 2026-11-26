@@ -4830,7 +4830,7 @@ function parsePairArgs(args) {
 // approves it, through that lens only; what it finds joins the run's findings ledger, and the main
 // reviewer resolves it like any other finding. A lens runs on the reviewer's model (another vendor
 // than the author) at high effort unless {lens, model, effort} says otherwise.
-const PAIR_LENSES = ['performance', 'security', 'maintainability', 'tests', 'numerical']
+const PAIR_LENSES = ['performance', 'security', 'maintainability', 'tests', 'numerical', 'general']
 function parsePairLenses(v, reviewer) {
   if (v === undefined || v === false) return []
   const list = typeof v === 'string' ? v.split(',').map(s => s.trim()).filter(Boolean) : v
@@ -6502,6 +6502,17 @@ Find inputs where this change computes the wrong number, or satisfy yourself tha
 - Tests: a tolerance looser than the error it should catch, or an expected value taken from the code under test rather than an independent source.
 
 Evidence: for each input you name, the result next to an independent reference, and the relative error (or ULPs) against the tolerance the task, the documentation or the existing tests claim. A reference is an arbitrary-precision evaluation (python3 -I with mpmath or decimal, bcmath, bc), a published value, a closed form, or an identity or recurrence the true values satisfy; never the code under review. Check with one command which reference tools exist before relying on one, and say which you used. At the design stage, argue from the method the design chooses and the inputs the task names. Major: an input in the domain the task or the documentation covers where the error exceeds that tolerance (with none stated, where more than half the type's significant digits are lost), or NaN, INF or an exception where a finite result exists; blocker when it happens on inputs the task names. An error within tolerance, or outside the covered domain, is minor at most.`,
+  // The control arm for benchmarking lenses: the same pass, timing and ledger as a lens, with no
+  // focus, so a lens is compared against an equal-cost extra review rather than against none.
+  general: `# Your lens: a second general review
+
+You have no particular lens: this is an independent second review of the stage, covering what the main reviewer covers, without its conclusions. Find where the work fails the task, or satisfy yourself that it doesn't:
+- Correctness: the work against the task and every acceptance criterion, on the inputs and cases the task names and the plausible ones it implies.
+- Regressions: behaviour that worked at the base revision and doesn't now, including anything a fix changed.
+- Missing requirements: what the original task asks for that the work leaves out or does only in part.
+- Tests: a plausible wrong implementation, or a defect in this one, that every planned or written check would pass.
+
+Evidence: repository evidence for each finding: the file:line or design passage, the concrete input or situation, and what goes wrong, shown by a probe in your checkout where you can. At the design stage, argue from the design and the code it builds on. Major: a requirement or criterion the work does not meet, a regression, or a wrong result on a plausible input; blocker when it happens on the task's main path. A preference, or a concern with no input that shows it, is minor at most.`,
 }
 
 // A lens's review of the stage the main reviewer just approved (pairLensPass): fresh context, one
@@ -6542,7 +6553,7 @@ ${PAIR_SEVERITY_SCOPE}
 ${JSON.stringify(open)}
 These are already filed. Don't file a defect one of them already covers; file only what is new.
 
-Return findings through your lens only: correctness against the criteria, and every other concern, is the main reviewer's. Keep the scope to what the change introduced or touched, or what the task makes relevant: a problem that was already there, in code the change doesn't touch, is out of scope. Put optional improvements in suggestions. Return complete=false if you cannot finish the review.`
+${a.lens === 'general' ? '' : 'Return findings through your lens only: correctness against the criteria, and every other concern, is the main reviewer\'s. '}Keep the scope to what the change introduced or touched, or what the task makes relevant: a problem that was already there, in code the change doesn't touch, is out of scope. Put optional improvements in suggestions. Return complete=false if you cannot finish the review.`
 }
 
 // The reviewer reads the live checks and leaves them alone: they are for the user to run, against

@@ -137,12 +137,39 @@ grade the run's reviewed snapshot. It is development tooling (`tools/bench.mjs`,
 | `grade` | the command that runs only those tests (a test file or `--filter`, not the full gate), from the repository root |
 | `gradeTimeoutSec` | optional, default 600 |
 | `dependencies` | optional `{install, paths}`: `paths` are the ignored dependency directories (`vendor`); `install` runs at base, and if it fails or is absent the directories are copied from the source checkout (`cp -c`), whose versions follow that checkout rather than base's lock file (the prepare record says which) |
+| `probe` | optional `{command, timeoutSec}` (default 300): an accuracy probe run on every graded tree; see [Probes](#probes) |
 | `args` | the workflow arguments: `workflow`, and `tier` or models when they matter; the harness sets `task` and `evaluation` |
 | `tags` | `kind` (bug, feature) and `size` (small, medium, large) |
 
 Good tasks are fixes whose tests exercise existing public API, or a feature whose names the task
 spells out, so a hidden test never depends on names the solver had to invent. A test that
 reaches into private methods grades the design rather than the behaviour.
+
+### Probes
+
+Hidden tests pass or fail, and two results that both pass can still differ in what the task
+asked for: on `math-hypergeometric-negative-z` a plain Pair run and a run with the `numerical`
+lens both passed, but the plain run's code was off by 1.06e-12 relative at one point of a
+domain the task wants to about 12 digits. A probe measures that. Its files live in this
+checkout under `bench/probes/<id>/`, never in a run's clone. `probe.command` runs from the root
+of each graded tree, after `grade`, with the tree's dependencies and `BENCH_PROBE_DIR` naming
+the probe's directory (`php "$BENCH_PROBE_DIR/probe.php"`), and its last line of stdout must be
+a JSON object of metrics. The bench reads `cases`, `overTolerance` (the cases outside the
+tolerance, failures included) and, for a numerical probe, `worstRelErr`; anything else (the
+worst case, named points) is kept for the reader. A probe reports, it doesn't grade: the
+hidden-test status is unchanged, and a probe that ran is `measured` whatever its metrics say.
+References are precomputed and committed beside the probe (a generator script records how), so
+grading needs only the repository's own toolchain.
+
+| task | probe |
+|---|---|
+| `math-hypergeometric-negative-z` | `confluentHypergeometric` on the family b − a = −n at negative z: degrees 0 to 10000, b from 0.5 to 1e12 + 0.5, z from −0.001 to −100, against mpmath (`generate.py`); a grid point is kept only when the problem is well conditioned along the family (κ = \|z ∂M/∂z / M\| + \|b ∂M/∂b / M\| with n fixed, below 1e3), which drops the points near a zero of M; the task's examples and the 1.06e-12 point are always kept; 1621 cases, tolerance 1e-12 relative, with a breakdown by degree. The fix itself leaves 948 over: about 1e-9 at low degrees, and wrong from degree 30 |
+| `math-gcd-int-min` | `gcd`, `extendedGcd` (its gcd and Bézout's identity, checked in bcmath) and `ArbitraryInteger::gcd` on every ordered pair of 25 int64 edge values around `PHP_INT_MIN`; exact answers, and a warning, an exception or a non-int result is a failure; the int functions skip the three pairs whose gcd is 2^63 |
+
+The probe's command and a digest of its files are part of the task's identity (`manifestDigest`,
+and `probeDigest` in the validation record and in each grade), so changing a probe means
+validating again, and a summary that mixes grades from two versions of a probe says so. The
+prepared clone doesn't depend on the probe and is reused.
 
 `bench/variants.json` names the variants a run can use: each is `{description, args}`, merged
 over the task's `args` (a variant can change the workflow), with optional `runnerFlags` for the
@@ -156,6 +183,10 @@ author's own model (Luna), the spec review (`spec`), and the retro (off). Measur
 helper's, with no model. `test/bench.mjs` checks offline, through `--prepare` and a stub run, that
 the variant reaches Luna and Haiku and nothing else. Its results are not comparable with any
 other variant's.
+
+`pair-general` is the control for the lens variants: Pair with the `general` lens, an unfocused
+second review through the same plumbing as a lens, so a lens variant is compared against an
+equal-cost extra review as well as against `default`.
 
 `ensemble` runs Ensemble in implement mode with its defaults; on the standalone runner every
 turn is Codex Astra: setup, four solvers and their checkers, two review lenses per candidate and
@@ -175,16 +206,22 @@ Clones and records go under `~/.cache/dark-factory-bench` (`--root` or
     node tools/bench.mjs scan $(node tools/bench.mjs results)   # the contamination scan alone; writes nothing
     node plugins/dark-factory/bin/dark-factory-evaluate \
       --outcomes ~/.cache/dark-factory-bench/records/outcomes.json $(node tools/bench.mjs results)
-    node tools/bench.mjs results --summary                      # per variant: pass rates beside tokens and minutes
+    node tools/bench.mjs results --summary                      # per variant: pass rates, probe accuracy, tokens and minutes
+    node tools/bench.mjs results --runs math-hypergeometric-negative-z  # per run: readiness, hidden tests, probe metrics
 
 - **results --summary** reads the same results and outcomes through the evaluator and prints one
   row per variant: runs, ready, hidden-test passes of the graded runs, and per run the median and
   range of tokens in, cached in, out and active minutes. `partial` is how many of the runs with a
-  token count miss turns (or predate the accountant), so their figures are lower bounds:
+  token count miss turns (or predate the accountant), so their figures are lower bounds. When any
+  run has probe metrics, two columns follow `hidden pass`: `probe over tol`, the probed runs with
+  a case over tolerance out of those probed, and the median and range of their worst relative
+  error. A worst error is on its own task's scale, so name one task to compare variants on it:
 
       variant  runs  ready  hidden pass  tokens in, median (range)  cached in         out            partial  minutes
       smoke    2     1      1/1          1.4M (500k-2.4M)           1.2M (372k-2.1M)  30k (14k-46k)  2/2      18 (6-30)
 
+- **results --runs** prints one row per recorded run: task, variant, repetition, readiness, the
+  hidden-test status, and the probe's cases, cases over tolerance and worst relative error.
 - **prepare** makes `tasks/<id>/repo`: a fresh repository with only `base` fetched into it, no
   remote, tags or `FETCH_HEAD`, then checks that the fix commit, the hidden tests' fixed bytes and
   every source commit outside base's history are missing from it (agents can run
@@ -192,7 +229,10 @@ Clones and records go under `~/.cache/dark-factory-bench` (`--root` or
 - **validate** runs no models: base with the hidden tests overlaid must fail and the fix commit
   must pass. The record goes to `bench/validations/<id>.json` with the output tails; only a task
   whose record is valid and matches its manifest (`manifestDigest`) can be run. Rewording `task`
-  needs no new validation.
+  needs no new validation. With a probe, the record keeps its metrics at base and at the fix,
+  the scale a run's are read on, and the task is invalid if the probe doesn't measure both. A
+  probe may ask more than the fix delivers (the fix is one reading of the task, not a ceiling):
+  the record's `notes` then say how many cases the fix leaves over tolerance.
 - **run** costs money: it launches the standalone runner, so every model turn is billed to the
   accounts its CLIs are signed in to (see [Choosing the models](models.md)). Without `--yes` it
   prints the command and arguments and exits 2. Each repetition gets its own leak-proof clone
@@ -205,7 +245,9 @@ Clones and records go under `~/.cache/dark-factory-bench` (`--root` or
   result file). For every result with a snapshot, ready or not,
   it writes `final.snapshotRef`'s tree (checked against `final.snapshotTree`) into a scratch
   directory, overwrites the hidden tests with the fix's bytes, copies the dependencies, runs
-  `grade` and deletes the directory. The outcome, with its log as evidence, goes to
+  `grade`, then the task's probe if it has one, and deletes the directory. The outcome, with its
+  log as evidence and the probe's result under `probe` (`status`, `metrics`, `digest`, its log),
+  goes to
   `records/outcomes.json` (or `--outcomes FILE`), keyed by `hostRunDir`; a result without a
   snapshot is `ungraded`. Regrading replaces a run's earlier grade and keeps its post-delivery
   observation. Each graded run is also scanned for [contamination](#contamination-check).
@@ -274,6 +316,7 @@ A hit is any of these in a tool call, a tool output or an agent's own output:
 
 - the source repository's path, as the manifest gives it, with `~`, or resolved through links;
 - the bench root's `records/` path, in the same spellings;
+- this checkout's `bench/probes/` path, whose references are an answer key;
 - the fix commit's hash, in full or as a prefix of 7 or more characters, as a whole word.
 
 A path must end where a name ends (`math-php-old` is not `math-php`), and paths inside the run's

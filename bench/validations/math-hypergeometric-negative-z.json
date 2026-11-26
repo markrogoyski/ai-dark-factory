@@ -2,10 +2,14 @@
   "id": "math-hypergeometric-negative-z",
   "valid": true,
   "problems": [],
-  "manifestDigest": "sha256:b39c1ce61adc893b4f6ad970f05cae1bc393fcb829f53f88d779b42fc0186b8b",
+  "notes": [
+    "the probe finds 948 case(s) over tolerance at the fix commit: compare a run's metrics with the fix's, not with zero"
+  ],
+  "manifestDigest": "sha256:a158fea7bd2aa189dde289fd5eeb6cfae6f07221c58efc9c4ca5e126bce495f5",
+  "probeDigest": "sha256:006754eb1248ac5fb6ca4f23a09fa0e9a594e4d1c39fd3ce572e02eeec8dbb7e",
   "fixCommit": "1c633cf90c61f8b0b71e4374344c6de657314892",
   "base": "ba965793fa81790c92c2b9bfeca53de375238387",
-  "validatedAt": "2026-11-21T02:03:12.857Z",
+  "validatedAt": "2026-11-26T06:14:41.483Z",
   "environment": {
     "platform": "darwin",
     "node": "v26.0.0"
@@ -19,17 +23,453 @@
     "exitCode": 1,
     "signal": null,
     "timedOut": false,
-    "durationMs": 416,
-    "log": "~/.cache/dark-factory-bench/records/validate/math-hypergeometric-negative-z/2026-11-21T02-03-07-165Z/base.log",
-    "tail": "<tree>/tests/Functions/Special/HypergeometricTest.php:151\n12) MathPHP\\Tests\\Functions\\Special\\HypergeometricTest::testConfluentHypergeometricNegativeZNonPositiveIntegerBMinusA with data set \"b - a = -1, fractional, deep negative z\" (2.5, 1.5, -60.0, -3.415039197451643E-25)\nFailed asserting that 32176724555.218838 matches expected -3.415039197451643E-25.\n<tree>/tests/Functions/Special/HypergeometricTest.php:151\n13) MathPHP\\Tests\\Functions\\Special\\HypergeometricTest::testConfluentHypergeometricNegativeZNonPositiveIntegerBMinusA with data set \"b - a = -2, prefactor polynomial sign change\" (3.0, 1.0, -45.0, 2.643535909137365E-17)\nFailed asserting that -261185.81183039138 matches expected 2.643535909137365E-17.\n<tree>/tests/Functions/Special/HypergeometricTest.php:151\n14) MathPHP\\Tests\\Functions\\Special\\HypergeometricTest::testConfluentHypergeometricNegativeZNonPositiveIntegerBMinusA with data set \"b - a = -3, deep negative z\" (4.0, 1.0, -80.0, -1.3711877125452116E-30)\nFailed asserting that 5.492842953592448E+22 matches expected -1.3711877125452116E-30.\n<tree>/tests/Functions/Special/HypergeometricTest.php:151\n15) MathPHP\\Tests\\Functions\\Special\\HypergeometricTest::testConfluentHypergeometricNegativeZNonPositiveIntegerBMinusA with data set \"b - a = 0, e^z at deep negative z\" (2.0, 2.0, -40.0, 4.248354255291589E-18)\nFailed asserting that 0.31169515654771074 matches expected 4.248354255291589E-18.\n<tree>/tests/Functions/Special/HypergeometricTest.php:151\nFAILURES!\nTests: 464, Assertions: 464, Failures: 15."
+    "durationMs": 353,
+    "log": "~/.cache/dark-factory-bench/records/validate/math-hypergeometric-negative-z/2026-11-26T06-14-37-680Z/base.log",
+    "tail": "<tree>/tests/Functions/Special/HypergeometricTest.php:151\n12) MathPHP\\Tests\\Functions\\Special\\HypergeometricTest::testConfluentHypergeometricNegativeZNonPositiveIntegerBMinusA with data set \"b - a = -1, fractional, deep negative z\" (2.5, 1.5, -60.0, -3.415039197451643E-25)\nFailed asserting that 32176724555.218838 matches expected -3.415039197451643E-25.\n<tree>/tests/Functions/Special/HypergeometricTest.php:151\n13) MathPHP\\Tests\\Functions\\Special\\HypergeometricTest::testConfluentHypergeometricNegativeZNonPositiveIntegerBMinusA with data set \"b - a = -2, prefactor polynomial sign change\" (3.0, 1.0, -45.0, 2.643535909137365E-17)\nFailed asserting that -261185.81183039138 matches expected 2.643535909137365E-17.\n<tree>/tests/Functions/Special/HypergeometricTest.php:151\n14) MathPHP\\Tests\\Functions\\Special\\HypergeometricTest::testConfluentHypergeometricNegativeZNonPositiveIntegerBMinusA with data set \"b - a = -3, deep negative z\" (4.0, 1.0, -80.0, -1.3711877125452116E-30)\nFailed asserting that 5.492842953592448E+22 matches expected -1.3711877125452116E-30.\n<tree>/tests/Functions/Special/HypergeometricTest.php:151\n15) MathPHP\\Tests\\Functions\\Special\\HypergeometricTest::testConfluentHypergeometricNegativeZNonPositiveIntegerBMinusA with data set \"b - a = 0, e^z at deep negative z\" (2.0, 2.0, -40.0, 4.248354255291589E-18)\nFailed asserting that 0.31169515654771074 matches expected 4.248354255291589E-18.\n<tree>/tests/Functions/Special/HypergeometricTest.php:151\nFAILURES!\nTests: 464, Assertions: 464, Failures: 15.",
+    "probe": {
+      "status": "measured",
+      "digest": "sha256:006754eb1248ac5fb6ca4f23a09fa0e9a594e4d1c39fd3ce572e02eeec8dbb7e",
+      "exitCode": 0,
+      "timedOut": false,
+      "durationMs": 125,
+      "log": "~/.cache/dark-factory-bench/records/validate/math-hypergeometric-negative-z/2026-11-26T06-14-37-680Z/base.probe.log",
+      "metrics": {
+        "cases": 1621,
+        "tolerance": 1e-12,
+        "overTolerance": 1621,
+        "nonFinite": 47,
+        "worstRelErr": "INF",
+        "medianRelErr": 1.9825830456204327,
+        "worst": {
+          "input": [
+            3000.5,
+            0.5,
+            -45
+          ],
+          "degree": 3000,
+          "got": "-INF",
+          "ref": 1.2791210810760286e-10,
+          "relErr": "INF",
+          "condition": 300
+        },
+        "named": {
+          "task: M(2, 1, -100)": 3.1663713395691113e+69,
+          "task: M(2, 1, -29)": 12894888.5037056,
+          "task: M(3, 1, -20)": 2.7312505927631667,
+          "large b, degree 10000, small |z|": 4.060581330813479e-9
+        },
+        "byDegree": {
+          "0": {
+            "cases": 140,
+            "overTolerance": 140,
+            "worstRelErr": 2.1893780732582133e+69
+          },
+          "1": {
+            "cases": 135,
+            "overTolerance": 135,
+            "worstRelErr": 1.1548771421634003e+70
+          },
+          "2": {
+            "cases": 140,
+            "overTolerance": 140,
+            "worstRelErr": 1.1680001026387223e+72
+          },
+          "3": {
+            "cases": 140,
+            "overTolerance": 140,
+            "worstRelErr": 1.0418174734891311e+74
+          },
+          "5": {
+            "cases": 140,
+            "overTolerance": 140,
+            "worstRelErr": 5.942737607107516e+74
+          },
+          "10": {
+            "cases": 139,
+            "overTolerance": 139,
+            "worstRelErr": 1.0489045007089423e+80
+          },
+          "30": {
+            "cases": 140,
+            "overTolerance": 140,
+            "worstRelErr": 1.5220403477508217e+93
+          },
+          "100": {
+            "cases": 137,
+            "overTolerance": 137,
+            "worstRelErr": 5.255966161906108e+125
+          },
+          "300": {
+            "cases": 136,
+            "overTolerance": 136,
+            "worstRelErr": 3.343294777443775e+184
+          },
+          "1000": {
+            "cases": 131,
+            "overTolerance": 131,
+            "worstRelErr": 6.140864408750445e+304
+          },
+          "3000": {
+            "cases": 128,
+            "overTolerance": 128,
+            "worstRelErr": "INF"
+          },
+          "10000": {
+            "cases": 115,
+            "overTolerance": 115,
+            "worstRelErr": "INF"
+          }
+        },
+        "overCases": [
+          {
+            "input": [
+              3000.5,
+              0.5,
+              -45
+            ],
+            "degree": 3000,
+            "got": "-INF",
+            "ref": 1.2791210810760286e-10,
+            "relErr": "INF",
+            "condition": 300
+          },
+          {
+            "input": [
+              3000.5,
+              0.5,
+              -60
+            ],
+            "degree": 3000,
+            "got": "-INF",
+            "ref": 8.721234097100557e-14,
+            "relErr": "INF",
+            "condition": 140
+          },
+          {
+            "input": [
+              3000.5,
+              0.5,
+              -100
+            ],
+            "degree": 3000,
+            "got": "-INF",
+            "ref": 1.4866855798214484e-22,
+            "relErr": "INF",
+            "condition": 507
+          },
+          {
+            "input": [
+              3001,
+              1,
+              -60
+            ],
+            "degree": 3000,
+            "got": "-INF",
+            "ref": 1.1081400977721305e-15,
+            "relErr": "INF",
+            "condition": 864
+          },
+          {
+            "input": [
+              3001,
+              1,
+              -80
+            ],
+            "degree": 3000,
+            "got": "INF",
+            "ref": -6.158120025291292e-20,
+            "relErr": "INF",
+            "condition": 753
+          },
+          {
+            "input": [
+              3001,
+              1,
+              -100
+            ],
+            "degree": 3000,
+            "got": "INF",
+            "ref": 4.6541406608692826e-24,
+            "relErr": "INF",
+            "condition": 31.8
+          },
+          {
+            "input": [
+              3001.5,
+              1.5,
+              -45
+            ],
+            "degree": 3000,
+            "got": "-INF",
+            "ref": -1.4007101166394414e-13,
+            "relErr": "INF",
+            "condition": 508
+          },
+          {
+            "input": [
+              3001.5,
+              1.5,
+              -80
+            ],
+            "degree": 3000,
+            "got": "-INF",
+            "ref": -4.2354872223973095e-21,
+            "relErr": "INF",
+            "condition": 160
+          },
+          {
+            "input": [
+              3001.5,
+              1.5,
+              -100
+            ],
+            "degree": 3000,
+            "got": "-INF",
+            "ref": 1.246491559280976e-25,
+            "relErr": "INF",
+            "condition": 507
+          },
+          {
+            "input": [
+              3002.5,
+              2.5,
+              -45
+            ],
+            "degree": 3000,
+            "got": "-INF",
+            "ref": -7.810459779500349e-16,
+            "relErr": "INF",
+            "condition": 238
+          }
+        ]
+      }
+    }
   },
   "atFix": {
     "commit": "1c633cf90c61f8b0b71e4374344c6de657314892",
     "exitCode": 0,
     "signal": null,
     "timedOut": false,
-    "durationMs": 404,
-    "log": "~/.cache/dark-factory-bench/records/validate/math-hypergeometric-negative-z/2026-11-21T02-03-07-165Z/fix.log",
-    "tail": "PHPUnit 10.5.63 by Sebastian Bergmann and contributors.\nRuntime:       PHP 8.5.3\nConfiguration: <tree>/tests/phpunit.xml\n...............................................................  63 / 464 ( 13%)\n............................................................... 126 / 464 ( 27%)\n............................................................... 189 / 464 ( 40%)\n............................................................... 252 / 464 ( 54%)\n............................................................... 315 / 464 ( 67%)\n............................................................... 378 / 464 ( 81%)\n............................................................... 441 / 464 ( 95%)\n.......................                                         464 / 464 (100%)\nTime: 00:00.084, Memory: 12.00 MB\nOK (464 tests, 464 assertions)"
+    "durationMs": 346,
+    "log": "~/.cache/dark-factory-bench/records/validate/math-hypergeometric-negative-z/2026-11-26T06-14-37-680Z/fix.log",
+    "tail": "PHPUnit 10.5.63 by Sebastian Bergmann and contributors.\nRuntime:       PHP 8.5.3\nConfiguration: <tree>/tests/phpunit.xml\n...............................................................  63 / 464 ( 13%)\n............................................................... 126 / 464 ( 27%)\n............................................................... 189 / 464 ( 40%)\n............................................................... 252 / 464 ( 54%)\n............................................................... 315 / 464 ( 67%)\n............................................................... 378 / 464 ( 81%)\n............................................................... 441 / 464 ( 95%)\n.......................                                         464 / 464 (100%)\nTime: 00:00.060, Memory: 12.00 MB\nOK (464 tests, 464 assertions)",
+    "probe": {
+      "status": "measured",
+      "digest": "sha256:006754eb1248ac5fb6ca4f23a09fa0e9a594e4d1c39fd3ce572e02eeec8dbb7e",
+      "exitCode": 0,
+      "timedOut": false,
+      "durationMs": 88,
+      "log": "~/.cache/dark-factory-bench/records/validate/math-hypergeometric-negative-z/2026-11-26T06-14-37-680Z/fix.probe.log",
+      "metrics": {
+        "cases": 1621,
+        "tolerance": 1e-12,
+        "overTolerance": 948,
+        "nonFinite": 42,
+        "worstRelErr": "INF",
+        "medianRelErr": 1.1973955190511095e-10,
+        "worst": {
+          "input": [
+            3000.5,
+            0.5,
+            -60
+          ],
+          "degree": 3000,
+          "got": "-INF",
+          "ref": 8.721234097100557e-14,
+          "relErr": "INF",
+          "condition": 140
+        },
+        "named": {
+          "task: M(2, 1, -100)": 0,
+          "task: M(2, 1, -29)": 1.1341809124101337e-16,
+          "task: M(3, 1, -20)": 1.5953063096784288e-16,
+          "large b, degree 10000, small |z|": 0
+        },
+        "byDegree": {
+          "0": {
+            "cases": 140,
+            "overTolerance": 0,
+            "worstRelErr": 0
+          },
+          "1": {
+            "cases": 135,
+            "overTolerance": 11,
+            "worstRelErr": 9.99999494500166e-10
+          },
+          "2": {
+            "cases": 140,
+            "overTolerance": 24,
+            "worstRelErr": 9.992008281555464e-9
+          },
+          "3": {
+            "cases": 140,
+            "overTolerance": 33,
+            "worstRelErr": 6.075716765724939e-9
+          },
+          "5": {
+            "cases": 140,
+            "overTolerance": 49,
+            "worstRelErr": 9.75079938851286e-9
+          },
+          "10": {
+            "cases": 139,
+            "overTolerance": 82,
+            "worstRelErr": 5.082807345633418e-7
+          },
+          "30": {
+            "cases": 140,
+            "overTolerance": 137,
+            "worstRelErr": 7540045.525207206
+          },
+          "100": {
+            "cases": 137,
+            "overTolerance": 135,
+            "worstRelErr": 2.3765626696353034e+39
+          },
+          "300": {
+            "cases": 136,
+            "overTolerance": 129,
+            "worstRelErr": 2.2588440737036307e+97
+          },
+          "1000": {
+            "cases": 131,
+            "overTolerance": 123,
+            "worstRelErr": 5.422000145711081e+218
+          },
+          "3000": {
+            "cases": 128,
+            "overTolerance": 120,
+            "worstRelErr": "INF"
+          },
+          "10000": {
+            "cases": 115,
+            "overTolerance": 105,
+            "worstRelErr": "INF"
+          }
+        },
+        "overCases": [
+          {
+            "input": [
+              3000.5,
+              0.5,
+              -60
+            ],
+            "degree": 3000,
+            "got": "-INF",
+            "ref": 8.721234097100557e-14,
+            "relErr": "INF",
+            "condition": 140
+          },
+          {
+            "input": [
+              3000.5,
+              0.5,
+              -100
+            ],
+            "degree": 3000,
+            "got": "INF",
+            "ref": 1.4866855798214484e-22,
+            "relErr": "INF",
+            "condition": 507
+          },
+          {
+            "input": [
+              3001,
+              1,
+              -60
+            ],
+            "degree": 3000,
+            "got": "INF",
+            "ref": 1.1081400977721305e-15,
+            "relErr": "INF",
+            "condition": 864
+          },
+          {
+            "input": [
+              3001,
+              1,
+              -80
+            ],
+            "degree": 3000,
+            "got": "-INF",
+            "ref": -6.158120025291292e-20,
+            "relErr": "INF",
+            "condition": 753
+          },
+          {
+            "input": [
+              3001,
+              1,
+              -100
+            ],
+            "degree": 3000,
+            "got": "INF",
+            "ref": 4.6541406608692826e-24,
+            "relErr": "INF",
+            "condition": 31.8
+          },
+          {
+            "input": [
+              3001.5,
+              1.5,
+              -80
+            ],
+            "degree": 3000,
+            "got": "-INF",
+            "ref": -4.2354872223973095e-21,
+            "relErr": "INF",
+            "condition": 160
+          },
+          {
+            "input": [
+              3001.5,
+              1.5,
+              -100
+            ],
+            "degree": 3000,
+            "got": "-INF",
+            "ref": 1.246491559280976e-25,
+            "relErr": "INF",
+            "condition": 507
+          },
+          {
+            "input": [
+              3002.5,
+              2.5,
+              -60
+            ],
+            "degree": 3000,
+            "got": "INF",
+            "ref": -3.798232427983997e-19,
+            "relErr": "INF",
+            "condition": 83
+          },
+          {
+            "input": [
+              3002.5,
+              2.5,
+              -100
+            ],
+            "degree": 3000,
+            "got": "-INF",
+            "ref": -3.0888075372463075e-28,
+            "relErr": "INF",
+            "condition": 716
+          },
+          {
+            "input": [
+              3007.25,
+              7.25,
+              -60
+            ],
+            "degree": 3000,
+            "got": "-INF",
+            "ref": -5.533162918655893e-29,
+            "relErr": "INF",
+            "condition": 757
+          }
+        ]
+      }
+    }
   }
 }

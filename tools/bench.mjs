@@ -8,17 +8,18 @@
 //   node tools/bench.mjs grade FILE... [--outcomes FILE]         hidden tests on each run's reviewed snapshot, and the contamination scan; exits 0, 1 or 3
 //   node tools/bench.mjs scan FILE...                             the contamination scan alone
 //   node tools/bench.mjs results [ID...]                          result files of the recorded runs, for the evaluator
-//   node tools/bench.mjs results --summary [ID...]                per variant: pass rates, and tokens and minutes per run
+//   node tools/bench.mjs results --summary [ID...]                per variant: pass rates, probe accuracy, and tokens and minutes per run
+//   node tools/bench.mjs results --runs [ID...]                   per run: readiness, hidden-test status and probe metrics
 // --bench DIR holds tasks/, variants.json and validations/ (default: bench/ in this checkout).
 // --root DIR holds clones and records (default: $DARK_FACTORY_BENCH_ROOT or ~/.cache/dark-factory-bench).
 import { createHash } from 'node:crypto'
 import { execFileSync, spawn, spawnSync } from 'node:child_process'
-import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync, chmodSync } from 'node:fs'
+import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync, chmodSync } from 'node:fs'
 import { homedir, platform, tmpdir } from 'node:os'
 import { basename, dirname, isAbsolute, join, posix, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { GIT_REPO_ENV } from '../plugins/dark-factory/lib/engine.mjs'
-import { evaluateFiles } from '../plugins/dark-factory/lib/evaluate.mjs'
+import { evaluateFiles, fillNativeMetrics, groupKey } from '../plugins/dark-factory/lib/evaluate.mjs'
 import { defaultHomes, scanRun } from './bench-scan.mjs'
 
 const checkout = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -27,7 +28,7 @@ const WORKFLOWS = ['factory', 'council', 'pair', 'ensemble']
 const TIERS = ['simple', 'fix', 'feature', 'architecture']
 // The harness sets these; a manifest or variant that set them would break the run's identity or isolation.
 const HARNESS_ARGS = ['task', 'prompt', 'question', 'evaluation', 'repo', 'cwd', 'host', 'hostRunId', 'cli', 'plan', 'planFile', 'resume']
-const MANIFEST_KEYS = ['id', 'repo', 'fixCommit', 'base', 'task', 'hiddenTests', 'grade', 'gradeTimeoutSec', 'dependencies', 'args', 'tags', 'notes']
+const MANIFEST_KEYS = ['id', 'repo', 'fixCommit', 'base', 'task', 'hiddenTests', 'grade', 'gradeTimeoutSec', 'dependencies', 'probe', 'args', 'tags', 'notes']
 const KINDS = ['bug', 'feature'], SIZES = ['small', 'medium', 'large']
 const SHA = /^[0-9a-f]{40}$/
 
@@ -94,7 +95,7 @@ export function benchPaths({ bench, root } = {}) {
   const b = resolve(bench || join(checkout, 'bench'))
   const r = resolve(expandHome(root || process.env.DARK_FACTORY_BENCH_ROOT || join(homedir(), '.cache/dark-factory-bench')))
   if (inside(checkout, r)) throw new Error(`The bench root ${r} is inside this checkout; agents working there could read the hidden tests. Choose a directory outside it.`)
-  return { bench: b, root: r, tasks: join(b, 'tasks'), validations: join(b, 'validations'), variants: join(b, 'variants.json'),
+  return { bench: b, root: r, tasks: join(b, 'tasks'), validations: join(b, 'validations'), variants: join(b, 'variants.json'), probes: join(b, 'probes'),
     prepared: join(r, 'tasks'), work: join(r, 'work'), records: join(r, 'records') }
 }
 
@@ -138,6 +139,15 @@ export function manifestProblems(m, file = null) {
       if (!Array.isArray(d.paths) || !d.paths.length || !d.paths.every(safeRelative)) problems.push('dependencies.paths must list the ignored dependency directories, such as vendor')
     }
   }
+  if (m.probe !== undefined) {
+    const p = m.probe
+    if (!p || typeof p !== 'object' || Array.isArray(p)) problems.push('probe must be an object')
+    else {
+      for (const key of Object.keys(p)) if (!['command', 'timeoutSec'].includes(key)) problems.push(`unknown probe field ${key}`)
+      if (typeof p.command !== 'string' || !p.command.trim()) problems.push('probe.command must be a command')
+      if (p.timeoutSec !== undefined && (!Number.isSafeInteger(p.timeoutSec) || p.timeoutSec < 1 || p.timeoutSec > 3600)) problems.push('probe.timeoutSec must be an integer from 1 to 3600')
+    }
+  }
   problems.push(...argsProblems(m.args, 'args', true))
   const t = m.tags
   if (!t || typeof t !== 'object' || !KINDS.includes(t.kind) || !SIZES.includes(t.size)) problems.push(`tags must have kind (${KINDS.join('/')}) and size (${SIZES.join('/')})`)
@@ -159,17 +169,43 @@ export function loadManifest(paths, id) {
   const m = JSON.parse(readFileSync(file, 'utf8'))
   const problems = manifestProblems(m, file)
   if (problems.length) throw new Error(`${file}: ${problems.join('; ')}`)
-  return { ...m, repo: resolve(paths.bench, expandHome(m.repo)), file }
+  const probe = m.probe ? probeAssets(paths, m.id) : {}
+  return { ...m, repo: resolve(paths.bench, expandHome(m.repo)), file, ...probe }
+}
+
+// A probe's files live in this checkout under probes/<id>/, never in a run's clone, so no agent
+// working there finds its references. Their digest is part of the task's identity.
+function probeAssets(paths, id) {
+  const dir = join(paths.probes, id)
+  if (!existsSync(dir)) throw new Error(`Task ${id} has a probe but no ${dir}`)
+  const hash = createHash('sha256')
+  const walk = rel => {
+    for (const name of readdirSync(join(dir, rel)).sort()) {
+      const path = rel ? `${rel}/${name}` : name
+      if (name === '__pycache__') continue
+      if (statSync(join(dir, path)).isDirectory()) walk(path)
+      else hash.update(`${path}\0${createHash('sha256').update(readFileSync(join(dir, path))).digest('hex')}\n`)
+    }
+  }
+  walk('')
+  return { probeDir: dir, probeDigest: 'sha256:' + hash.digest('hex') }
 }
 
 export function listManifests(paths) {
   return existsSync(paths.tasks) ? readdirSync(paths.tasks).filter(f => f.endsWith('.json')).map(f => f.slice(0, -5)).sort() : []
 }
 
-// What validation depends on; a change to any of it needs a new validation.
+// What validation depends on; a change to any of it needs a new validation. A probe, its command
+// and its files (probeDigest, from loadManifest) count too, so a changed probe can't be compared
+// with metrics from the old one; a task without one keeps the digest it always had.
 export function manifestDigest(m) {
-  const { fixCommit, base = null, hiddenTests, grade, dependencies = null } = m
-  return 'sha256:' + createHash('sha256').update(JSON.stringify({ fixCommit, base, hiddenTests, grade, dependencies })).digest('hex')
+  const { fixCommit, base = null, hiddenTests, grade, dependencies = null, probe, probeDigest = null } = m
+  return 'sha256:' + createHash('sha256').update(JSON.stringify({ fixCommit, base, hiddenTests, grade, dependencies, ...(probe ? { probe, probeDigest } : {}) })).digest('hex')
+}
+
+// What a prepared clone depends on: the manifest without its probe, which only grading uses.
+function cloneDigest(m) {
+  return manifestDigest({ ...m, probe: undefined })
 }
 
 export function resolveBase(m) {
@@ -301,13 +337,13 @@ export function prepare(paths, id, { force = false } = {}) {
   const dir = join(paths.prepared, id), clone = join(dir, 'repo'), recordFile = join(dir, 'prepared.json')
   const facts = { source: m.repo, base, fixCommit: m.fixCommit, blobs: fixedBlobs(m, base) }
   const existing = readJson(recordFile)
-  if (!force && existing && existing.base === base && existing.manifestDigest === manifestDigest(m) && existsSync(clone)) {
+  if (!force && existing && existing.base === base && existing.manifestDigest === cloneDigest(m) && existsSync(clone)) {
     return { ...existing, reused: true, leakCheck: assertLeakProof(clone, facts) }
   }
   rmSync(dir, { recursive: true, force: true })
   leakProofClone(m.repo, base, clone)
   const dependencies = setUpDependencies(m, clone, join(paths.records, 'prepare', id))
-  const record = { id, source: m.repo, fixCommit: m.fixCommit, base, clone, manifestDigest: manifestDigest(m),
+  const record = { id, source: m.repo, fixCommit: m.fixCommit, base, clone, manifestDigest: cloneDigest(m),
     preparedAt: new Date().toISOString(), dependencies, leakCheck: assertLeakProof(clone, facts) }
   writeJson(recordFile, record)
   return record
@@ -339,9 +375,30 @@ function overlayHiddenTests(m, dest) {
   })
 }
 
+// The task's probe in a graded tree: its command from the tree's root, with BENCH_PROBE_DIR naming
+// its files. Its last line of stdout is a JSON object of metrics (cases and overTolerance, and
+// worstRelErr for a numerical one). A probe reports accuracy rather than a pass or a fail: one
+// that ran and printed its metrics is `measured`, whatever they say.
+export function runProbe(m, tree, log) {
+  mkdirSync(dirname(log), { recursive: true })
+  const started = Date.now()
+  const r = spawnSync('/bin/sh', ['-c', m.probe.command], { cwd: tree, env: env({ BENCH_PROBE_DIR: m.probeDir }), encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'], timeout: (m.probe.timeoutSec || 300) * 1000, killSignal: 'SIGKILL', maxBuffer: 1 << 28 })
+  const stdout = r.stdout || '', stderr = r.stderr || ''
+  writeFileSync(log, `$ ${m.probe.command}\n${stdout}${stderr ? `\n--- stderr\n${stderr}` : ''}`)
+  const timedOut = r.error?.code === 'ETIMEDOUT'
+  const out = { digest: m.probeDigest, exitCode: r.status, timedOut, durationMs: Date.now() - started, log: home(log) }
+  let metrics = null
+  try { metrics = JSON.parse(stdout.trim().split('\n').at(-1)) } catch {}
+  if (!timedOut && metrics && typeof metrics === 'object' && !Array.isArray(metrics)) return { status: 'measured', ...out, metrics }
+  const reason = timedOut ? 'the probe timed out' : r.error ? `the probe could not start: ${r.error.message}` : 'the probe\'s last line of output is not a JSON object'
+  return { status: 'failed', ...out, reason, tail: tail(`${stdout}\n${stderr}`).split(tree).join('<tree>') }
+}
+
 // Runs the grade on `commit` of `repo` in a scratch directory that is removed afterwards, so no
-// later agent can find the hidden tests on disk.
-export function gradeTree(m, { repo, commit, overlay, depsFrom, log }) {
+// later agent can find the hidden tests on disk; then the task's probe in the same tree, when it
+// has one and probeLog says where its output goes.
+export function gradeTree(m, { repo, commit, overlay, depsFrom, log, probeLog = null }) {
   const scratch = realpathSync(mkdtempSync(join(tmpdir(), 'dark-factory-bench-')))
   try {
     const tree = join(scratch, 'tree')
@@ -352,34 +409,41 @@ export function gradeTree(m, { repo, commit, overlay, depsFrom, log }) {
       copyTree(join(depsFrom, path), join(tree, path))
     }
     const run = runShell(m.grade, tree, { log, timeoutSec: m.gradeTimeoutSec || 600 })
-    return { ...run, tail: run.tail.split(tree).join('<tree>'), commit, overlaid }
+    const probe = m.probe && probeLog ? runProbe(m, tree, probeLog) : null
+    return { ...run, tail: run.tail.split(tree).join('<tree>'), commit, overlaid, ...(probe ? { probe } : {}) }
   } finally { rmSync(scratch, { recursive: true, force: true }) }
 }
 
 function summary(run) {
-  const { exitCode, signal, timedOut, launchError, durationMs, log, tail: t, commit } = run
-  return { commit, exitCode, signal, timedOut, ...(launchError ? { launchError } : {}), durationMs, log: home(log), tail: t }
+  const { exitCode, signal, timedOut, launchError, durationMs, log, tail: t, commit, probe } = run
+  return { commit, exitCode, signal, timedOut, ...(launchError ? { launchError } : {}), durationMs, log: home(log), tail: t, ...(probe ? { probe } : {}) }
 }
 
 function stamp() { return new Date().toISOString().replace(/[:.]/g, '-') }
 
 // No models: the hidden tests must fail at base (with the fix's tests in place) and pass at the fix.
+// A probe must measure both. Its metrics at base and at the fix are the scale a run's are read on;
+// a probe can ask more than the fix delivers (the fix is one reading of the task, not a ceiling),
+// and the record says so in notes rather than refusing the task.
 export function validate(paths, id) {
   const m = loadManifest(paths, id), base = resolveBase(m)
-  const problems = hiddenTestProblems(m, base)
+  const problems = hiddenTestProblems(m, base), notes = []
   const prepared = problems.length ? null : prepare(paths, id)
   const logs = join(paths.records, 'validate', id, stamp())
   let atBase = null, atFix = null
   if (prepared) {
-    atBase = gradeTree(m, { repo: prepared.clone, commit: base, overlay: true, depsFrom: prepared.clone, log: join(logs, 'base.log') })
-    atFix = gradeTree(m, { repo: m.repo, commit: m.fixCommit, overlay: false, depsFrom: prepared.clone, log: join(logs, 'fix.log') })
+    atBase = gradeTree(m, { repo: prepared.clone, commit: base, overlay: true, depsFrom: prepared.clone, log: join(logs, 'base.log'), probeLog: join(logs, 'base.probe.log') })
+    atFix = gradeTree(m, { repo: m.repo, commit: m.fixCommit, overlay: false, depsFrom: prepared.clone, log: join(logs, 'fix.log'), probeLog: join(logs, 'fix.probe.log') })
     if (atBase.launchError || atFix.launchError) problems.push(`the grade command could not start: ${atBase.launchError || atFix.launchError}`)
     else {
       if (atBase.exitCode === 0) problems.push('the hidden tests pass at base, so they do not detect the problem')
       if (atFix.exitCode !== 0) problems.push(`the hidden tests fail at the fix commit${atFix.timedOut ? ' (timed out)' : ''}`)
     }
+    for (const [at, r] of [['base', atBase], ['the fix commit', atFix]]) if (r.probe?.status === 'failed') problems.push(`the probe did not measure ${at}: ${r.probe.reason}`)
+    const over = atFix.probe?.metrics?.overTolerance
+    if (over !== undefined && over !== 0) notes.push(`the probe finds ${over} case(s) over tolerance at the fix commit: compare a run's metrics with the fix's, not with zero`)
   }
-  const record = { id, valid: !problems.length, problems, manifestDigest: manifestDigest(m), fixCommit: m.fixCommit, base,
+  const record = { id, valid: !problems.length, problems, ...(notes.length ? { notes } : {}), manifestDigest: manifestDigest(m), ...(m.probe ? { probeDigest: m.probeDigest } : {}), fixCommit: m.fixCommit, base,
     validatedAt: new Date().toISOString(), environment: { platform: platform(), node: process.version },
     dependencies: prepared && { method: prepared.dependencies.method, ...(prepared.dependencies.caveat ? { caveat: prepared.dependencies.caveat } : {}) },
     atBase: atBase && summary(atBase), atFix: atFix && summary(atFix) }
@@ -502,7 +566,7 @@ export async function scanResult(paths, result, { record = null } = {}) {
   if (!identity) throw new Error('the result has no evaluation identity (metrics.taskId); runs launched by tools/bench.mjs run have one')
   const m = loadManifest(paths, identity.taskId)
   record ||= runRecordFor(paths, identity, result)
-  return scanRun({ hostRunDir: result.hostRunDir || record?.hostRunDir, runDirs: [result.runDir], source: m.repo, records: paths.records,
+  return scanRun({ hostRunDir: result.hostRunDir || record?.hostRunDir, runDirs: [result.runDir], source: m.repo, records: paths.records, probes: paths.probes,
     fixCommit: m.fixCommit, allowed: [repositoryOf(result) || record?.clone, join(paths.prepared, m.id, 'repo')],
     homes: record?.homes || defaultHomes(), startedAt: record?.startedAt || null, finishedAt: record?.finishedAt || null })
 }
@@ -522,10 +586,10 @@ function gradeSnapshot(paths, m, { repo, ref, recordedTree, name }) {
   const tree = git(repo, ['rev-parse', `${commit}^{tree}`]).trim()
   if (recordedTree && recordedTree !== tree) return { status: 'ungraded', reason: `${ref} no longer has the tree the result records` }
   const log = join(paths.records, 'grades', m.id, `${name}.log`)
-  const run = gradeTree(m, { repo, commit, overlay: true, depsFrom: repo, log })
+  const run = gradeTree(m, { repo, commit, overlay: true, depsFrom: repo, log, probeLog: join(paths.records, 'grades', m.id, `${name}.probe.log`) })
   if (run.launchError) return { status: 'ungraded', reason: `the grade command could not start: ${run.launchError}`, evidence: log }
   return { status: run.exitCode === 0 ? 'passed' : 'failed', evidence: log, snapshotRef: ref, commit, tree,
-    exitCode: run.exitCode, timedOut: run.timedOut, durationMs: run.durationMs }
+    exitCode: run.exitCode, timedOut: run.timedOut, durationMs: run.durationMs, ...(run.probe ? { probe: run.probe } : {}) }
 }
 
 // The candidate an Ensemble result recommends: its advisory comparison's top-ranked one (lowest
@@ -618,11 +682,19 @@ export async function grade(paths, files, { outcomes: outcomesFile = join(paths.
     mergeOutcome(outcomes, key, outcome)
     graded.push({ key, result: file, status: outcome.status, readiness: outcome.readiness, taskId: outcome.taskId, variant: outcome.variant,
       repetition: outcome.repetition, evidence: outcome.evidence, ...(outcome.reason ? { reason: outcome.reason } : {}),
-      ...(outcome.ensemble ? { pick: outcome.ensemble.pick, candidates: outcome.ensemble.candidates.map(c => ({ candidate: c.candidate, status: c.status, readiness: c.readiness })) } : {}),
+      ...(outcome.probe ? { probe: probeBrief(outcome.probe) } : {}),
+      ...(outcome.ensemble ? { pick: outcome.ensemble.pick, candidates: outcome.ensemble.candidates.map(c => ({ candidate: c.candidate, status: c.status, readiness: c.readiness, ...(c.probe ? { probe: probeBrief(c.probe) } : {}) })) } : {}),
       scan: outcome.scan.status, ...(outcome.contaminated ? { contamination: outcome.contamination.slice(0, 3) } : {}) })
   }
   writeJson(outcomesFile, outcomes)
   return { outcomes: outcomesFile, graded }
+}
+
+// A probe result's headline: its status and the metrics runs compare on.
+export function probeBrief(p) {
+  if (p?.status !== 'measured') return { status: p?.status || 'failed', reason: p?.reason || null }
+  const { cases = null, overTolerance = null, worstRelErr, tolerance } = p.metrics
+  return { status: p.status, cases, overTolerance, ...(worstRelErr !== undefined ? { worstRelErr } : {}), ...(tolerance !== undefined ? { tolerance } : {}) }
 }
 
 // grade's exit code, for a script that grades a batch: 3 when any run is missing from the 2x2
@@ -670,15 +742,75 @@ export function resultFiles(paths, ids = []) {
   return files
 }
 
+// The hidden-test outcome recorded for a result, or null.
+function hiddenOutcome(outcomes, result) {
+  const o = outcomes[result.hostRunDir] ?? outcomes[result.runDir]
+  return (Array.isArray(o) ? o : o ? [o] : []).find(x => x?.kind === 'hidden-tests') || null
+}
+
+// A probe's worst relative error as a number: the probe writes a non-finite one as "INF".
+function worstOf(metrics) {
+  const w = metrics?.worstRelErr
+  return typeof w === 'number' ? w : typeof w === 'string' && /^[+-]?inf/i.test(w) ? Infinity : typeof w === 'string' && /nan/i.test(w) ? Infinity : null
+}
+
+// Median and range, keeping an infinite error (a NaN, INF or exception) rather than dropping it.
+function errorSpread(values) {
+  const xs = values.filter(v => typeof v === 'number' && !Number.isNaN(v)).sort((a, b) => a - b)
+  if (!xs.length) return null
+  const mid = (xs.length - 1) / 2
+  return { n: xs.length, median: xs[Math.floor(mid)] === xs[Math.ceil(mid)] ? xs[Math.floor(mid)] : (xs[Math.floor(mid)] + xs[Math.ceil(mid)]) / 2, low: xs[0], high: xs.at(-1) }
+}
+
+// One row per recorded run with a result: what it was, how it graded, and its probe's metrics.
+export function runRows(paths, ids = []) {
+  const outcomesFile = join(paths.records, 'outcomes.json'), outcomes = readJson(outcomesFile) || {}
+  return resultFiles(paths, ids).map(file => {
+    const result = readJson(file), identity = identityOf(result) || {}, o = hiddenOutcome(outcomes, result)
+    return { result: file, taskId: identity.taskId || null, variant: identity.variant || null, repetition: identity.repetition || null,
+      readiness: result.final?.readiness?.state || result.metrics?.readiness || null, hidden: o?.status || null, contaminated: o?.contaminated ?? null,
+      probe: o?.probe ? probeBrief(o.probe) : null }
+  })
+}
+
+export function runTable(rows) {
+  const err = w => w === undefined || w === null ? '-' : typeof w === 'number' ? w.toExponential(2) : String(w)
+  const head = ['task', 'variant', 'rep', 'readiness', 'hidden', 'probe cases', 'over tolerance', 'worst rel err']
+  const body = rows.map(r => [r.taskId || '-', r.variant || '-', r.repetition ?? '-', r.readiness || '-', `${r.hidden || 'ungraded'}${r.contaminated ? ' (contaminated)' : ''}`,
+    r.probe ? r.probe.status === 'measured' ? r.probe.cases ?? '-' : r.probe.status : '-', r.probe?.overTolerance ?? '-', err(r.probe?.worstRelErr)].map(String))
+  return table(head, body)
+}
+
+function table(head, body) {
+  const widths = head.map((h, i) => Math.max(h.length, ...body.map(b => b[i].length)))
+  return [head, ...body].map(cols => cols.map((c, i) => c.padEnd(widths[i])).join('  ').trimEnd()).join('\n') + '\n'
+}
+
 // One row per variant (the evaluator's group: host, workflow, tier, strategy, variant): how often it
-// was ready and passed the hidden tests, and what a run cost, so variants compare on both.
+// was ready and passed the hidden tests, how accurate its probed results were, and what a run cost,
+// so variants compare on all three. A probe's worst error is on its own task's scale, so a summary
+// across tasks with different probes mixes scales: name one task to compare on it.
 export function variantSummary(paths, ids = []) {
   const files = resultFiles(paths, ids)
   if (!files.length) return []
-  const outcomesFile = join(paths.records, 'outcomes.json')
-  const groups = evaluateFiles(files, existsSync(outcomesFile) ? readJson(outcomesFile) : {}).groups
+  const outcomesFile = join(paths.records, 'outcomes.json'), outcomes = existsSync(outcomesFile) ? readJson(outcomesFile) : {}
+  const groups = evaluateFiles(files, outcomes).groups
+  const probes = {}
+  for (const file of files) {
+    const result = fillNativeMetrics(readJson(file)), probe = hiddenOutcome(outcomes, result)?.probe
+    if (!result.metrics || !probe) continue
+    const p = probes[groupKey(result.metrics)] ||= { runs: 0, failed: 0, over: 0, worst: [], digests: new Set() }
+    p.digests.add(probe.digest)
+    if (probe.status !== 'measured') { p.failed++; continue }
+    p.runs++
+    if (probe.metrics.overTolerance > 0) p.over++
+    const w = worstOf(probe.metrics)
+    if (w !== null) p.worst.push(w)
+  }
   return Object.entries(groups).map(([group, g]) => ({ group, variant: group.split('/')[4], runs: g.runs, ready: g.ready,
     hiddenPassed: g.hiddenTests.readyPassed + g.hiddenTests.notReadyPassed, hiddenGraded: g.hiddenTests.graded, contaminated: g.hiddenTests.contaminated,
+    probeRuns: probes[group]?.runs || 0, probeFailed: probes[group]?.failed || 0, probeOverTolerance: probes[group]?.over || 0,
+    probeWorstRelErr: errorSpread(probes[group]?.worst || []), probeDigests: probes[group]?.digests.size || 0,
     tokenRuns: g.tokenMeasuredRuns, tokenPartialRuns: g.tokenPartialRuns, input: g.perRun.input, cachedInput: g.perRun.cachedInput, output: g.perRun.output,
     minutes: g.perRun.elapsedMs && Object.fromEntries(Object.entries(g.perRun.elapsedMs).map(([k, v]) => [k, k === 'n' ? v : Math.round(v / 6e4)])) }))
 }
@@ -686,11 +818,13 @@ export function variantSummary(paths, ids = []) {
 export function variantTable(rows) {
   const amount = n => n === null || n === undefined ? '-' : n < 1000 ? String(Math.round(n)) : n < 1e6 ? `${Math.round(n / 1e3)}k` : `${Math.round(n / 1e5) / 10}M`
   const cell = (s, f) => s ? `${f(s.median)} (${f(s.low)}-${f(s.high)})` : '-'
-  const head = ['variant', 'runs', 'ready', 'hidden pass', 'tokens in, median (range)', 'cached in', 'out', 'partial', 'minutes']
-  const body = rows.map(r => [r.variant, r.runs, r.ready, r.hiddenGraded ? `${r.hiddenPassed}/${r.hiddenGraded}` : '-', cell(r.input, amount), cell(r.cachedInput, amount),
-    cell(r.output, amount), `${r.tokenPartialRuns}/${r.tokenRuns}`, cell(r.minutes, String)].map(String))
-  const widths = head.map((h, i) => Math.max(h.length, ...body.map(b => b[i].length)))
-  return [head, ...body].map(cols => cols.map((c, i) => c.padEnd(widths[i])).join('  ').trimEnd()).join('\n') + '\n'
+  const err = n => Number.isFinite(n) ? n.toExponential(1) : 'INF'
+  const probed = rows.some(r => r.probeRuns || r.probeFailed)
+  const head = ['variant', 'runs', 'ready', 'hidden pass', ...(probed ? ['probe over tol', 'worst rel err, median (range)'] : []), 'tokens in, median (range)', 'cached in', 'out', 'partial', 'minutes']
+  const body = rows.map(r => [r.variant, r.runs, r.ready, r.hiddenGraded ? `${r.hiddenPassed}/${r.hiddenGraded}` : '-',
+    ...(probed ? [r.probeRuns ? `${r.probeOverTolerance}/${r.probeRuns}${r.probeFailed ? ` (+${r.probeFailed} failed)` : ''}${r.probeDigests > 1 ? ' (mixed probes)' : ''}` : r.probeFailed ? `${r.probeFailed} failed` : '-', cell(r.probeWorstRelErr, err)] : []),
+    cell(r.input, amount), cell(r.cachedInput, amount), cell(r.output, amount), `${r.tokenPartialRuns}/${r.tokenRuns}`, cell(r.minutes, String)].map(String))
+  return table(head, body)
 }
 
 // ---------------------------------------------------------------- command line
@@ -712,16 +846,19 @@ export const USAGE = `Usage: node tools/bench.mjs COMMAND [options]
   run ID --variant V --rep N [--yes]     LIVE MODELS, costs money. Without --yes it prints the command and arguments only.
                                          --replace discards an earlier clone and record of the same repetition
   grade FILE... [--outcomes F]           hidden tests on each run's reviewed snapshot (every Ensemble candidate's, headed by
-                                         the advisor's pick), and the contamination scan, into the evaluator's outcomes file;
+                                         the advisor's pick), the task's probe when it has one, and the contamination scan,
+                                         into the evaluator's outcomes file;
                                          FILE is a result.json or a run record. Exits 0 when every run was graded, clean of
                                          contamination, and passed; 1 when one failed; 3 when one is ungraded, skipped or
                                          contaminated, whatever else happened
   scan FILE...                           the contamination scan alone: did any agent touch the source repository, the
                                          records or the fix commit? Exits 0 when every run is clean, 2 otherwise
   results [ID...]                        the result file of every recorded run, one per line
-  results --summary [ID...]              one row per variant: runs, ready, hidden-test passes, and per run the median
-                                         and range of tokens in, cached and out (partial: runs whose count misses
+  results --summary [ID...]              one row per variant: runs, ready, hidden-test passes, with a probe the runs over
+                                         its tolerance and the median and range of their worst error, and per run the
+                                         median and range of tokens in, cached and out (partial: runs whose count misses
                                          turns) and of active minutes
+  results --runs [ID...]                 one row per run: readiness, hidden-test status and probe metrics
 Options: --bench DIR (tasks/, variants.json, validations/; default bench/), --root DIR (clones and records;
 default $DARK_FACTORY_BENCH_ROOT or ~/.cache/dark-factory-bench). Then:
   dark-factory-evaluate --outcomes ROOT/records/outcomes.json $(node tools/bench.mjs results)
@@ -737,7 +874,7 @@ export function parseArgs(argv) {
     if (values.includes(name)) {
       if (argv[i + 1] === undefined || argv[i + 1].startsWith('--')) throw new Error(`${arg} needs a value`)
       out.flags[name] = argv[++i]
-    } else if (['force', 'yes', 'replace', 'help', 'summary'].includes(name)) out.flags[name] = true
+    } else if (['force', 'yes', 'replace', 'help', 'summary', 'runs'].includes(name)) out.flags[name] = true
     else throw new Error(`Unknown option: ${arg}`)
   }
   return out
@@ -750,13 +887,14 @@ export async function main(argv) {
   const print = value => process.stdout.write(JSON.stringify(value, null, 2) + '\n')
   if (command === 'list') { print(listTasks(paths)); return 0 }
   if (command === 'results' && flags.summary) { process.stdout.write(variantTable(variantSummary(paths, rest))); return 0 }
+  if (command === 'results' && flags.runs) { process.stdout.write(runTable(runRows(paths, rest))); return 0 }
   if (command === 'results') { process.stdout.write(resultFiles(paths, rest).map(f => f + '\n').join('')); return 0 }
   if (!rest.length) throw new Error(`${command} needs ${['grade', 'scan'].includes(command) ? 'result files' : 'a task ID'}`)
   if (command === 'prepare') { print(prepare(paths, rest[0], { force: !!flags.force })); return 0 }
   if (command === 'validate') {
     const records = rest.map(id => validate(paths, id))
-    print(records.map(({ id, valid, problems, atBase, atFix }) => ({ id, valid, problems,
-      atBase: atBase && { exitCode: atBase.exitCode, timedOut: atBase.timedOut }, atFix: atFix && { exitCode: atFix.exitCode, timedOut: atFix.timedOut } })))
+    print(records.map(({ id, valid, problems, notes, atBase, atFix }) => ({ id, valid, problems, ...(notes ? { notes } : {}),
+      ...Object.fromEntries([['atBase', atBase], ['atFix', atFix]].map(([k, r]) => [k, r && { exitCode: r.exitCode, timedOut: r.timedOut, ...(r.probe ? { probe: probeBrief(r.probe) } : {}) }])) })))
     return records.every(r => r.valid) ? 0 : 1
   }
   if (command === 'run') {

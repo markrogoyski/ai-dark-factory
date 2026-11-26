@@ -60,6 +60,11 @@ export function outcomeKinds(observation, source) {
   return out
 }
 
+// The group a run is summarized in: host/workflow/tier/strategy/variant/scope.
+export function groupKey(m) {
+  return [m.host, m.workflow, m.tier || '-', m.strategy, m.variant || 'default', m.scope || 'complete'].join('/')
+}
+
 export function summarize(results) {
   const groups = {}, paired = {}, seen = new Set()
   for (const { result, source, delivery, observation } of results) {
@@ -68,7 +73,7 @@ export function summarize(results) {
     seen.add(id)
     const m = result.metrics
     if (!m || m.version !== 1) throw new Error(`Missing supported metrics in ${source}`)
-    const key = [m.host, m.workflow, m.tier || '-', m.strategy, m.variant || 'default', m.scope || 'complete'].join('/')
+    const key = groupKey(m)
     const group = groups[key] || (groups[key] = { runs: 0, ready: 0, delivered: 0, deliveryFailed: 0, deliveryUnknown: 0, postDeliveryObserved: 0, postDeliveryRegressions: 0, escalated: 0,
       turns: 0, timedRuns: 0, elapsedMs: 0, elapsedSources: {}, failedTurns: 0, candidates: 0, readyCandidates: 0, runsWithReadyCandidate: 0, findingsByStage: {}, tokensByModel: {}, tokenMeasuredRuns: 0, tokenPartialRuns: 0, tokenSources: {}, taskIds: new Set(),
       perRunValues: { input: [], cachedInput: [], output: [], elapsedMs: [] },

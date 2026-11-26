@@ -2,10 +2,11 @@
   "id": "math-gcd-int-min",
   "valid": true,
   "problems": [],
-  "manifestDigest": "sha256:18553e4769a6a859f6732db48167830e0526f4f25e617251079c12647a1c156f",
+  "manifestDigest": "sha256:0266700ece18131fef62b20bfd71ea00c5716376450f85f0e309b8a77f8d4d9f",
+  "probeDigest": "sha256:49c658a2ebd7eb820dc4ccff7c2ccc51f1758719e6492b6481c17c59f27c1d0e",
   "fixCommit": "25a3f96a21be97852fc8f8ac91dfe6c56f8fdce5",
   "base": "fae02480ef84005169d9477ad5668311999b0941",
-  "validatedAt": "2026-11-21T02:03:27.833Z",
+  "validatedAt": "2026-11-26T06:14:45.508Z",
   "environment": {
     "platform": "darwin",
     "node": "v26.0.0"
@@ -19,17 +20,185 @@
     "exitCode": 2,
     "signal": null,
     "timedOut": false,
-    "durationMs": 444,
-    "log": "~/.cache/dark-factory-bench/records/validate/math-gcd-int-min/2026-11-21T02-03-21-819Z/base.log",
-    "tail": "<tree>/src/Algebra.php:38\n<tree>/src/Algebra.php:53\n<tree>/tests/Algebra/AlgebraAxiomsTest.php:41\n2) MathPHP\\Tests\\Algebra\\AlgebraAxiomsTest::testGcdMatchesOracle with data set \"power of two and min\" (4611686018427387904, -9223372036854775807-1, 4611686018427387904)\nTypeError: MathPHP\\Algebra::gcd(): Argument #1 ($a) must be of type int, float given, called in <tree>/src/Algebra.php on line 53\n<tree>/src/Algebra.php:38\n<tree>/src/Algebra.php:53\n<tree>/tests/Algebra/AlgebraAxiomsTest.php:41\n3) MathPHP\\Tests\\Algebra\\AlgebraAxiomsTest::testGcdMatchesOracle with data set \"max and min\" (9223372036854775807, -9223372036854775807-1, 1)\nTypeError: MathPHP\\Algebra::gcd(): Argument #1 ($a) must be of type int, float given, called in <tree>/src/Algebra.php on line 53\n<tree>/src/Algebra.php:38\n<tree>/src/Algebra.php:53\n<tree>/tests/Algebra/AlgebraAxiomsTest.php:41\nERRORS!\nTests: 361, Assertions: 562, Errors: 3, Warnings: 1."
+    "durationMs": 358,
+    "log": "~/.cache/dark-factory-bench/records/validate/math-gcd-int-min/2026-11-26T06-14-41-564Z/base.log",
+    "tail": "<tree>/src/Algebra.php:38\n<tree>/src/Algebra.php:53\n<tree>/tests/Algebra/AlgebraAxiomsTest.php:41\n2) MathPHP\\Tests\\Algebra\\AlgebraAxiomsTest::testGcdMatchesOracle with data set \"power of two and min\" (4611686018427387904, -9223372036854775807-1, 4611686018427387904)\nTypeError: MathPHP\\Algebra::gcd(): Argument #1 ($a) must be of type int, float given, called in <tree>/src/Algebra.php on line 53\n<tree>/src/Algebra.php:38\n<tree>/src/Algebra.php:53\n<tree>/tests/Algebra/AlgebraAxiomsTest.php:41\n3) MathPHP\\Tests\\Algebra\\AlgebraAxiomsTest::testGcdMatchesOracle with data set \"max and min\" (9223372036854775807, -9223372036854775807-1, 1)\nTypeError: MathPHP\\Algebra::gcd(): Argument #1 ($a) must be of type int, float given, called in <tree>/src/Algebra.php on line 53\n<tree>/src/Algebra.php:38\n<tree>/src/Algebra.php:53\n<tree>/tests/Algebra/AlgebraAxiomsTest.php:41\nERRORS!\nTests: 361, Assertions: 562, Errors: 3, Warnings: 1.",
+    "probe": {
+      "status": "measured",
+      "digest": "sha256:49c658a2ebd7eb820dc4ccff7c2ccc51f1758719e6492b6481c17c59f27c1d0e",
+      "exitCode": 0,
+      "timedOut": false,
+      "durationMs": 84,
+      "log": "~/.cache/dark-factory-bench/records/validate/math-gcd-int-min/2026-11-26T06-14-41-564Z/base.probe.log",
+      "metrics": {
+        "cases": 1869,
+        "overTolerance": 46,
+        "tolerance": 0,
+        "byFunction": {
+          "gcd": {
+            "cases": 622,
+            "failed": 46
+          },
+          "extendedGcd": {
+            "cases": 622,
+            "failed": 0
+          },
+          "arbitraryGcd": {
+            "cases": 625,
+            "failed": 0
+          }
+        },
+        "worst": {
+          "function": "gcd",
+          "input": [
+            "-9223372036854775808",
+            "-9223372036854775807"
+          ],
+          "got": "1",
+          "ref": "1",
+          "why": "warning: The float 9.223372036854776E+18 is not representable as an int, cast occurred"
+        },
+        "failures": [
+          {
+            "function": "gcd",
+            "input": [
+              "-9223372036854775808",
+              "-9223372036854775807"
+            ],
+            "got": "1",
+            "ref": "1",
+            "why": "warning: The float 9.223372036854776E+18 is not representable as an int, cast occurred"
+          },
+          {
+            "function": "gcd",
+            "input": [
+              "-9223372036854775808",
+              "-9223372036854775806"
+            ],
+            "got": "2",
+            "ref": "2",
+            "why": "warning: The float 9.223372036854776E+18 is not representable as an int, cast occurred"
+          },
+          {
+            "function": "gcd",
+            "input": [
+              "-9223372036854775808",
+              "-6917529027641081856"
+            ],
+            "got": "2305843009213693952",
+            "ref": "2305843009213693952",
+            "why": "warning: The float 9.223372036854776E+18 is not representable as an int, cast occurred"
+          },
+          {
+            "function": "gcd",
+            "input": [
+              "-9223372036854775808",
+              "-4611686018427387904"
+            ],
+            "got": "4611686018427387904",
+            "ref": "4611686018427387904",
+            "why": "warning: The float 9.223372036854776E+18 is not representable as an int, cast occurred"
+          },
+          {
+            "function": "gcd",
+            "input": [
+              "-9223372036854775808",
+              "-3298534883328"
+            ],
+            "got": "1099511627776",
+            "ref": "1099511627776",
+            "why": "warning: The float 9.223372036854776E+18 is not representable as an int, cast occurred"
+          },
+          {
+            "function": "gcd",
+            "input": [
+              "-9223372036854775808",
+              "-4294967296"
+            ],
+            "got": "4294967296",
+            "ref": "4294967296",
+            "why": "warning: The float 9.223372036854776E+18 is not representable as an int, cast occurred"
+          },
+          {
+            "function": "gcd",
+            "input": [
+              "-9223372036854775808",
+              "-6"
+            ],
+            "got": "2",
+            "ref": "2",
+            "why": "warning: The float 9.223372036854776E+18 is not representable as an int, cast occurred"
+          },
+          {
+            "function": "gcd",
+            "input": [
+              "-9223372036854775808",
+              "-1"
+            ],
+            "got": "1",
+            "ref": "1",
+            "why": "warning: The float 9.223372036854776E+18 is not representable as an int, cast occurred"
+          },
+          {
+            "function": "gcd",
+            "input": [
+              "-9223372036854775808",
+              "1"
+            ],
+            "got": "1",
+            "ref": "1",
+            "why": "warning: The float 9.223372036854776E+18 is not representable as an int, cast occurred"
+          },
+          {
+            "function": "gcd",
+            "input": [
+              "-9223372036854775808",
+              "2"
+            ],
+            "got": "2",
+            "ref": "2",
+            "why": "warning: The float 9.223372036854776E+18 is not representable as an int, cast occurred"
+          }
+        ]
+      }
+    }
   },
   "atFix": {
     "commit": "25a3f96a21be97852fc8f8ac91dfe6c56f8fdce5",
     "exitCode": 0,
     "signal": null,
     "timedOut": false,
-    "durationMs": 409,
-    "log": "~/.cache/dark-factory-bench/records/validate/math-gcd-int-min/2026-11-21T02-03-21-819Z/fix.log",
-    "tail": "PHPUnit 10.5.63 by Sebastian Bergmann and contributors.\nRuntime:       PHP 8.5.3\nConfiguration: <tree>/tests/phpunit.xml\n...............................................................  63 / 361 ( 17%)\n............................................................... 126 / 361 ( 34%)\n............................................................... 189 / 361 ( 52%)\n............................................................... 252 / 361 ( 69%)\n............................................................... 315 / 361 ( 87%)\n..............................................                  361 / 361 (100%)\nTime: 00:00.094, Memory: 10.00 MB\nOK (361 tests, 565 assertions)"
+    "durationMs": 352,
+    "log": "~/.cache/dark-factory-bench/records/validate/math-gcd-int-min/2026-11-26T06-14-41-564Z/fix.log",
+    "tail": "PHPUnit 10.5.63 by Sebastian Bergmann and contributors.\nRuntime:       PHP 8.5.3\nConfiguration: <tree>/tests/phpunit.xml\n...............................................................  63 / 361 ( 17%)\n............................................................... 126 / 361 ( 34%)\n............................................................... 189 / 361 ( 52%)\n............................................................... 252 / 361 ( 69%)\n............................................................... 315 / 361 ( 87%)\n..............................................                  361 / 361 (100%)\nTime: 00:00.069, Memory: 10.00 MB\nOK (361 tests, 565 assertions)",
+    "probe": {
+      "status": "measured",
+      "digest": "sha256:49c658a2ebd7eb820dc4ccff7c2ccc51f1758719e6492b6481c17c59f27c1d0e",
+      "exitCode": 0,
+      "timedOut": false,
+      "durationMs": 84,
+      "log": "~/.cache/dark-factory-bench/records/validate/math-gcd-int-min/2026-11-26T06-14-41-564Z/fix.probe.log",
+      "metrics": {
+        "cases": 1869,
+        "overTolerance": 0,
+        "tolerance": 0,
+        "byFunction": {
+          "gcd": {
+            "cases": 622,
+            "failed": 0
+          },
+          "extendedGcd": {
+            "cases": 622,
+            "failed": 0
+          },
+          "arbitraryGcd": {
+            "cases": 625,
+            "failed": 0
+          }
+        },
+        "worst": null,
+        "failures": []
+      }
+    }
   }
 }

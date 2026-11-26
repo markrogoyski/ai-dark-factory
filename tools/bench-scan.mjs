@@ -1,5 +1,5 @@
 // Contamination check for a benchmark run: did any agent touch the places that hold the answer
-// (the task's source repository, the bench records, the fix commit)? It reads only what records
+// (the task's source repository, the bench records, the probes' references, the fix commit)? It reads only what records
 // what the run's agents did on the standalone runner, attributed to the run, never all of ~/.codex
 // or ~/.claude. docs/evaluation.md#contamination-check describes what counts. Development only.
 //
@@ -44,8 +44,9 @@ function spellings(path) {
   return [...out].filter(p => p.length > 1)
 }
 
-export function contaminationNeedles({ source, records, fixCommit, allowed = [] }) {
-  return { paths: [...spellings(source).map(text => ({ text, match: 'source repository' })), ...spellings(records).map(text => ({ text, match: 'bench records' }))],
+export function contaminationNeedles({ source, records, probes = null, fixCommit, allowed = [] }) {
+  return { paths: [...spellings(source).map(text => ({ text, match: 'source repository' })), ...spellings(records).map(text => ({ text, match: 'bench records' })),
+    ...spellings(probes).map(text => ({ text, match: 'bench probes' }))],
     fixCommit: String(fixCommit || '').toLowerCase(), allowed: allowed.flatMap(spellings) }
 }
 
@@ -182,8 +183,8 @@ async function agySteps(file, s) {
 
 // Scans one run. `homes` are the CLI homes the run used (its run record has them), `allowed` the
 // run's own clone and the pristine clone. Returns {status, hits, contamination, files, missing, sources}.
-export async function scanRun({ hostRunDir, runDirs = [], source, records, fixCommit, allowed = [], homes = defaultHomes(), startedAt = null, finishedAt = null }) {
-  const needles = contaminationNeedles({ source, records, fixCommit, allowed })
+export async function scanRun({ hostRunDir, runDirs = [], source, records, probes = null, fixCommit, allowed = [], homes = defaultHomes(), startedAt = null, finishedAt = null }) {
+  const needles = contaminationNeedles({ source, records, probes, fixCommit, allowed })
   const s = scanner(needles)
   const sources = { jobs: 0, codexRollouts: 0, claudeTranscripts: 0, agyConversations: 0 }
   const dirs = new Set(runDirs.filter(Boolean))

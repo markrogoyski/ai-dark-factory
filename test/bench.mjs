@@ -6,7 +6,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpath
 import { homedir, tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { assertLeakProof, benchPaths, grade, gradeExitCode, gradeSummaryLine, leakProblems, leakProofClone, manifestDigest, manifestProblems, mergeOutcome, prepare, resultFiles, run, runPlan, scan, validate, variantSummary, variantTable } from '../tools/bench.mjs'
+import { assertLeakProof, benchPaths, grade, gradeExitCode, gradeSummaryLine, leakProblems, leakProofClone, manifestDigest, manifestProblems, mergeOutcome, prepare, resultFiles, run, runPlan, runRows, runTable, scan, validate, variantSummary, variantTable } from '../tools/bench.mjs'
 import { contaminationNeedles, findHits } from '../tools/bench-scan.mjs'
 import { launchRequirements } from '../plugins/dark-factory/lib/policy.mjs'
 import { evaluateFiles, summarize } from '../plugins/dark-factory/lib/evaluate.mjs'
@@ -477,6 +477,83 @@ test('a contamination needle matches the source and records paths in every spell
   assert.deepEqual(hits(`${fix.slice(0, 6)} x${fix.slice(0, 9)} ${fix.slice(0, 9)}0 fae02480ef84 ${fix}0`), [], 'too short, inside a longer word, or not a prefix')
   const home = contaminationNeedles({ source: join(homedir(), 'Develop/php/math-php'), records: '/r', fixCommit: fix })
   assert.ok(home.paths.some(p => p.text === '~/Develop/php/math-php'))
+  const probed = contaminationNeedles({ source: '/src/math-php', records: '/bench/records', probes: '/checkout/bench/probes', fixCommit: fix })
+  assert.deepEqual(findHits('cat /checkout/bench/probes/x/references.json', probed).map(h => h.match), ['bench probes'], 'a probe\'s references hold the answer too')
+})
+
+// sum-adds with a probe: the relative error of sum on two cases, with a line of noise before the
+// metrics, from files under the bench's probes/, never in a clone.
+const PROBE = `const sum = require(process.cwd() + '/sum.cjs'), cases = require('./cases.json')
+let worst = 0, over = 0
+for (const [a, b, ref] of cases) { const e = Math.abs(sum(a, b) - ref) / Math.abs(ref); worst = Math.max(worst, e); if (e > 1e-12) over++ }
+console.log('probing'); console.error('a warning')
+console.log(JSON.stringify({ cases: cases.length, overTolerance: over, worstRelErr: worst, tolerance: 1e-12 }))
+`
+
+test("a task's probe measures every validated and graded tree from outside the clone, and its metrics reach the outcome and the results", async t => {
+  const dir = temporary(t), source = sourceRepo(dir)
+  const probe = { command: 'node "$BENCH_PROBE_DIR/probe.cjs"', timeoutSec: 30 }
+  const paths = bench(dir, [manifest(source, { probe }), { ...manifest(source, { probe: { command: 'echo \'{"cases": 1, "overTolerance": 1}\'' } }), id: 'faults-fix' },
+    { ...manifest(source, { probe: { command: 'echo done' } }), id: 'no-metrics' }, { ...manifest(source, { probe }), id: 'no-probe-files' }])
+  write(join(paths.probes, 'sum-adds/probe.cjs'), PROBE)
+  write(join(paths.probes, 'sum-adds/cases.json'), '[[2, 3, 5], [1, 1, 2]]')
+  for (const id of ['faults-fix', 'no-metrics']) write(join(paths.probes, id, 'README'), 'inline probe\n')
+  const good = manifestProblems(manifest(source, { probe }))
+  assert.deepEqual(good, [])
+  assert.match(manifestProblems(manifest(source, { probe: { command: '' } })).join(), /probe.command/)
+  assert.match(manifestProblems(manifest(source, { probe: { command: 'x', timeoutSec: 0 } })).join(), /probe.timeoutSec/)
+  assert.match(manifestProblems(manifest(source, { probe: { command: 'x', file: 'y' } })).join(), /unknown probe field file/)
+  assert.throws(() => validate(paths, 'no-probe-files'), /has a probe but no/)
+
+  const record = validate(paths, 'sum-adds')
+  assert.equal(record.valid, true, JSON.stringify(record.problems))
+  assert.deepEqual([record.atBase.probe.status, record.atBase.probe.metrics.overTolerance, record.atBase.probe.metrics.worstRelErr], ['measured', 2, 1.2])
+  assert.deepEqual([record.atFix.probe.metrics.overTolerance, record.atFix.probe.metrics.worstRelErr], [0, 0])
+  const expandTilde = p => p.startsWith('~/') ? join(homedir(), p.slice(2)) : p
+  assert.match(readFileSync(expandTilde(record.atFix.probe.log), 'utf8'), /probing[\s\S]*--- stderr\na warning/)
+  assert.match(record.probeDigest, /^sha256:/)
+  const faulted = validate(paths, 'faults-fix')
+  assert.deepEqual([faulted.valid, faulted.notes], [true, ['the probe finds 1 case(s) over tolerance at the fix commit: compare a run\'s metrics with the fix\'s, not with zero']],
+    'a probe may ask more than the fix delivers')
+  assert.deepEqual(validate(paths, 'no-metrics').problems, ['the probe did not measure base: the probe\'s last line of output is not a JSON object',
+    'the probe did not measure the fix commit: the probe\'s last line of output is not a JSON object'])
+
+  // The probe's files are part of the task's identity: change one and the task must validate
+  // again, though its prepared clone, which doesn't depend on them, is reused.
+  assert.notEqual(record.manifestDigest, manifestDigest(manifest(source)))
+  runPlan(paths, 'sum-adds', { variant: 'default', rep: 1 })
+  write(join(paths.probes, 'sum-adds/cases.json'), '[[2, 3, 5]]')
+  assert.throws(() => runPlan(paths, 'sum-adds', { variant: 'default', rep: 1 }), /changed since it validated/)
+  assert.equal(prepare(paths, 'sum-adds').reused, true)
+  write(join(paths.probes, 'sum-adds/cases.json'), '[[2, 3, 5], [1, 1, 2]]')
+  runPlan(paths, 'sum-adds', { variant: 'default', rep: 1 })
+
+  const prepared = prepare(paths, 'sum-adds'), clone = join(dir, 'run-clone')
+  leakProofClone(prepared.clone, prepared.base, clone)
+  const right = snapshot(clone, 'r1', 'final', { 'sum.cjs': 'module.exports = (a, b) => b + a\n' })
+  const wrong = snapshot(clone, 'r2', 'final', { 'sum.cjs': 'module.exports = (a, b) => a * b + 0\n' })
+  const files = [fakeResult(dir, clone, 'right', { readiness: 'ready', snap: right, rep: 1 }), fakeResult(dir, clone, 'wrong', { readiness: 'ready', snap: wrong, rep: 2 })]
+  const out = await grade(paths, files)
+  assert.deepEqual(out.graded.map(g => [g.status, g.probe]), [
+    ['passed', { status: 'measured', cases: 2, overTolerance: 0, worstRelErr: 0, tolerance: 1e-12 }],
+    ['failed', { status: 'measured', cases: 2, overTolerance: 2, worstRelErr: 0.5, tolerance: 1e-12 }]])
+  const outcome = JSON.parse(readFileSync(out.outcomes, 'utf8'))[JSON.parse(readFileSync(files[1], 'utf8')).hostRunDir]
+  assert.equal(outcome.probe.digest, record.probeDigest)
+  assert.equal(outcome.probe.metrics.overTolerance, 2)
+  assert.equal(git(clone, 'status', '--porcelain', '--ignored'), '!! .council/', 'nothing of the probe reached the clone')
+
+  // results --runs shows each run's metrics, and --summary the variant's.
+  for (const [i, file] of files.entries()) write(join(paths.records, `runs/sum-adds/default/rep-${i + 1}.json`), JSON.stringify({ taskId: 'sum-adds', resultFile: file }))
+  const rows = runRows(paths)
+  assert.deepEqual(rows.map(r => [r.repetition, r.hidden, r.probe.overTolerance, r.probe.worstRelErr]), [[1, 'passed', 0, 0], [2, 'failed', 2, 0.5]])
+  const runs = runTable(rows).split('\n')
+  assert.match(runs[0], /^task +variant +rep +readiness +hidden +probe cases +over tolerance +worst rel err$/)
+  assert.match(runs[2], /^sum-adds +default +2 +ready +failed +2 +2 +5\.00e-1$/)
+  const [row] = variantSummary(paths)
+  assert.deepEqual([row.probeRuns, row.probeOverTolerance, row.probeWorstRelErr], [2, 1, { n: 2, median: 0.25, low: 0, high: 0.5 }])
+  const summary = variantTable([row]).split('\n')
+  assert.match(summary[0], /^variant +runs +ready +hidden pass +probe over tol +worst rel err, median \(range\) +tokens in/)
+  assert.match(summary[1], /^default +2 +2 +1\/2 +1\/2 +2\.5e-1 \(0\.0e\+0-5\.0e-1\) /)
 })
 
 // The smoke variant as tools/bench.mjs merges it over a real task's arguments.

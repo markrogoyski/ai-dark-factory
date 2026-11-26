@@ -777,94 +777,94 @@ join("; ")}.`}}function Wt(){return{stage:"design",design:"",approvedDesign:"",t
 findings:[],readings:[],liveChecks:[],reviews:[],author:null,measurement:null,label:null,lastReview:null,signatures:[],stop:"",
 questions:[],asked:[],decisions:[],resumable:false,skipRetro:false,fallback:false,setupAttempt:0,replies:[],designRounds:[],
 spec:{passes:[],findings:[]}}}const Ji={"no-design":["design",false],"no-retro":["retro",false],"no-brief":["brief",false]};
-function Ht(e){return gt(e,Ji,{lenses:"lenses"})}const Ke=["performance","security","maintainability","tests","numerical"];
-function Gi(e,t){if(e===void 0||e===false)return[];const n=typeof e==="string"?e.split(",").map(o=>o.trim()).filter(Boolean):
-e;const r=`pair: lenses lists lens names (${Ke.join(", ")}), or {lens, model, effort} objects.`;if(!Array.isArray(n))throw new Error(
-r);const i=new Set;return n.map(o=>{const s=typeof o==="string"?{lens:o.trim()}:o;if(!s||typeof s!=="object"||Array.isArray(
-s)||Object.keys(s).some(a=>!["lens","model","effort"].includes(a))||!Ke.includes(s.lens))throw new Error(`${r}${s&&typeof s===
-"object"&&typeof s.lens==="string"&&!Ke.includes(s.lens)?` "${w(s.lens,40)}" is not one.`:""}`);if(i.has(s.lens))throw new Error(
-`pair: lenses lists ${s.lens} twice.`);i.add(s.lens);return{lens:s.lens,...D(s.model||t.key,s.effort||"high")}})}function I(e){
-return e.pairOptions?.design!==false}function Jt(e){const t=Ht(e);for(const y of["tier","seats","simple","panel","audit",
-"roles","evidence"]){if(t[y]!==void 0)throw new Error(`pair: ${y} is not a pair option; use author, reviewer, and maxRev\
-iews.`)}if(t.mode&&t.mode!=="implement")throw new Error("pair: this workflow delivers an implementation.");const n=D(t.author||
-(t.host==="codex"?"astra":"opus"),t.effort);const r=D(t.reviewer||(n.vendor==="claude"?"astra":"opus"),t.effort);const i=t.
-maxReviews===void 0?8:Number(t.maxReviews);if(!Number.isSafeInteger(i)||i<2||i>100)throw new Error("pair: maxReviews mus\
-t be an integer from 2 to 100.");if(t.design!==void 0&&typeof t.design!=="boolean")throw new Error("pair: design must be\
- true or false (--no-design in a string task).");const o=t.design!==false;const s=Math.max(1,i-1),a=Math.min(3,Math.max(
-1,i-2));const d=t.maxDesignReviews===void 0?a:Number(t.maxDesignReviews);if(!Number.isSafeInteger(d)||d<1||d>s)throw new Error(
-`pair: maxDesignReviews must be an integer from 1 to maxReviews - 1 (${s}).`);const u=Ui(t.spec,r);const l=Gi(t.lenses,r);
-const h=Rt({...t,mode:"implement",simple:{implementer:n.key,reviewer:r.key}},{workflow:"pair",tier:"simple"});const g=h.
-host==="codex"&&n.vendor!=="claude"?n.key:"opus";const v=t.effort===void 0?D(g,ae.setup):g===n.key?n:D(g,n.effort);const f=[
-n.vendor,r.vendor,v.vendor];const p=!h.roles.retro?null:f.includes(h.roles.retro.vendor)?h.roles.retro:D(f.includes("cla\
-ude")?"sonnet":n.key,ae.retro);const m=t.brief===false?null:D(g,ae.intake);return{...h,raw:t,tier:"pair",simple:null,panel:[],
-specReviewers:u?[{...P(h.host,u),lens:"criteria"}]:[],roles:{...p?{retro:p}:{},...m?{intake:m}:{},setup:v},lineup:[P(h.host,
-n)],auditors:[{...P(h.host,r),lens:"review",id:"PR"},...l.map(y=>({...P(h.host,y),lens:y.lens,id:`PL-${y.lens}`}))],pairOptions:{
-author:n,reviewer:r,maxReviews:i,maxDesignReviews:d,design:o,answers:ds(t.clarifications),...l.length?{lenses:l.map(y=>y.
-lens)}:{}}}}function Ui(e,t){if(e===false)return null;if(e!==void 0&&e!==true&&(!e||typeof e!=="object"||Array.isArray(e)||
-Object.keys(e).some(r=>!["model","effort"].includes(r))))throw new Error("pair: spec must be false, to skip the spec rev\
-iew, or {model, effort}.");const n=e&&typeof e==="object"?e:{};return D(n.model||t.key,n.effort||ae.spec)}function H(e){
-const t=e.pair.decisions?.length?`:u${N(JSON.stringify(e.pair.decisions))}`:"";return(e.pair.stage==="design"?`design:${N(
-JSON.stringify([e.pair.design,e.pair.testContract]))}:${e.pair.measurement?.snapshot?.tree||"base"}`:`code:${e.pair.measurement?.
-snapshot?.tree||"unmeasured"}${I(e)?"":`:${N(JSON.stringify(e.pair.approvedContract))}`}`)+t}function X(e){return e.pair.
-measurement?.snapshot?.ref?.slice(`refs/council/${e.run.runId}/A-`.length)||"base"}function Yi(e,t,n){if(!t)return null;
-const r=(s,a)=>a.type==="object"?Object.fromEntries(Object.entries(a.properties).map(([d,u])=>[d,r(s&&typeof s==="object"&&
-!Array.isArray(s)?s[d]:void 0,u)])):a.type==="array"?Array.isArray(s)?s.map(d=>r(d,a.items)):[]:s??(a.type==="string"?"":
-a.type==="boolean"?false:0);const i={...r(t,n),status:t.status==="done"?"done":"error"};const o=t.verification?.env;if(i.
-suite&&"overrides"in i.suite&&o&&typeof o==="object"&&!Array.isArray(o))i.suite.overrides=Object.keys(o).sort().map(s=>({
-name:s,value:String(o[s])}));return i}function Ki(e){return`The task builds on changes that are not in HEAD${w(e,300)?` \
-(${w(e,300)})`:""}. Worktrees, the baseline measurement and every review start from HEAD, so the run cannot see them. Co\
-mmit them first (a work-in-progress commit on the branch is fine; it can be squashed after delivery), then rerun. Don't \
-stash them and hand the run a patch, diff or stash to apply.`}function zi(e,t){const n=d=>String(d??"").replace(/\s+/g,"\
- ").trim();const r=(d,u)=>d.length<=u?d:`${d.slice(0,u-1)}…`;const i=(d,u)=>d.length<=u?d:`…${d.slice(d.length-u+1)}`;
-const o=n(e),s=n(t);if(!s)return r(o,300);const a=r(o,120);return`${a}; failing tail: ${i(s,300-a.length-16)}`}function Vi(e,t){
-if(!e.verify){e.baselineOk=true;e.baselineNote="";return true}const n=t?.suite;const r=!t?"the baseline measurement retu\
-rned nothing":t.status!=="done"?`the baseline measurement failed: ${t.error||t.status||"no reason given"}`:!n?.ran?`the \
-verification command did not run (${n?.failureKind||"no reason recorded"})`:String(n.command||"").trim()!==e.verify?`the\
- baseline ran ${n.command}, not the verification command`:n.timedOut?"the verification command timed out":!n.passed?`the\
- verification command exited ${n.exitCode??"without an exit code"}`:"";e.baselineOk=!r;e.baselineNote=r?zi(r,n?.tail):"";
-return e.baselineOk}function J(e){const t=X(e);return t==="base"?"":`${e.run.runDir}/jobs/measure-A-${t}/status.json`}function O(e){
-return e.pair.findings.filter(t=>t.status==="open")}function ze(e){return O(e).filter(t=>t.severity!=="minor"&&(e.pair.stage===
-"code"||t.stage==="design"))}function Ve(e,t){return typeof t==="string"&&!!t&&!t.includes("\\")&&!t.includes("\0")&&!/^[A-Za-z]:/.
-test(t)&&t.split("/").every(n=>n&&n!=="."&&n!=="..")}function ve(e,t){if(!t||!Array.isArray(t.testRoots)||!Array.isArray(
-t.checks)||!t.checks.length)return"A concrete test contract is required.";const n=t.testRoots.map(s=>s.path);if(new Set(
-n).size!==n.length||t.testRoots.some(s=>!Ve(e,s.path)||!String(s.evidence||"").trim()))return"Test roots need distinct r\
-elative directories and repository evidence.";const r=s=>Ve(e,s)&&n.some(a=>s.startsWith(a+"/"));const i=new Set;const o=e.
-criteria.map(s=>s.id).join(", ");for(const[s,a]of t.checks.entries()){const d=String(a.id||"").trim()?`Check ${a.id}`:`C\
-heck ${s+1}`;if(!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(a.id||""))return`${d} needs an id of letters, digits, '.', '_' or '\
--', starting with a letter or digit.`;if(i.has(a.id))return`${d}: another check already uses this id; give each check it\
-s own.`;if(!Array.isArray(a.criteria)||!a.criteria.length)return`${d} names no acceptance criterion. Every check lists t\
-he criterion IDs it supports in criteria; a check of preserved behaviour lists the criteria whose change it guards (${o}\
-).`;if(new Set(a.criteria).size!==a.criteria.length)return`${d} lists a criterion more than once in criteria.`;const u=a.
-criteria.filter(h=>!e.criteria.some(g=>g.id===h));if(u.length)return`${d} names ${u.join(", ")}, which ${u.length===1?"i\
-s not an acceptance criterion":"are not acceptance criteria"}; use the bare IDs (${o}).`;const l=["scenario","expected",
-"boundaries"].filter(h=>!String(a[h]||"").trim());if(l.length)return`${d} has an empty ${l.join(", ")}: give a concrete \
-scenario (inputs and setup), the expected observable outcome, and its boundaries (or the reason none apply).`;i.add(a.id);
-if(a.kind==="test"){if(!["changed","preserved"].includes(a.purpose)||!r(a.file)||!String(a.command||"").trim()||!Array.isArray(
-a.fixtures)||a.fixtures.some(h=>!r(h)))return`Executable check ${a.id} needs a purpose, test file, command, and fixtures\
- under accepted test roots.`}else if(a.kind==="gate"){if(a.purpose!=="preserved"||!e.verify||a.command!==e.verify||a.file!==
-""||!Array.isArray(a.fixtures)||a.fixtures.length)return`Gate check ${a.id} must preserve behavior using the exact desig\
-nated gate, with no file or fixtures.`}else if(a.kind!=="inspection"||!String(a.inspection||"").trim()||!String(a.reason||
-"").trim())return`Check ${a.id} needs a concrete alternative inspection and reason.`}if(e.criteria.some(s=>!t.checks.some(
-a=>a.criteria.includes(s.id))))return"The contract must cover every acceptance criterion.";return null}function Qi(e,t){
-const n=e.criteria.map(i=>i.id);const r=i=>{if(typeof i!=="string"||n.includes(i.trim()))return typeof i==="string"?i.trim():
-i;const o=n.filter(s=>i.trim().startsWith(s)&&/^\W/.test(i.trim().slice(s.length)));return o.length===1?o[0]:i};for(const i of[
-t?.criteria,t?.challenges]){if(Array.isArray(i)){for(const o of i)if(o&&typeof o==="object")o.criterion=r(o.criterion)}}
-return t}function Gt(e,t){const n=e.criteria.map(a=>a.id);const r=Array.isArray(t?.criteria)?t.criteria.map(a=>a?.criterion):
-[];const i=n.filter(a=>!r.includes(a));const o=r.filter(a=>!n.includes(a));const s=r.filter((a,d)=>n.includes(a)&&r.indexOf(
-a)!==d);if(!i.length&&!o.length&&!s.length)return null;return`The review needs exactly one criteria assessment for each \
-acceptance criterion, under its bare ID (${n.join(", ")}).${i.length?` Missing: ${i.join(", ")}.`:""}${o.length?` Not a \
-criterion ID: ${o.map(a=>JSON.stringify(w(String(a),80))).join(", ")}.`:""}${s.length?` Repeated: ${[...new Set(s)].join(
-", ")}.`:""}`}function Xi(e,t){return(e.pair.stage==="design"||be(e))&&sn(e,t)||Gt(e,t)||Zt(e,t)||St(e,t)||Yt(e,t)||Ut(e,
-t)}function Ut(e,t){const n=e.pair;const r=new Set((Array.isArray(t?.challenges)?t.challenges:[]).filter(a=>Array.isArray(
-a?.rejectingCheckIds)&&!a.rejectingCheckIds.length).map(a=>a.criterion));const i=(Array.isArray(t?.criteria)?t.criteria:
-[]).filter(a=>["partial","unmet"].includes(a?.status)&&!r.has(a.criterion));if(!i.length||t.requiresDesignRevision===true)
-return null;if((t.rulings||[]).some(a=>a?.ruling!=="accepted")||(t.questions||[]).length)return null;if(n.stage==="code"){
-const a=n.measurement,d=[],u=[];if(ne(e).length||e.verify&&!(a?.suite?.ran&&a.suite.passed))return null;cn(e,d,u);if(d.length||
-u.length)return null}const o=new Set(Qe(e,t).filter(a=>a?.status!=="open").map(a=>a.id));if(ze(e).some(a=>!o.has(a.id)))
-return null;if((t.findings||[]).some(a=>a?.severity!=="minor"&&String(a?.failure||"").trim()))return null;const s=i.length===
-1?"it":"them";return`${i.map(a=>`${a.criterion} is assessed ${a.status}`).join("; ")}, but no blocker or major finding, \
-open or new in this review, shows what fails ${s}. File the defect as a blocker or major finding with its failure, or as\
-sess ${s} met and file what remains as a minor finding.`}function Qe(e,t){const n=new Set(Xe(e).map(r=>r.id));return(Array.
+function Ht(e){return gt(e,Ji,{lenses:"lenses"})}const Ke=["performance","security","maintainability","tests","numerical",
+"general"];function Gi(e,t){if(e===void 0||e===false)return[];const n=typeof e==="string"?e.split(",").map(o=>o.trim()).
+filter(Boolean):e;const r=`pair: lenses lists lens names (${Ke.join(", ")}), or {lens, model, effort} objects.`;if(!Array.
+isArray(n))throw new Error(r);const i=new Set;return n.map(o=>{const s=typeof o==="string"?{lens:o.trim()}:o;if(!s||typeof s!==
+"object"||Array.isArray(s)||Object.keys(s).some(a=>!["lens","model","effort"].includes(a))||!Ke.includes(s.lens))throw new Error(
+`${r}${s&&typeof s==="object"&&typeof s.lens==="string"&&!Ke.includes(s.lens)?` "${w(s.lens,40)}" is not one.`:""}`);if(i.
+has(s.lens))throw new Error(`pair: lenses lists ${s.lens} twice.`);i.add(s.lens);return{lens:s.lens,...D(s.model||t.key,
+s.effort||"high")}})}function I(e){return e.pairOptions?.design!==false}function Jt(e){const t=Ht(e);for(const y of["tie\
+r","seats","simple","panel","audit","roles","evidence"]){if(t[y]!==void 0)throw new Error(`pair: ${y} is not a pair opti\
+on; use author, reviewer, and maxReviews.`)}if(t.mode&&t.mode!=="implement")throw new Error("pair: this workflow deliver\
+s an implementation.");const n=D(t.author||(t.host==="codex"?"astra":"opus"),t.effort);const r=D(t.reviewer||(n.vendor===
+"claude"?"astra":"opus"),t.effort);const i=t.maxReviews===void 0?8:Number(t.maxReviews);if(!Number.isSafeInteger(i)||i<2||
+i>100)throw new Error("pair: maxReviews must be an integer from 2 to 100.");if(t.design!==void 0&&typeof t.design!=="boo\
+lean")throw new Error("pair: design must be true or false (--no-design in a string task).");const o=t.design!==false;const s=Math.
+max(1,i-1),a=Math.min(3,Math.max(1,i-2));const d=t.maxDesignReviews===void 0?a:Number(t.maxDesignReviews);if(!Number.isSafeInteger(
+d)||d<1||d>s)throw new Error(`pair: maxDesignReviews must be an integer from 1 to maxReviews - 1 (${s}).`);const u=Ui(t.
+spec,r);const l=Gi(t.lenses,r);const h=Rt({...t,mode:"implement",simple:{implementer:n.key,reviewer:r.key}},{workflow:"p\
+air",tier:"simple"});const g=h.host==="codex"&&n.vendor!=="claude"?n.key:"opus";const v=t.effort===void 0?D(g,ae.setup):
+g===n.key?n:D(g,n.effort);const f=[n.vendor,r.vendor,v.vendor];const p=!h.roles.retro?null:f.includes(h.roles.retro.vendor)?
+h.roles.retro:D(f.includes("claude")?"sonnet":n.key,ae.retro);const m=t.brief===false?null:D(g,ae.intake);return{...h,raw:t,
+tier:"pair",simple:null,panel:[],specReviewers:u?[{...P(h.host,u),lens:"criteria"}]:[],roles:{...p?{retro:p}:{},...m?{intake:m}:
+{},setup:v},lineup:[P(h.host,n)],auditors:[{...P(h.host,r),lens:"review",id:"PR"},...l.map(y=>({...P(h.host,y),lens:y.lens,
+id:`PL-${y.lens}`}))],pairOptions:{author:n,reviewer:r,maxReviews:i,maxDesignReviews:d,design:o,answers:ds(t.clarifications),
+...l.length?{lenses:l.map(y=>y.lens)}:{}}}}function Ui(e,t){if(e===false)return null;if(e!==void 0&&e!==true&&(!e||typeof e!==
+"object"||Array.isArray(e)||Object.keys(e).some(r=>!["model","effort"].includes(r))))throw new Error("pair: spec must be\
+ false, to skip the spec review, or {model, effort}.");const n=e&&typeof e==="object"?e:{};return D(n.model||t.key,n.effort||
+ae.spec)}function H(e){const t=e.pair.decisions?.length?`:u${N(JSON.stringify(e.pair.decisions))}`:"";return(e.pair.stage===
+"design"?`design:${N(JSON.stringify([e.pair.design,e.pair.testContract]))}:${e.pair.measurement?.snapshot?.tree||"base"}`:
+`code:${e.pair.measurement?.snapshot?.tree||"unmeasured"}${I(e)?"":`:${N(JSON.stringify(e.pair.approvedContract))}`}`)+t}
+function X(e){return e.pair.measurement?.snapshot?.ref?.slice(`refs/council/${e.run.runId}/A-`.length)||"base"}function Yi(e,t,n){
+if(!t)return null;const r=(s,a)=>a.type==="object"?Object.fromEntries(Object.entries(a.properties).map(([d,u])=>[d,r(s&&
+typeof s==="object"&&!Array.isArray(s)?s[d]:void 0,u)])):a.type==="array"?Array.isArray(s)?s.map(d=>r(d,a.items)):[]:s??
+(a.type==="string"?"":a.type==="boolean"?false:0);const i={...r(t,n),status:t.status==="done"?"done":"error"};const o=t.
+verification?.env;if(i.suite&&"overrides"in i.suite&&o&&typeof o==="object"&&!Array.isArray(o))i.suite.overrides=Object.
+keys(o).sort().map(s=>({name:s,value:String(o[s])}));return i}function Ki(e){return`The task builds on changes that are \
+not in HEAD${w(e,300)?` (${w(e,300)})`:""}. Worktrees, the baseline measurement and every review start from HEAD, so the\
+ run cannot see them. Commit them first (a work-in-progress commit on the branch is fine; it can be squashed after deliv\
+ery), then rerun. Don't stash them and hand the run a patch, diff or stash to apply.`}function zi(e,t){const n=d=>String(
+d??"").replace(/\s+/g," ").trim();const r=(d,u)=>d.length<=u?d:`${d.slice(0,u-1)}…`;const i=(d,u)=>d.length<=u?d:`…${d.
+slice(d.length-u+1)}`;const o=n(e),s=n(t);if(!s)return r(o,300);const a=r(o,120);return`${a}; failing tail: ${i(s,300-a.
+length-16)}`}function Vi(e,t){if(!e.verify){e.baselineOk=true;e.baselineNote="";return true}const n=t?.suite;const r=!t?
+"the baseline measurement returned nothing":t.status!=="done"?`the baseline measurement failed: ${t.error||t.status||"no\
+ reason given"}`:!n?.ran?`the verification command did not run (${n?.failureKind||"no reason recorded"})`:String(n.command||
+"").trim()!==e.verify?`the baseline ran ${n.command}, not the verification command`:n.timedOut?"the verification command\
+ timed out":!n.passed?`the verification command exited ${n.exitCode??"without an exit code"}`:"";e.baselineOk=!r;e.baselineNote=
+r?zi(r,n?.tail):"";return e.baselineOk}function J(e){const t=X(e);return t==="base"?"":`${e.run.runDir}/jobs/measure-A-${t}\
+/status.json`}function O(e){return e.pair.findings.filter(t=>t.status==="open")}function ze(e){return O(e).filter(t=>t.severity!==
+"minor"&&(e.pair.stage==="code"||t.stage==="design"))}function Ve(e,t){return typeof t==="string"&&!!t&&!t.includes("\\")&&
+!t.includes("\0")&&!/^[A-Za-z]:/.test(t)&&t.split("/").every(n=>n&&n!=="."&&n!=="..")}function ve(e,t){if(!t||!Array.isArray(
+t.testRoots)||!Array.isArray(t.checks)||!t.checks.length)return"A concrete test contract is required.";const n=t.testRoots.
+map(s=>s.path);if(new Set(n).size!==n.length||t.testRoots.some(s=>!Ve(e,s.path)||!String(s.evidence||"").trim()))return"\
+Test roots need distinct relative directories and repository evidence.";const r=s=>Ve(e,s)&&n.some(a=>s.startsWith(a+"/"));
+const i=new Set;const o=e.criteria.map(s=>s.id).join(", ");for(const[s,a]of t.checks.entries()){const d=String(a.id||"").
+trim()?`Check ${a.id}`:`Check ${s+1}`;if(!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(a.id||""))return`${d} needs an id of lette\
+rs, digits, '.', '_' or '-', starting with a letter or digit.`;if(i.has(a.id))return`${d}: another check already uses th\
+is id; give each check its own.`;if(!Array.isArray(a.criteria)||!a.criteria.length)return`${d} names no acceptance crite\
+rion. Every check lists the criterion IDs it supports in criteria; a check of preserved behaviour lists the criteria who\
+se change it guards (${o}).`;if(new Set(a.criteria).size!==a.criteria.length)return`${d} lists a criterion more than onc\
+e in criteria.`;const u=a.criteria.filter(h=>!e.criteria.some(g=>g.id===h));if(u.length)return`${d} names ${u.join(", ")}\
+, which ${u.length===1?"is not an acceptance criterion":"are not acceptance criteria"}; use the bare IDs (${o}).`;const l=[
+"scenario","expected","boundaries"].filter(h=>!String(a[h]||"").trim());if(l.length)return`${d} has an empty ${l.join(",\
+ ")}: give a concrete scenario (inputs and setup), the expected observable outcome, and its boundaries (or the reason no\
+ne apply).`;i.add(a.id);if(a.kind==="test"){if(!["changed","preserved"].includes(a.purpose)||!r(a.file)||!String(a.command||
+"").trim()||!Array.isArray(a.fixtures)||a.fixtures.some(h=>!r(h)))return`Executable check ${a.id} needs a purpose, test \
+file, command, and fixtures under accepted test roots.`}else if(a.kind==="gate"){if(a.purpose!=="preserved"||!e.verify||
+a.command!==e.verify||a.file!==""||!Array.isArray(a.fixtures)||a.fixtures.length)return`Gate check ${a.id} must preserve\
+ behavior using the exact designated gate, with no file or fixtures.`}else if(a.kind!=="inspection"||!String(a.inspection||
+"").trim()||!String(a.reason||"").trim())return`Check ${a.id} needs a concrete alternative inspection and reason.`}if(e.
+criteria.some(s=>!t.checks.some(a=>a.criteria.includes(s.id))))return"The contract must cover every acceptance criterion\
+.";return null}function Qi(e,t){const n=e.criteria.map(i=>i.id);const r=i=>{if(typeof i!=="string"||n.includes(i.trim()))
+return typeof i==="string"?i.trim():i;const o=n.filter(s=>i.trim().startsWith(s)&&/^\W/.test(i.trim().slice(s.length)));
+return o.length===1?o[0]:i};for(const i of[t?.criteria,t?.challenges]){if(Array.isArray(i)){for(const o of i)if(o&&typeof o===
+"object")o.criterion=r(o.criterion)}}return t}function Gt(e,t){const n=e.criteria.map(a=>a.id);const r=Array.isArray(t?.
+criteria)?t.criteria.map(a=>a?.criterion):[];const i=n.filter(a=>!r.includes(a));const o=r.filter(a=>!n.includes(a));const s=r.
+filter((a,d)=>n.includes(a)&&r.indexOf(a)!==d);if(!i.length&&!o.length&&!s.length)return null;return`The review needs ex\
+actly one criteria assessment for each acceptance criterion, under its bare ID (${n.join(", ")}).${i.length?` Missing: ${i.
+join(", ")}.`:""}${o.length?` Not a criterion ID: ${o.map(a=>JSON.stringify(w(String(a),80))).join(", ")}.`:""}${s.length?
+` Repeated: ${[...new Set(s)].join(", ")}.`:""}`}function Xi(e,t){return(e.pair.stage==="design"||be(e))&&sn(e,t)||Gt(e,
+t)||Zt(e,t)||St(e,t)||Yt(e,t)||Ut(e,t)}function Ut(e,t){const n=e.pair;const r=new Set((Array.isArray(t?.challenges)?t.challenges:
+[]).filter(a=>Array.isArray(a?.rejectingCheckIds)&&!a.rejectingCheckIds.length).map(a=>a.criterion));const i=(Array.isArray(
+t?.criteria)?t.criteria:[]).filter(a=>["partial","unmet"].includes(a?.status)&&!r.has(a.criterion));if(!i.length||t.requiresDesignRevision===
+true)return null;if((t.rulings||[]).some(a=>a?.ruling!=="accepted")||(t.questions||[]).length)return null;if(n.stage==="\
+code"){const a=n.measurement,d=[],u=[];if(ne(e).length||e.verify&&!(a?.suite?.ran&&a.suite.passed))return null;cn(e,d,u);
+if(d.length||u.length)return null}const o=new Set(Qe(e,t).filter(a=>a?.status!=="open").map(a=>a.id));if(ze(e).some(a=>!o.
+has(a.id)))return null;if((t.findings||[]).some(a=>a?.severity!=="minor"&&String(a?.failure||"").trim()))return null;const s=i.
+length===1?"it":"them";return`${i.map(a=>`${a.criterion} is assessed ${a.status}`).join("; ")}, but no blocker or major \
+finding, open or new in this review, shows what fails ${s}. File the defect as a blocker or major finding with its failu\
+re, or assess ${s} met and file what remains as a minor finding.`}function Qe(e,t){const n=new Set(Xe(e).map(r=>r.id));return(Array.
 isArray(t?.resolutions)?t.resolutions:[]).filter(r=>!(n.has(r?.id)&&!e.pair.findings.some(i=>i.id===r.id)))}function Yt(e,t){
 const n=e.pair,r=new Set;for(const i of Qe(e,t)){if(!n.findings.some(o=>o.id===i.id)||r.has(i.id)||!["open","fixed","ref\
 uted"].includes(i.status)||!String(i.evidence||"").trim()){return`The reviewer returned an invalid or unsupported findin\
@@ -1837,6 +1837,20 @@ e values satisfy; never the code under review. Check with one command which refe
 jor: an input in the domain the task or the documentation covers where the error exceeds that tolerance (with none state\
 d, where more than half the type's significant digits are lost), or NaN, INF or an exception where a finite result exist\
 s; blocker when it happens on inputs the task names. An error within tolerance, or outside the covered domain, is minor \
+at most.`,general:`# Your lens: a second general review
+
+You have no particular lens: this is an independent second review of the stage, covering what the main reviewer covers, \
+without its conclusions. Find where the work fails the task, or satisfy yourself that it doesn't:
+- Correctness: the work against the task and every acceptance criterion, on the inputs and cases the task names and the \
+plausible ones it implies.
+- Regressions: behaviour that worked at the base revision and doesn't now, including anything a fix changed.
+- Missing requirements: what the original task asks for that the work leaves out or does only in part.
+- Tests: a plausible wrong implementation, or a defect in this one, that every planned or written check would pass.
+
+Evidence: repository evidence for each finding: the file:line or design passage, the concrete input or situation, and wh\
+at goes wrong, shown by a probe in your checkout where you can. At the design stage, argue from the design and the code \
+it builds on. Major: a requirement or criterion the work does not meet, a regression, or a wrong result on a plausible i\
+nput; blocker when it happens on the task's main path. A preference, or a concern with no input that shows it, is minor \
 at most.`};function Vs(e,t,n,r){const i=e.pair,o=i.stage==="design",s=I(e),a=X(e);const d=i.readings.filter(l=>l.status===
 "accepted").map(({id:l,requirement:h,reading:g})=>({id:l,requirement:h,reading:g}));const u=O(e).map(({id:l,severity:h,statement:g,
 lens:v})=>({id:l,severity:h,statement:g,...v?{lens:v}:{}}));return`You are a focused reviewer in a pair workflow, review\
@@ -1894,10 +1908,11 @@ ${Rn}
 ${JSON.stringify(u)}
 These are already filed. Don't file a defect one of them already covers; file only what is new.
 
-Return findings through your lens only: correctness against the criteria, and every other concern, is the main reviewer'\
-s. Keep the scope to what the change introduced or touched, or what the task makes relevant: a problem that was already \
-there, in code the change doesn't touch, is out of scope. Put optional improvements in suggestions. Return complete=fals\
-e if you cannot finish the review.`}function Qs(e){const t=e.pair.liveChecks||[];return t.length?`
+${t.lens==="general"?"":"Return findings through your lens only: correctness against the criteria, and every other conce\
+rn, is the main reviewer's. "}Keep the scope to what the change introduced or touched, or what the task makes relevant: \
+a problem that was already there, in code the change doesn't touch, is out of scope. Put optional improvements in sugges\
+tions. Return complete=false if you cannot finish the review.`}function Qs(e){const t=e.pair.liveChecks||[];return t.length?
+`
 # Live checks
 ${JSON.stringify(t)}
 These criteria are checked in this run only against a stand-in for something outside it, and the user runs each live che\

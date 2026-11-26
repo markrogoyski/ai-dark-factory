@@ -3125,3 +3125,12 @@ test('the numerical lens prompt has reviewed golden coverage', async () => {
   assert.ok(lenses.every(c => c.prompt.includes('# Your lens: numerical accuracy') && c.prompt.includes('never the code under review')))
   goldenCalls('pair-lens-numerical', lenses)
 })
+
+test('the general lens prompt, the control for benchmarking lenses, has reviewed golden coverage', async () => {
+  const { calls } = await run({ native: true, args: { lenses: ['general'] } })
+  const lenses = calls.filter(c => c.kind === 'lens')
+  assert.equal(lenses.length, 2)
+  assert.ok(lenses.every(c => c.prompt.includes('# Your lens: a second general review') && c.prompt.includes('no particular lens')))
+  assert.ok(lenses.every(c => !c.prompt.includes('Return findings through your lens only')), 'a general review does not leave correctness to the main reviewer')
+  goldenCalls('pair-lens-general', lenses)
+})
