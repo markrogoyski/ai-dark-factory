@@ -2980,17 +2980,58 @@ test('a lens finding at design keeps the run at the design stage until the main 
   assert.ok(calls.filter(c => c.kind === 'author')[1].prompt.includes('# Stage: design'))
 })
 
-test('a lens finding at the design allowance stops for the user with it counted; implement carries it into code', async () => {
-  const { result } = await run({ args: { lenses: ['security'], maxDesignReviews: 1 },
+// An author whose design changes every turn, so a review that closes nothing isn't a stall.
+let revision = 0
+const revising = a => ({ ...a, design: `${a.design} Revision ${++revision}.` })
+
+test('a lens finding after the design allowance\'s last review gets one more design review, and the main reviewer closes it', async () => {
+  const { result, logs } = await run({ args: { lenses: ['security'], maxDesignReviews: 1, maxReviews: 3 }, author: revising,
+    lens: (v, lens, call) => onCode(call) ? v : { ...v, findings: [major('Unchecked path join.')] },
+    review: (r, n) => {
+      if (n === 2) r.resolutions = [{ id: 'P1', status: 'fixed', evidence: 'The design now resolves the path and checks it stays under the directory.' }]
+      return r
+    } })
+  assert.equal(result.status, 'done')
+  assert.deepEqual(result.reviews.map(r => r.stage), ['design', 'design', 'code'], 'the granted review leaves the code stage its own')
+  assert.deepEqual(result.lensGrants, [{ stage: 'design', label: 'pair-design-1', review: 1 }])
+  assert.ok(logs.some(l => l.includes('The lens findings came after the design stage\'s last review, so it gets one more: 4 reviews in all, 2 of them for the design.')), logs.join('\n'))
+})
+
+test('a lens finding after the last review of the budget gets one more code review', async () => {
+  const { result } = await run({ args: { lenses: ['performance'], maxReviews: 2 },
+    lens: (v, lens, call) => onCode(call) ? { ...v, findings: [major('The lookup scans the whole index for every query.')] } : v,
+    review: (r, n) => {
+      if (n === 3) r.resolutions = [{ id: 'P1', status: 'fixed', evidence: 'probe-scale.py: 10x input now 9.8x time, was 97x.' }]
+      return r
+    } })
+  assert.equal(result.status, 'done')
+  assert.deepEqual(result.reviews.map(r => r.stage), ['design', 'code', 'code'])
+  assert.deepEqual(result.lensGrants.map(g => g.stage), ['code'])
+})
+
+test('a lens finding before the stage\'s last review gets no extra review', async () => {
+  const { result } = await run({ args: { lenses: ['security'] },
+    lens: (v, lens, call) => onCode(call) ? v : { ...v, findings: [major('Unchecked path join.')] },
+    review: (r, n) => {
+      if (n === 2) r.resolutions = [{ id: 'P1', status: 'fixed', evidence: 'The design checks the path.' }]
+      return r
+    } })
+  assert.equal(result.status, 'done')
+  assert.equal(result.lensGrants, undefined)
+})
+
+test('a lens finding still open after the granted design review stops for the user with it counted', async () => {
+  const { result } = await run({ args: { lenses: ['security'], maxDesignReviews: 1 }, author: revising,
     lens: (v, lens, call) => onCode(call) ? v : { ...v, findings: [major('Unchecked path join.')] } })
   assert.equal(result.status, 'needs-user')
   assert.equal(result.questions[0].kind, 'design')
+  assert.match(result.questions[0].question, /used its review allowance \(2 of 2 design reviews\)/)
   assert.match(result.questions[0].question, /review 1: 0 new findings, and 1 from the lenses after it; open 1 major/)
   assert.match(result.questions[0].question, /P1 \(major\) Unchecked path join/)
 })
 
 test('a design allowance stop commits the handled lens failure at the stop, before the closing turns', async () => {
-  const { result, events } = await run({ commits: true, args: { lenses: ['performance', 'security'], maxDesignReviews: 1 },
+  const { result, events } = await run({ commits: true, args: { lenses: ['performance', 'security'], maxDesignReviews: 1 }, author: revising,
     lens: (v, lens, call) => onCode(call) ? v : lens === 'performance' ? { ...v, findings: [major('Unchecked path join.')] } : null })
   assert.equal(result.status, 'needs-user')
   assert.ok(result.resumable)
@@ -3078,15 +3119,15 @@ test('a run limit during a lens pass ends the run; it never reads as a failed le
 })
 
 test('a design allowance stop over a lens finding continues with implement: true, the finding carried into code', async () => {
-  const { result } = await run({ args: { lenses: ['security'], maxDesignReviews: 1, clarifications: [{ id: 'Q1', answer: 'Build it; fix the join in code.', implement: true }] },
+  const { result } = await run({ args: { lenses: ['security'], maxDesignReviews: 1, clarifications: [{ id: 'Q1', answer: 'Build it; fix the join in code.', implement: true }] }, author: revising,
     lens: (v, lens, call) => onCode(call) ? v : { ...v, findings: [major('Unchecked path join.')] },
     review: (r, n) => {
-      if (n === 2) r.findings = []
-      if (n === 3) r.resolutions = [{ id: 'P1', status: 'fixed', evidence: 'probe-traversal.py on the snapshot: ../ is refused.' }]
+      if (n === 3) r.findings = []
+      if (n === 4) r.resolutions = [{ id: 'P1', status: 'fixed', evidence: 'probe-traversal.py on the snapshot: ../ is refused.' }]
       return r
     } })
   assert.equal(result.status, 'done')
-  assert.deepEqual(result.reviews.map(r => r.stage), ['design', 'code', 'code'])
+  assert.deepEqual(result.reviews.map(r => r.stage), ['design', 'design', 'code', 'code'])
   assert.deepEqual(result.findings.map(f => [f.id, f.lens, f.stage, f.status]), [['P1', 'security', 'design', 'fixed']])
   assert.deepEqual(result.lenses.map(x => x.stage), ['design', 'code'])
 })

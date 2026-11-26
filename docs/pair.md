@@ -330,7 +330,11 @@ it, and the **main reviewer** resolves it. It is told that a lens never checks a
 blocker or major lens finding needs the failure re-checked on the revised work with a probe it
 cites, and refuting one needs the concrete reason the lens's argument fails. Minor lens findings
 carry into code review from the design, and join the polish pass at code. Lens reviews spend
-none of `maxReviews`; the reviews that follow up on their findings do.
+none of `maxReviews`; the reviews that follow up on their findings do. When a lens takes back an
+approval that came on the stage's last review (the design's last allowed review, or the last of
+the budget at code), the stage gets one more review, so the main reviewer checks the fix instead
+of the run stopping on findings no review was left to resolve: at most one per stage, recorded in
+`lensGrants` in the result and as a line in the run story.
 
 A lens doesn't run again after a return to design or a later code round, so a design revised
 after a code review sent the work back has had no lens review: `lenses` in the result records

@@ -3211,7 +3211,7 @@ function pairOutcomeFacts(S) {
   const p = S.pair, o = S.pairOptions
   const byStage = stage => p.reviews.filter(r => r.stage === stage).length
   return `- Outcome: the pair strategy, ${o.author.name} authoring and ${o.reviewer.name} reviewing; ` +
-    `${p.reviews.length} of at most ${o.maxReviews} reviews (design ${byStage('design')}${o.design !== false && o.maxDesignReviews ? `, asking the user after every ${o.maxDesignReviews} without approval` : ''}, code ${byStage('code')}), ended at the ${p.stage} stage` +
+    `${p.reviews.length} of at most ${o.maxReviews + (p.lensGrants || []).length} reviews (design ${byStage('design')}${o.design !== false && o.maxDesignReviews ? `, asking the user after every ${o.maxDesignReviews} without approval` : ''}, code ${byStage('code')}), ended at the ${p.stage} stage` +
     `${p.polish ? `; a polish pass on minor ${p.polish.minors.join(', ')}, ${p.polish.discarded ? `set aside (${oneLine(p.polish.discarded, 160)})` : 'kept'}` : ''}` +
     `${p.stop ? ` (${oneLine(p.stop, 200)})` : ''}. Findings: ${p.findings.length ? countsOf(p.findings, f => `${f.stage} ${f.severity} ${f.status}`) : 'none'}. ` +
     `Verification command: ${S.verify ? `\`${oneLine(S.verify, 200)}\`` : 'none'}.` +
@@ -5927,14 +5927,33 @@ function pairLensLine(S, pass) {
 // design from the code stage included; the total budget bounds it as always.
 function pairDesignAllowance(S) {
   const continued = (S.pair.decisions || []).filter(d => d.kind === 'design' && !d.implement).length
-  return S.pairOptions.maxDesignReviews * (1 + continued)
+  return S.pairOptions.maxDesignReviews * (1 + continued) + (S.pair.lensGrants || []).filter(g => g.stage === 'design').length
+}
+
+// The total review budget: maxReviews, and one more for every lens grant (pairLensGrant).
+function pairReviewBudget(S) {
+  return S.pairOptions.maxReviews + (S.pair.lensGrants || []).length
+}
+
+// After a lens pass took back the main reviewer's approval with a blocker or major: when that
+// approval came on the last review the stage could spend (the design allowance, or the total
+// budget at code), the stage gets one more review, so the main reviewer can check the fix rather
+// than the run stopping on findings no review was left to resolve. At most one per stage, as a
+// lens pass is. Returns the grant, or null.
+function pairLensGrant(S, label) {
+  const p = S.pair
+  const capped = p.stage === 'design' ? p.reviews.filter(r => r.stage === 'design').length >= pairDesignAllowance(S) : p.reviews.length >= pairReviewBudget(S)
+  if (!capped || (p.lensGrants || []).some(g => g.stage === p.stage)) return null
+  const grant = { stage: p.stage, label, review: p.reviews.length }
+  ;(p.lensGrants ||= []).push(grant)
+  return grant
 }
 
 // After a design review that did not approve the design: whether the design has spent its
 // allowance, with budget left for the user's choice to buy anything.
 function pairDesignCapped(S) {
   const p = S.pair
-  return pairDesigned(S) && p.stage === 'design' && p.reviews.length < S.pairOptions.maxReviews &&
+  return pairDesigned(S) && p.stage === 'design' && p.reviews.length < pairReviewBudget(S) &&
     p.reviews.filter(r => r.stage === 'design').length >= pairDesignAllowance(S)
 }
 
@@ -5953,10 +5972,10 @@ function pairDesignStopReason(S) {
 function pairDesignQuestion(S) {
   const p = S.pair, o = S.pairOptions, open = pairOpen(S).filter(f => f.stage === 'design')
   const rounds = (p.designRounds || []).map(r => `review ${r.review}: ${plural(r.fresh, 'new finding')}${r.lens ? `, and ${r.lens} from the lenses after it` : ''}; open ${pairSeverities(r) || 'none'}; design ${r.words} words`).join('. ')
-  const left = o.maxReviews - p.reviews.length
+  const budget = pairReviewBudget(S), left = budget - p.reviews.length
   return `${pairDesignStopReason(S)} Design rounds: ${rounds}. ` +
     `Open design findings: ${open.map(f => `${f.id} (${f.severity}) ${pairBrief(f.statement, 160)}`).join('; ') || 'none'}${open.length ? '.' : ''} ` +
-    `${plural(left, 'review')} of ${o.maxReviews} remain. Choose one. (a) Continue the design: answer with a scope decision the author and reviewer then follow, ` +
+    `${plural(left, 'review')} of ${budget} remain. Choose one. (a) Continue the design: answer with a scope decision the author and reviewer then follow, ` +
     `for example narrow the scope, or accept named findings as documented residuals; the design gets up to ${plural(o.maxDesignReviews, 'more review')}. ` +
     '(b) Start the implementation now: answer with implement: true; the open design findings carry into code review as open items, and each blocker or major one still blocks readiness until the reviewer closes it. ' +
     '(c) Stop: don\'t continue this run.'
@@ -6022,7 +6041,7 @@ function pairReviewLine(S, review, before) {
   const verdict = ready.state === 'ready' ? 'approved' : ready.state === 'blocked' ? 'changes requested'
     : ready.state === 'unverified' ? 'nothing open, but the snapshot could not be measured'
     : `incomplete (${pairBrief(ready.incomplete[0] || 'no reason recorded', 160)})`
-  const out = [`${p.stage === 'design' ? 'Design' : 'Code'} review ${p.reviews.length}/${S.pairOptions.maxReviews} by ${S.pairOptions.reviewer.name}: ${verdict}.`]
+  const out = [`${p.stage === 'design' ? 'Design' : 'Code'} review ${p.reviews.length}/${pairReviewBudget(S)} by ${S.pairOptions.reviewer.name}: ${verdict}.`]
   for (const [status, word] of [['fixed', 'Fixed'], ['refuted', 'Refuted']]) {
     const ids = (review.resolutions || []).filter(r => r.status === status).map(r => r.id)
     if (ids.length) out.push(`${word} ${ids.join(', ')}.`)
@@ -6050,7 +6069,7 @@ function pairQuestionsLine(S, kind, questions) {
 }
 
 function pairEndLine(S, status, ready) {
-  const p = S.pair, reviews = `${plural(p.reviews.length, 'review')} of ${S.pairOptions.maxReviews}`
+  const p = S.pair, reviews = `${plural(p.reviews.length, 'review')} of ${pairReviewBudget(S)}`
   if (status === 'done' && ready.state === 'ready') return `Ready after ${reviews}.`
   if (status === 'needs-user') return `Stopped after ${reviews} for the user's answers.`
   return `Stopped after ${reviews} (${status}, readiness ${ready.state}): ${sentence(pairBrief(p.stop, 300) || 'no reason recorded')}`
@@ -6119,7 +6138,7 @@ function pairResult(S, status = 'blocked') {
   const highlights = pairHighlights(S), minors = pairMinorSection(S)
   const lenses = pairLensSeats(S)
   const report = [`Pair: ${S.pairOptions.author.name} authors; ${S.pairOptions.reviewer.name} reviews.${lenses.length ? ` Lenses: ${lenses.map(a => `${a.lens} (${a.name})`).join(', ')}.` : ''}`,
-    `Readiness: ${ready.state}${pending.length ? `; live checks pending: ${pending.join(', ')}` : ''}. Reviews: ${p.reviews.length}/${S.pairOptions.maxReviews}.`,
+    `Readiness: ${ready.state}${pending.length ? `; live checks pending: ${pending.join(', ')}` : ''}. Reviews: ${p.reviews.length}/${pairReviewBudget(S)}.`,
     ...live.map(c => `Live check for ${c.criterion}: ${c.check}${c.reason ? ` (${c.reason})` : ''}`),
     `Verification: ${!S.verify ? 'no automated gate configured; no test pass claimed' : !m?.suite?.ran ? 'not run on a final snapshot' : m.suite.passed ? 'passed on the reviewed snapshot' : 'failed on the reviewed snapshot'}.`,
     ...(Object.keys(overrides).length ? [`Verification overrides: the gate ran with explicit environment overrides from verification.json: ${Object.keys(overrides).sort().join(', ')}.`] : []),
@@ -6155,7 +6174,7 @@ function pairResult(S, status = 'blocked') {
     room: S.run?.room || null, refs: S.refs, stage: p.stage, stopReason: p.stop,
     design: p.design, testContract: p.approvedContract || p.testContract, replayMapping: p.replayMapping,
     author: S.pairOptions.author.name, reviewer: S.pairOptions.reviewer.name,
-    reviews: p.reviews, ...(p.polish ? { polish: p.polish } : {}), ...(lenses.length ? { lenses: p.lensPasses || [] } : {}), findings: p.findings, readings: p.readings, spec: p.spec, liveChecks: live, questions, decisions: p.decisions, unusedAnswers: unused,
+    reviews: p.reviews, ...(p.polish ? { polish: p.polish } : {}), ...(lenses.length ? { lenses: p.lensPasses || [], ...(p.lensGrants?.length ? { lensGrants: p.lensGrants } : {}) } : {}), findings: p.findings, readings: p.readings, spec: p.spec, liveChecks: live, questions, decisions: p.decisions, unusedAnswers: unused,
     ...(resumable ? { resumable: true, resumeSteps } : {}), notes: S.notes,
     report: { markdown: report },
     final: { author: 'A', model: S.pairOptions.author.name, summary: p.author?.summary || '',

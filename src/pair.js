@@ -21,7 +21,7 @@ async function pairRun() {
   }
   const p = S.pair
   log(`pair: ${S.pairOptions.author.name} authors; ${S.pairOptions.reviewer.name} reviews; budget ${S.pairOptions.maxReviews} reviews${pairDesigned(S) ? `, the design asking the user after ${S.pairOptions.maxDesignReviews}` : '; no design stage'}`)
-  while (p.reviews.length < S.pairOptions.maxReviews) {
+  while (p.reviews.length < pairReviewBudget(S)) {
     let label = `pair-${p.stage}-${p.reviews.length + 1}`
     p.label = label
     phase(p.stage === 'design' ? 'Design' : 'Implement')
@@ -102,10 +102,13 @@ async function pairRun() {
     let ready = pairReadiness(S)
     // A stage the main reviewer approved goes to the lenses first, once per stage. A blocker or
     // major they find takes the approval back, and the rest of this pass runs as for any review
-    // that did not approve: the stall check, the design allowance, the budget.
+    // that did not approve: the stall check, the design allowance, the budget. When the approval
+    // came on the stage's last review, the stage gets one more (pairLensGrant).
     if (ready.state === 'ready' && pairLensesDue(S)) {
       await pairLensPass(label)
       ready = pairReadiness(S)
+      const grant = ready.state === 'blocked' ? pairLensGrant(S, label) : null
+      if (grant) pairMilestone(`The lens findings came after the ${grant.stage} stage's last review, so it gets one more: ${pairReviewBudget(S)} reviews in all${grant.stage === 'design' ? `, ${pairDesignAllowance(S)} of them for the design` : ''}.`)
     }
     if (ready.state === 'ready') {
       if (p.stage === 'code') return pairPolishDue(S) ? pairPolish(transportModel) : pairResult(S, 'done')
@@ -157,7 +160,7 @@ async function pairRun() {
       p.lastReview = null
     }
   }
-  p.stop = `Review budget exhausted (${S.pairOptions.maxReviews}); work remains unresolved.`
+  p.stop = `Review budget exhausted (${pairReviewBudget(S)}); work remains unresolved.`
   return pairResult(S)
 }
 

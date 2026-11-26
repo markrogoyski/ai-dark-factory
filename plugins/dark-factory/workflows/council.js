@@ -1974,10 +1974,10 @@ ${xt(e,t,{round:t,text:"a question about the request reached the escalation thre
 
 ${kt(e,null)}`].join("\n\n")+Se(e)}}function Po(e){const t=e.pair,n=e.pairOptions;const i=r=>t.reviews.filter(o=>o.stage===
 r).length;return`- Outcome: the pair strategy, ${n.author.name} authoring and ${n.reviewer.name} reviewing; ${t.reviews.
-length} of at most ${n.maxReviews} reviews (design ${i("design")}${n.design!==false&&n.maxDesignReviews?`, asking the us\
-er after every ${n.maxDesignReviews} without approval`:""}, code ${i("code")}), ended at the ${t.stage} stage${t.polish?
-`; a polish pass on minor ${t.polish.minors.join(", ")}, ${t.polish.discarded?`set aside (${y(t.polish.discarded,160)})`:
-"kept"}`:""}${t.stop?` (${y(t.stop,200)})`:""}. Findings: ${t.findings.length?re(t.findings,r=>`${r.stage} ${r.severity}\
+length} of at most ${n.maxReviews+(t.lensGrants||[]).length} reviews (design ${i("design")}${n.design!==false&&n.maxDesignReviews?
+`, asking the user after every ${n.maxDesignReviews} without approval`:""}, code ${i("code")}), ended at the ${t.stage} \
+stage${t.polish?`; a polish pass on minor ${t.polish.minors.join(", ")}, ${t.polish.discarded?`set aside (${y(t.polish.discarded,
+160)})`:"kept"}`:""}${t.stop?` (${y(t.stop,200)})`:""}. Findings: ${t.findings.length?re(t.findings,r=>`${r.stage} ${r.severity}\
  ${r.status}`):"none"}. Verification command: ${e.verify?`\`${y(e.verify,200)}\``:"none"}.`+(n.lenses?` Lenses: ${(t.lensPasses||
 []).map(r=>`${r.lens} by ${r.model} at ${r.stage} (${r.ok?`${r.findings.join(", ")||"no findings"}`:"no usable review"})`).
 join("; ")||`${n.lenses.join(", ")}, none ran`}.`:"")+(t.asked?.length?` Questions for the user: ${t.asked.map(r=>`${r.id}\
