@@ -126,6 +126,24 @@ function parseArgs(a, switches = {}, values = {}) {
   return { task: rest, ...out }
 }
 
+// The args a resumed run passes for a run launched with a string whose leading flags parseArgs
+// read: the flags as keys and the task without them, because a resume takes object args and an
+// object's task is taken literally. Null for object args and for a string without flags, where
+// "the same args as an object" ({task: <that string>}) is already exact. Kept on S as launchArgs.
+function launchArgs(input, parsed) {
+  if (typeof input !== 'string' || !parsed || parsed.task === input) return null
+  const { explain, ...rest } = parsed
+  return rest
+}
+
+// How a resume instruction names the args to pass: `asLaunched` (its wording for the args as the
+// user gave them) unless the run was launched with a flagged string; then the object itself.
+// A Factory tier child finds it in S.factory, which carries it from the factory's run.
+function resumeArgs(S, asLaunched) {
+  const given = S.launchArgs || S.factory?.launchArgs
+  return given ? `exactly this object: ${JSON.stringify(given)}` : asLaunched
+}
+
 const IMPLEMENT_RE =
   /\b(implement|fix|add|writ(e|ing)|build|refactor|migrat\w*|port|rename|remove|delete|optimi[sz]\w*|patch|introduce|support)\b/i
 
@@ -3042,8 +3060,8 @@ function specQuestions(S, qs) {
       :
       `Before any seat started, the spec review found ${qs.length === 1 ? 'a question' : 'questions'} about the request that the code and the task don't settle, ` +
       'and this run was told to ask rather than assume (spec: "ask"). Ask the user (AskUserQuestion works well: offer each question\'s readings as options; the first is the most conservative). ' +
-      `Then resume the same run: Workflow({name: "${workflowCall(S.workflowName)}", resumeFromRunId: <this run's id>, args: <exactly the args you launched with, as an object; ` +
-      'if you passed a plain string, use {task: <that string>}>, plus clarifications: [<any earlier clarifications, unchanged>, {id, answer}, …]}). ' +
+      `Then resume the same run: Workflow({name: "${workflowCall(S.workflowName)}", resumeFromRunId: <this run's id>, args: <${resumeArgs(S, 'exactly the args you launched with, as an object; if you passed a plain string, use {task: <that string>}')}>, ` +
+      'plus clarifications: [<any earlier clarifications, unchanged>, {id, answer}, …]}). ' +
       'The review replays from cache, the criteria are amended to the answers, and the council starts. Workspaces persist on disk, so this works only from this session.',
   }
 }
@@ -3413,8 +3431,8 @@ function needsUser(S, k, qs) {
       `${qs.length === 1 ? 'A question' : 'Questions'} reached the escalation threshold (${escalateAt(S)} seats) after ${roundTag(k)}: ` +
       'the council believes the request itself is ambiguous. First show the user report.markdown, the debate so far, with the seat-to-model reveal, so they can see what prompted the question. ' +
       'Then ask (AskUserQuestion works well; show each seat\'s assumption as an option). ' +
-      `Then resume the same run: Workflow({name: "${workflowCall(S.workflowName)}", resumeFromRunId: <this run's id>, args: <exactly the args you launched with, as an object; ` +
-      `if you passed a plain string, use {task: <that string>}>, plus clarifications: [<any earlier clarifications, unchanged>, {id, answer, afterRound: ${k}}, …]}). ` +
+      `Then resume the same run: Workflow({name: "${workflowCall(S.workflowName)}", resumeFromRunId: <this run's id>, args: <${resumeArgs(S, 'exactly the args you launched with, as an object; if you passed a plain string, use {task: <that string>}')}>, ` +
+      `plus clarifications: [<any earlier clarifications, unchanged>, {id, answer, afterRound: ${k}}, …]}). ` +
       'Completed rounds replay from cache; the debate continues with the answers. Workspaces and Codex and Gemini threads persist on disk, so this works only from this session.',
   }
 }
@@ -3643,7 +3661,7 @@ function needsTier(S, push, intake) {
       `Ask the user in one short message whether to keep ${push.asked} or switch to ${push.recommended}, with intake's reason. ` +
       (S.host === 'codex'
         ? `Rerun the runner with the original args file and tierConfirmed: true to keep it, or tier: "${push.recommended}" to switch. This starts a new run. `
-        : `To keep it: Workflow({name: "dark-factory:factory", resumeFromRunId: <this run's id>, args: <exactly the args you launched with, as an object>, plus tierConfirmed: true}). ` +
+        : `To keep it: Workflow({name: "dark-factory:factory", resumeFromRunId: <this run's id>, args: <${resumeArgs(S, 'exactly the args you launched with, as an object')}>, plus tierConfirmed: true}). ` +
           `To switch: the same call with tier: "${push.recommended}" instead. Intake replays from cache either way. `) +
       'A kept tier is only where the run starts: if the evidence shows it is too low, the run still hands the work up.',
   }
@@ -3662,12 +3680,12 @@ function needsSplit(S, items, intake) {
       `Show the user the pieces (items[]: title, estimated tier, and the earlier pieces each builds on) and ask in one short message: run them one at a time (recommended), or the whole task as one ${pinned || tier} run. ` +
       (S.host === 'codex'
         ? 'One at a time: rerun the runner for each piece in order, preserving the original args and replacing task with that piece\'s task, so plan, context and the rest carry over. '
-        : 'One at a time: for each piece in order, Workflow({name: "dark-factory:factory", args: <the args you launched with>, with task replaced by the piece\'s task}), so plan, context and the rest carry over. ') +
+        : `One at a time: for each piece in order, Workflow({name: "dark-factory:factory", args: <${resumeArgs(S, 'the args you launched with')}>, with task replaced by the piece's task}), so plan, context and the rest carry over. `) +
       'Each run starts from HEAD and stops on a dirty tree, so present each result as usual and wait for the user to commit it before the next piece starts. ' +
       `Don't pin the estimated tiers: each run's intake picks its own${pinned ? `. The user pinned ${pinned} for the whole task; ask whether it applies to each piece` : ''}. ` +
       (S.host === 'codex'
         ? 'As one: rerun the runner with the original args and noSplit: true. This starts a new run.'
-        : 'As one: Workflow({name: "dark-factory:factory", resumeFromRunId: <this run\'s id>, args: <exactly the args you launched with, as an object>, plus noSplit: true}). Intake replays from cache.'),
+        : `As one: Workflow({name: "dark-factory:factory", resumeFromRunId: <this run's id>, args: <${resumeArgs(S, 'exactly the args you launched with, as an object')}>, plus noSplit: true}). Intake replays from cache.`),
   }
 }
 
@@ -5465,10 +5483,10 @@ function pairResumeSteps(S, via, hostRunDir, questions = S.pair.questions, post 
   const ids = questions.map(q => q.id).join(', ')
   const entries = '[<any earlier clarifications, unchanged>, {id, answer}, …]'
   const how = via === 'native'
-    ? `To continue this ${slash} run, in this same Claude Code session only, call Workflow({name: "${workflowCall(name)}", resumeFromRunId: <this run's id>, args: <the same args as before, as an object (if you passed a plain string, use {task: <that string>}), plus clarifications: ${entries}>}). The turns before this stop replay from the session's cache; another session has no such cache.`
+    ? `To continue this ${slash} run, in this same Claude Code session only, call Workflow({name: "${workflowCall(name)}", resumeFromRunId: <this run's id>, args: <${resumeArgs(S, 'the same args as before, as an object (if you passed a plain string, use {task: <that string>})')}, plus clarifications: ${entries}>}). The turns before this stop replay from the session's cache; another session has no such cache.`
     : via === 'codex'
       ? `To continue this ${S.factory ? `${slash} ` : ''}run, write a JSON file holding {"clarifications": ${entries}} and run dark-factory-codex --resume ${shp(hostRunDir)} --args-file <that file>. The runner checks every answer before any turn and replays the turns before this stop from its checkpoint.`
-      : `To continue this run, call ${slash} again with the same args plus runtime: "cli", resume: "${hostRunDir}" and clarifications: ${entries}. The runner checks every answer before any turn and replays the turns before this stop from its checkpoint.`
+      : `To continue this run, call ${slash} again with ${resumeArgs(S, 'the same args')} plus runtime: "cli", resume: "${hostRunDir}" and clarifications: ${entries}. The runner checks every answer before any turn and replays the turns before this stop from its checkpoint.`
   return `This run stopped for the user's answers. Show questions[] to the user, each under its ID with what it is about, and ask for an answer to every one (${ids}). ` +
     'An answer is {id, answer}; one to a question of kind criterion may also give criterion (the criterion\'s new text) or drop: true (to remove it). ' +
     (questions.some(q => q.kind === 'design') ? 'One to a question of kind design continues the design with the answer as a scope decision, or, with implement: true, starts the implementation with the open design findings carried into code review; to stop, don\'t continue the run. ' : '') +

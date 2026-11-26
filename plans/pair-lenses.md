@@ -136,11 +136,6 @@ as any other finding. Without lenses, a run is unchanged, byte for byte.
 
 ### Out of scope
 
-- The native resume steps tell the orchestrator to pass a string task as `{task: <string>}`,
-  which drops its leading flags (`--lenses`, and equally `--author` or `--no-design`). That
-  predates lenses. Parsing flags out of an object's task was tried and reverted, because it
-  rewrote literal tasks that start with `--`. The fix belongs in the resume steps.
-
 - A lens re-check of its own findings. The main reviewer resolves them. If live runs show
   generalists accepting weak performance fixes, add a re-check then.
 - Factory and run-plan passing `lenses` through. Factory's Pair takes Factory's args. Add the

@@ -192,7 +192,7 @@ async function answerBrief(reviewed, carried, held, raised, briefFile) {
   }
   if (open.length) {
     const how = hostRuntime ? 'Resume the saved hostRunDir with --resume and an args file' :
-      `Resume this dark-factory:${S.workflowName} workflow in the same session using resumeFromRunId and the original arguments`
+      `Resume this dark-factory:${S.workflowName} workflow in the same session using resumeFromRunId and ${resumeArgs(S, 'the original arguments')}`
     const resumeSteps = `${how}, appending {id, answer} entries to clarifications. Keep earlier answers unchanged.`
     return { status: 'needs-user', task: S.task, questions: open, decisions, resumable: true, resumeSteps,
       forTheOrchestrator: 'Ask all questions together. Show both outcomes, the recommendation and what the answer changes. ' + resumeSteps }

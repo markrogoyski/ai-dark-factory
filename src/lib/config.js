@@ -22,6 +22,24 @@ function parseArgs(a, switches = {}, values = {}) {
   return { task: rest, ...out }
 }
 
+// The args a resumed run passes for a run launched with a string whose leading flags parseArgs
+// read: the flags as keys and the task without them, because a resume takes object args and an
+// object's task is taken literally. Null for object args and for a string without flags, where
+// "the same args as an object" ({task: <that string>}) is already exact. Kept on S as launchArgs.
+function launchArgs(input, parsed) {
+  if (typeof input !== 'string' || !parsed || parsed.task === input) return null
+  const { explain, ...rest } = parsed
+  return rest
+}
+
+// How a resume instruction names the args to pass: `asLaunched` (its wording for the args as the
+// user gave them) unless the run was launched with a flagged string; then the object itself.
+// A Factory tier child finds it in S.factory, which carries it from the factory's run.
+function resumeArgs(S, asLaunched) {
+  const given = S.launchArgs || S.factory?.launchArgs
+  return given ? `exactly this object: ${JSON.stringify(given)}` : asLaunched
+}
+
 const IMPLEMENT_RE =
   /\b(implement|fix|add|writ(e|ing)|build|refactor|migrat\w*|port|rename|remove|delete|optimi[sz]\w*|patch|introduce|support)\b/i
 

@@ -164,7 +164,8 @@ async function runOnce(options = {}) {
   }
   const panel = () => { throw new Error('Pair must not launch a panel') }
   const phase = title => phases.push(title), log = line => logs.push(line)
-  const args = { task: 'Implement the behavior', repo: '/repo', ...(options.factory || options.child || !options.brief ? { brief: false } : {}), ...(options.native ? {} : { host: 'codex' }), ...options.args }
+  // options.stringArgs launches with a string instead, as a user's /pair text arrives.
+  const args = options.stringArgs ?? { task: 'Implement the behavior', repo: '/repo', ...(options.factory || options.child || !options.brief ? { brief: false } : {}), ...(options.native ? {} : { host: 'codex' }), ...options.args }
   const host = { agent, parallel: panel, pipeline: null, phase, log, budget, factoryRuntime: runtime }
   let result, ran = null, returned = null
   if (options.child || options.via === 'candidate') {
@@ -244,6 +245,49 @@ test('pair selects the author and opposite-vendor reviewer without council roles
   assert.deepEqual([retro({}), retro({ author: 'opus', reviewer: 'sonnet' }), retro({ author: 'gemini', reviewer: 'argon' }), L.parsePairConfig('x').roles.retro],
     ['astra', 'sonnet', 'gemini', undefined])
   for (const key of ['tier', 'seats', 'audit', 'roles', 'evidence']) assert.throws(() => L.parsePairConfig({ task: 'x', [key]: false }), /not a pair option/)
+})
+
+// A resume takes object args, whose task is taken literally, so a string's leading flags would
+// become task text. The steps give the parsed object instead, and it parses to the same config.
+test('resume: a string launched with flags resumes with its parsed args object, to the same config', () => {
+  const input = '--author sonnet --reviewer opus --max-reviews 6 --max-design-reviews 2 --lenses tests,security --no-design --no-retro --no-brief Fix the cache'
+  const config = L.parsePairConfig(input)
+  const launched = L.launchArgs(input, config.raw)
+  assert.deepEqual(launched, { task: 'Fix the cache', author: 'sonnet', reviewer: 'opus', maxReviews: '6', maxDesignReviews: '2', lenses: 'tests,security', design: false, retro: false, brief: false })
+  const S = { ...config, launchArgs: launched, pair: { questions: [{ id: 'Q1', kind: 'scope' }] } }
+  const steps = L.pairResumeSteps(S, 'native', '<hostRunDir>')
+  const emitted = steps.match(/args: <exactly this object: (\{.*?\}), plus clarifications: \[<any earlier clarifications, unchanged>, \{id, answer\}, …\]>\}\)/)
+  assert.ok(emitted, steps)
+  assert.doesNotMatch(steps, /plain string/)
+  const resumed = L.parsePairConfig(JSON.parse(emitted[1]))
+  assert.deepEqual(resumed, config)
+  assert.equal(resumed.task, 'Fix the cache')
+  assert.deepEqual([resumed.pairOptions.lenses, resumed.pairOptions.design, resumed.pairOptions.maxReviews, resumed.pairOptions.maxDesignReviews, resumed.lineup[0].key, resumed.auditors[0].key],
+    [['tests', 'security'], false, 6, 2, 'sonnet', 'opus'])
+  // runtime: "cli" names the object beside runtime and resume, which the steps add.
+  const cli = L.pairResumeSteps({ ...S, launchArgs: { task: 'Fix the cache', lenses: 'tests' } }, 'cli', '/repo/.council/host-x')
+  assert.match(cli, /call \/pair again with exactly this object: \{"task":"Fix the cache","lenses":"tests"\} plus runtime: "cli", resume: "\/repo\/\.council\/host-x"/)
+  // A Factory tier child finds the factory's object in S.factory.
+  const factory = L.pairResumeSteps({ ...config, factory: { launchArgs: { task: 'Fix the cache', tier: 'simple' } }, pair: S.pair }, 'native', '<hostRunDir>')
+  assert.match(factory, /"dark-factory:factory", resumeFromRunId: <this run's id>, args: <exactly this object: \{"task":"Fix the cache","tier":"simple"\}, plus clarifications/)
+  // Object args and a string without flags keep "the same args as before": they are already exact.
+  // An object's task that starts with -- stays literal.
+  for (const args of ['Fix the cache', { task: '--lenses tests Fix the cache' }, { task: 'Fix the cache', lenses: ['tests'] }]) {
+    const c = L.parsePairConfig(args)
+    assert.equal(L.launchArgs(args, c.raw), null)
+    const text = L.pairResumeSteps({ ...c, pair: S.pair }, 'native', '<hostRunDir>')
+    assert.match(text, /args: <the same args as before, as an object \(if you passed a plain string, use \{task: <that string>\}\), plus clarifications/)
+  }
+  assert.equal(L.parsePairConfig({ task: '--lenses tests Fix the cache' }).task, '--lenses tests Fix the cache')
+  // Factory's own stops, the council's and the goal stage's name the object the same way.
+  const fs = { host: 'claude', notes: [], launchArgs: { task: 'Fix the cache', tier: 'fix' }, factory: {} }
+  const tierStop = L.needsTier(fs, { asked: 'fix', recommended: 'simple' }, { reasons: 'Small.' })
+  assert.match(tierStop.forTheOrchestrator, /args: <exactly this object: \{"task":"Fix the cache","tier":"fix"\}>, plus tierConfirmed: true/)
+  const split = L.needsSplit(fs, [{ title: 'A' }, { title: 'B' }], { reasons: 'Two.' })
+  assert.match(split.forTheOrchestrator, /args: <exactly this object: \{"task":"Fix the cache","tier":"fix"\}>, with task replaced by the piece's task/)
+  assert.match(split.forTheOrchestrator, /args: <exactly this object: \{"task":"Fix the cache","tier":"fix"\}>, plus noSplit: true/)
+  assert.match(L.needsTier({ ...fs, launchArgs: undefined }, { asked: 'fix', recommended: 'simple' }, {}).forTheOrchestrator, /args: <exactly the args you launched with, as an object>, plus tierConfirmed/)
+  assert.equal(L.launchArgs('--explain Fix the cache', { task: 'Fix the cache', explain: true }).explain, undefined)
 })
 
 test('pair completes design and code review in both hosts with fresh independent reviews', async () => {
@@ -1886,6 +1930,11 @@ test('resume: guidance appears only on a needs-user stop that can continue, with
   const factory = await run({ native: true, factory: true, abCase: 'ask', author: askAt('pair-design-1') })
   assert.equal(factory.result.workflow, 'factory')
   assert.match(steps(factory.result), /To continue this \/factory run, in this same Claude Code session only, call Workflow\(\{name: "dark-factory:factory", resumeFromRunId: /)
+  // A string launched with flags resumes with them as an object, through Pair and Factory alike.
+  const flagged = await runOnce({ native: true, stringArgs: '--max-reviews 6 --lenses tests --no-brief Implement the behavior', author: askAt('pair-design-1') })
+  assert.match(steps(flagged.result), /args: <exactly this object: \{"task":"Implement the behavior","maxReviews":"6","lenses":"tests","brief":false\}, plus clarifications: /)
+  const flaggedFactory = await runOnce({ native: true, factory: true, stringArgs: '--tier simple --no-brief Implement the behavior', author: askAt('pair-design-1') })
+  assert.match(steps(flaggedFactory.result), /"dark-factory:factory", resumeFromRunId: <this run's id>, args: <exactly this object: \{"task":"Implement the behavior","tier":"simple","brief":false\}, plus clarifications: /)
   const codex = await run({ args: { hostRunId: 'host-x' }, author: askAt('pair-design-1') })
   assert.match(steps(codex.result), /To continue this run, write a JSON file holding \{"clarifications": \[[^\]]*\]\} and run dark-factory-codex --resume \/repo\/\.council\/host-x --args-file <that file>\./)
   // A /factory run on the Codex host says it is one.

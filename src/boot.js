@@ -6,4 +6,5 @@ const delegated = readHandoff(args, 'council', !!hostRuntime?.now)
 // argument, and the code below it (schemas, turns, the flows) uses it directly. `let`, because the
 // factory rebuilds it once it knows the tier.
 let S = delegated ? handoffState(delegated) : newState(parseConfig(parseArgs(args, { 'no-brief': ['brief', false] })))
+if (!delegated && launchArgs(args, S.raw)) S.launchArgs = launchArgs(args, S.raw)
 const requestControl = delegated ? handoffControl(delegated) : { started: requestClock(), turns: 0, ...S.controls }

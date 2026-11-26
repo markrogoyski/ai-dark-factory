@@ -14,4 +14,7 @@ const delegated = readHandoff(args, 'pair', !!hostRuntime?.now)
 const transport = delegated ? { args: null, cli: null } : pairTransport(args, typeof factoryRuntime !== 'undefined')
 let S = delegated ? handoffPairState(delegated) : newState(parsePairConfig(transport.args))
 if (!delegated) S.pair = newPairState()
+// A string task's flags become the object a resume passes; with runtime: "cli", less runtime and resume.
+const launched = delegated ? null : launchArgs(args, transport.cli ? transport.args : S.raw)
+if (launched) S.launchArgs = launched
 const requestControl = delegated ? handoffControl(delegated) : { started: requestClock(), turns: 0, ...S.controls }
