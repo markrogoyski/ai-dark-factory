@@ -24,7 +24,7 @@ function parsePairArgs(args) {
 // approves it, through that lens only; what it finds joins the run's findings ledger, and the main
 // reviewer resolves it like any other finding. A lens runs on the reviewer's model (another vendor
 // than the author) at high effort unless {lens, model, effort} says otherwise.
-const PAIR_LENSES = ['performance', 'security', 'maintainability', 'tests']
+const PAIR_LENSES = ['performance', 'security', 'maintainability', 'tests', 'numerical']
 function parsePairLenses(v, reviewer) {
   if (v === undefined || v === false) return []
   const list = typeof v === 'string' ? v.split(',').map(s => s.trim()).filter(Boolean) : v

@@ -50,8 +50,8 @@ aside for the snapshot reviewed before it). Show the report's "Minor findings" l
 or plan: the author writes it directly and review starts at the measured result. `--no-retro`
 (`retro: false`) skips the closing process retro.
 `--lenses a,b` (`lenses`) adds focused reviews, each once per stage after the reviewer approves it:
-`performance`, `security`, `maintainability` (best practices, abstractions, refactoring) and
-`tests`. Map a request such as "add a performance review" or "and a security pass" to it; add
+`performance`, `security`, `maintainability` (best practices, abstractions, refactoring), `tests`
+and `numerical` (floating-point accuracy: cancellation, overflow, convergence, special values). Map a request such as "add a performance review" or "and a security pass" to it; add
 none unless asked. Their blocker and major findings go back to the author and the main reviewer.
 For Pair, use `--args-file` for `task`, `author`, `reviewer`, `maxReviews`, `maxDesignReviews`, `lenses`, `design`, `spec`, `brief`, `effort`, `context`,
 `plan`, `criteria`, `verify`, `repo`, `allowDirty`, `timeoutMin`, and `retro`. Pair's `spec` is `false` (skip the

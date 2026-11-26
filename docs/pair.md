@@ -305,6 +305,7 @@ bar for blocker and major:
 | `security` | untrusted input followed to where it is used, missing or bypassable checks, leaked secrets, failing open | the input, the trust boundary it crosses, what it reaches and the impact |
 | `maintainability` | what could be deleted or reused, abstractions, the codebase's conventions, how a plausible next change would fare | the file:line, or the traced next change, with a concrete consequence; duplication alone is minor |
 | `tests` | at design, a wrong implementation every planned check would pass; at code, a break (mutation) no test catches | the wrong implementation, or the edit and the real tail of the run |
+| `numerical` | cancellation, intermediate overflow and integer edges, behaviour near poles and branch cuts, convergence rules, special values, test tolerances | the result at a named input against an independent arbitrary-precision or published reference, with its relative error against the claimed tolerance |
 
 Each lens runs on the reviewer's model, so it keeps the reviewer's independence from the author,
 at `high` effort, unless the object form says otherwise. It reviews each stage **once**, after
@@ -568,7 +569,7 @@ Object arguments, or the Codex runner's `--args-file`:
 | `maxReviews` | 8 | total reviews across design and code, 2–100; `--max-reviews` |
 | `maxDesignReviews` | 3 (`maxReviews` − 2 when that is smaller, at least 1) | design reviews without approval before the run asks you how to go on, 1 to `maxReviews` − 1; `--max-design-reviews`; ignored with `design: false` |
 | `design` | true | `false` (`--no-design`) skips the design stage; see [above](#without-a-design-stage) |
-| `lenses` | none | focused reviews, once per stage after the reviewer approves it: `performance`, `security`, `maintainability`, `tests`, as names or `{lens, model, effort}`; `--lenses a,b`; see [Lenses](#lenses) |
+| `lenses` | none | focused reviews, once per stage after the reviewer approves it: `performance`, `security`, `maintainability`, `tests`, `numerical`, as names or `{lens, model, effort}`; `--lenses a,b`; see [Lenses](#lenses) |
 | `spec` | the reviewer's model, `medium` | `false` skips the [spec review](#spec-review); `{model, effort}` swaps either |
 | `brief` | shaped | `false` (`--no-brief`) skips the [goal brief](#goal-brief); an absolute path to a settled `BRIEF.json` re-checks it in one turn |
 | `effort` | `high` | for both participants, or per seat: `{astra: 'xhigh'}` |

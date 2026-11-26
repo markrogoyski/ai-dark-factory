@@ -326,6 +326,17 @@ Judge whether the tests would catch this change breaking. Whether the work is ri
 For a document or plan, judge its inspection checks instead: an inspection that would pass a plainly wrong document.
 
 Major: a wrong implementation, or a surviving break, on behaviour an acceptance criterion or the task requires. A gap on a rare case is minor.`,
+  numerical: `# Your lens: numerical accuracy
+
+Find inputs where this change computes the wrong number, or satisfy yourself that it doesn't:
+- Cancellation: subtracting nearly equal quantities, an alternating series summed term by term, a formula exact in algebra that loses digits in floating point where an equivalent form (a rearrangement, a transformation, a recurrence run in its stable direction) keeps them.
+- Range: intermediates that overflow or underflow although the result is representable (a factorial, a power, a product of terms), and integer edges (the most negative value, a product past the type's width, a silent conversion to float).
+- Domain: zeros, poles, branch cuts and the boundaries where the code switches methods; large and small magnitudes, and both signs.
+- Convergence: a fixed iteration count, an absolute tolerance where the result can be tiny or huge, a stopping rule a slowly converging or diverging input defeats.
+- Special values: NaN, ±INF, −0 and subnormals, as inputs and as results, against what the task or the codebase says they should give.
+- Tests: a tolerance looser than the error it should catch, or an expected value taken from the code under test rather than an independent source.
+
+Evidence: for each input you name, the result next to an independent reference, and the relative error (or ULPs) against the tolerance the task, the documentation or the existing tests claim. A reference is an arbitrary-precision evaluation (python3 -I with mpmath or decimal, bcmath, bc), a published value, a closed form, or an identity or recurrence the true values satisfy; never the code under review. Check with one command which reference tools exist before relying on one, and say which you used. At the design stage, argue from the method the design chooses and the inputs the task names. Major: an input in the domain the task or the documentation covers where the error exceeds that tolerance (with none stated, where more than half the type's significant digits are lost), or NaN, INF or an exception where a finite result exists; blocker when it happens on inputs the task names. An error within tolerance, or outside the covered domain, is minor at most.`,
 }
 
 // A lens's review of the stage the main reviewer just approved (pairLensPass): fresh context, one

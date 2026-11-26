@@ -15,6 +15,10 @@
     "description": "Pair with the tests and maintainability lenses: each reviews the design and the measured code once, after the main reviewer approves them.",
     "args": { "workflow": "pair", "lenses": ["tests", "maintainability"] }
   },
+  "pair-numerical": {
+    "description": "Pair with the numerical lens: it reviews the design and the measured code once each, after the main reviewer approves them, against an independent high-precision reference.",
+    "args": { "workflow": "pair", "lenses": ["numerical"] }
+  },
   "ensemble": {
     "description": "Ensemble in implement mode with its defaults instead of the task's workflow: on the standalone runner every turn is Codex Astra (setup, four solvers and their checkers, two review lenses each, and the advisory comparison: 18 turns). grade grades every candidate and heads the outcome with the advisor's top-ranked one.",
     "args": { "workflow": "ensemble", "mode": "implement" }

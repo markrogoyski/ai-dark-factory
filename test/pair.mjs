@@ -2777,6 +2777,7 @@ test('lenses parse from an array, objects or --lenses, join the auditors after t
   assert.equal(c.task, 'Implement it')
   assert.deepEqual(c.auditors.map(a => [a.lens, a.key, a.effort]), [['review', 'astra', 'high'], ['performance', 'astra', 'high'], ['security', 'astra', 'high']])
   assert.deepEqual(c.pairOptions.lenses, ['performance', 'security'])
+  assert.deepEqual(L.parsePairConfig('--lenses numerical Fix it').auditors.map(a => a.lens), ['review', 'numerical'])
   c = L.parsePairConfig({ task: 'x', lenses: ['tests', { lens: 'maintainability', model: 'sonnet', effort: 'medium' }] })
   assert.deepEqual(c.auditors.slice(1).map(a => [a.lens, a.key, a.effort]), [['tests', 'astra', 'high'], ['maintainability', 'sonnet', 'medium']])
   assert.deepEqual(L.externalVendors(L.parsePairConfig({ task: 'x', lenses: [{ lens: 'security', model: 'gemini' }] })).sort(), ['codex', 'gemini'], 'a lens vendor is checked like any reviewer')
@@ -3005,4 +3006,12 @@ test('lens prompts have reviewed golden coverage', async () => {
       return r
     } })
   goldenCalls('pair-lenses', calls.filter(c => ['lens', 'review', 'author'].includes(c.kind)))
+})
+
+test('the numerical lens prompt has reviewed golden coverage', async () => {
+  const { calls } = await run({ native: true, args: { lenses: ['numerical'] } })
+  const lenses = calls.filter(c => c.kind === 'lens')
+  assert.equal(lenses.length, 2)
+  assert.ok(lenses.every(c => c.prompt.includes('# Your lens: numerical accuracy') && c.prompt.includes('never the code under review')))
+  goldenCalls('pair-lens-numerical', lenses)
 })
