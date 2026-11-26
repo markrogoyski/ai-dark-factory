@@ -2890,6 +2890,7 @@ test('Factory\'s pair strategy takes lenses, pair: {lenses} or --lenses, and eve
   for (const pair of [{ lenses: ['security'] }, { lenses: [] }])
     assert.throws(() => L.factoryLenses({ task: 'x', strategy: 'pair', lenses: ['tests'], pair }), /factory: give lenses once, as lenses or as pair: \{lenses\}, not both\./)
   // No lenses, or an empty list, is no lenses on any route.
+  assert.throws(() => L.factoryLenses({ task: 'x', strategy: 'pair', pair: { lenses: [{ lens: 'tests', model: 'nonesuch' }] } }))
   for (const raw of [{ task: 'x' }, { task: 'x', lenses: [] }, { task: 'x', lenses: false }, { task: 'x', pair: { lenses: [] } }]) assert.equal(L.factoryLenses(raw), undefined)
   assert.throws(() => L.factoryPairConfig({ raw: { task: 'x', strategy: 'pair', lenses: ['design'] }, roles }), /"design" is not one/)
   // Intake still picks the tier, but the requested strategy decides: Pair runs whatever intake
@@ -2909,6 +2910,11 @@ test('a Factory run with lenses but no pair strategy stops before its first turn
     await assert.rejects(runHosted(executeFactory, host, { task: 'Implement the behavior', repo: '/repo', brief: false, lenses: ['security'], ...(native ? {} : { host: 'codex' }) }),
       /lenses are Pair's focused reviews and run only with strategy: "pair"/)
     assert.deepEqual(calls, [], native ? 'native' : 'hosted')
+    // A misspelled lens with the pair strategy also fails before the goal and intake turns.
+    calls.length = 0
+    await assert.rejects(runHosted(executeFactory, host, { task: 'Implement the behavior', repo: '/repo', brief: false, strategy: 'pair', lenses: ['speed'], ...(native ? {} : { host: 'codex' }) }),
+      /"speed" is not one/)
+    assert.deepEqual(calls, [], native ? 'native, misspelled' : 'hosted, misspelled')
   }
 })
 

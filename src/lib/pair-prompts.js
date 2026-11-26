@@ -357,7 +357,7 @@ function pairLensPrompt(S, a, name, checkout) {
   const p = S.pair, design = p.stage === 'design', designed = pairDesigned(S), tag = pairReviewTag(S)
   const accepted = p.readings.filter(r => r.status === 'accepted').map(({ id, requirement, reading }) => ({ id, requirement, reading }))
   const open = pairOpen(S).map(({ id, severity, statement, lens }) => ({ id, severity, statement, ...(lens ? { lens } : {}) }))
-  return `You are a focused reviewer in a pair workflow, reviewing through one lens: ${a.lens}. This is a fresh review context. You did not author the work. The main reviewer has just approved this ${design ? 'design and its test contract' : 'measured snapshot'} against the task and its acceptance criteria. Your job is what a general review skims past in your lens. You review this stage once; the author then answers what you find, and the main reviewer checks each fix.
+  return `You are a focused reviewer in a pair workflow, reviewing through one lens: ${a.lens}. This is a fresh review context. You did not author the work. The main reviewer has just approved this ${design ? 'design and its test contract' : 'measured snapshot'} against the task and its acceptance criteria. ${a.lens === 'general' ? 'Your job is an independent second look at the same work, for what the main reviewer may have missed.' : 'Your job is what a general review skims past in your lens.'} You review this stage once; the author then answers what you find, and the main reviewer checks each fix.
 
 ${taskCore(S)}${pairDecisionsBlock(S)}${accepted.length ? `\n# Accepted readings\nThe main reviewer accepted these readings of the requirements; they are settled.\n${JSON.stringify(accepted)}\n` : ''}
 # Review stage: ${p.stage}

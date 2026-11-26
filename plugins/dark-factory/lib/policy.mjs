@@ -258,6 +258,28 @@ function parseSeat(spec, effortSpec) {
   return s
 }
 
+// The focused reviews a run may add (lenses: ["performance", "security"], or --lenses
+// performance,security). Each lens reviews the work once per stage, after the main reviewer
+// approves it, through that lens only; what it finds joins the run's findings ledger, and the main
+// reviewer resolves it like any other finding. A lens runs on the reviewer's model (another vendor
+// than the author) at high effort unless {lens, model, effort} says otherwise.
+const PAIR_LENSES = ['performance', 'security', 'maintainability', 'tests', 'numerical', 'general']
+function parsePairLenses(v, reviewer) {
+  if (v === undefined || v === false) return []
+  const list = typeof v === 'string' ? v.split(',').map(s => s.trim()).filter(Boolean) : v
+  const shape = `pair: lenses lists lens names (${PAIR_LENSES.join(', ')}), or {lens, model, effort} objects.`
+  if (!Array.isArray(list)) throw new Error(shape)
+  const seen = new Set()
+  return list.map(x => {
+    const o = typeof x === 'string' ? { lens: x.trim() } : x
+    if (!o || typeof o !== 'object' || Array.isArray(o) || Object.keys(o).some(k => !['lens', 'model', 'effort'].includes(k)) || !PAIR_LENSES.includes(o.lens))
+      throw new Error(`${shape}${o && typeof o === 'object' && typeof o.lens === 'string' && !PAIR_LENSES.includes(o.lens) ? ` "${oneLine(o.lens, 40)}" is not one.` : ''}`)
+    if (seen.has(o.lens)) throw new Error(`pair: lenses lists ${o.lens} twice.`)
+    seen.add(o.lens)
+    return { lens: o.lens, ...parseSeat(o.model || reviewer.key, o.effort || 'high') }
+  })
+}
+
 // A path- and ref-safe stand-in for an OpenRouter model ID: lowercase letters, digits and single
 // hyphens, at most 32 characters, so a panel member's job key with every runtime suffix (-recover,
 // -resumeN) stays within 63. Two IDs may slug alike, so callers add an index of their own.
@@ -3500,6 +3522,8 @@ function factoryLenses(raw) {
   if (!top && !nested) return
   if (raw.lenses !== undefined && raw.pair?.lenses !== undefined) throw new Error('factory: give lenses once, as lenses or as pair: {lenses}, not both.')
   if (raw.strategy !== 'pair') throw new Error('factory: lenses are Pair\'s focused reviews and run only with strategy: "pair" (--strategy pair), where Factory runs Pair, or in /dark-factory:pair. Factory\'s simple, fix, feature and architecture tiers review through their own auditors and take no lenses.')
+  // Names and models fail here, before the goal and intake turns, not when the Pair child starts.
+  parsePairLenses(top ? raw.lenses : raw.pair.lenses, { key: 'astra' })
 }
 
 // The council's args for a tier. The user's own args win, except that a tier's seats apply only
@@ -4823,28 +4847,6 @@ function newPairState() {
 const PAIR_SWITCHES = { 'no-design': ['design', false], 'no-retro': ['retro', false], 'no-brief': ['brief', false] }
 function parsePairArgs(args) {
   return parseArgs(args, PAIR_SWITCHES, { lenses: 'lenses' })
-}
-
-// The focused reviews a run may add (lenses: ["performance", "security"], or --lenses
-// performance,security). Each lens reviews the work once per stage, after the main reviewer
-// approves it, through that lens only; what it finds joins the run's findings ledger, and the main
-// reviewer resolves it like any other finding. A lens runs on the reviewer's model (another vendor
-// than the author) at high effort unless {lens, model, effort} says otherwise.
-const PAIR_LENSES = ['performance', 'security', 'maintainability', 'tests', 'numerical', 'general']
-function parsePairLenses(v, reviewer) {
-  if (v === undefined || v === false) return []
-  const list = typeof v === 'string' ? v.split(',').map(s => s.trim()).filter(Boolean) : v
-  const shape = `pair: lenses lists lens names (${PAIR_LENSES.join(', ')}), or {lens, model, effort} objects.`
-  if (!Array.isArray(list)) throw new Error(shape)
-  const seen = new Set()
-  return list.map(x => {
-    const o = typeof x === 'string' ? { lens: x.trim() } : x
-    if (!o || typeof o !== 'object' || Array.isArray(o) || Object.keys(o).some(k => !['lens', 'model', 'effort'].includes(k)) || !PAIR_LENSES.includes(o.lens))
-      throw new Error(`${shape}${o && typeof o === 'object' && typeof o.lens === 'string' && !PAIR_LENSES.includes(o.lens) ? ` "${oneLine(o.lens, 40)}" is not one.` : ''}`)
-    if (seen.has(o.lens)) throw new Error(`pair: lenses lists ${o.lens} twice.`)
-    seen.add(o.lens)
-    return { lens: o.lens, ...parseSeat(o.model || reviewer.key, o.effort || 'high') }
-  })
 }
 
 // design: false skips the design stage, for a task whose deliverable is itself a document or a
@@ -6522,7 +6524,7 @@ function pairLensPrompt(S, a, name, checkout) {
   const p = S.pair, design = p.stage === 'design', designed = pairDesigned(S), tag = pairReviewTag(S)
   const accepted = p.readings.filter(r => r.status === 'accepted').map(({ id, requirement, reading }) => ({ id, requirement, reading }))
   const open = pairOpen(S).map(({ id, severity, statement, lens }) => ({ id, severity, statement, ...(lens ? { lens } : {}) }))
-  return `You are a focused reviewer in a pair workflow, reviewing through one lens: ${a.lens}. This is a fresh review context. You did not author the work. The main reviewer has just approved this ${design ? 'design and its test contract' : 'measured snapshot'} against the task and its acceptance criteria. Your job is what a general review skims past in your lens. You review this stage once; the author then answers what you find, and the main reviewer checks each fix.
+  return `You are a focused reviewer in a pair workflow, reviewing through one lens: ${a.lens}. This is a fresh review context. You did not author the work. The main reviewer has just approved this ${design ? 'design and its test contract' : 'measured snapshot'} against the task and its acceptance criteria. ${a.lens === 'general' ? 'Your job is an independent second look at the same work, for what the main reviewer may have missed.' : 'Your job is what a general review skims past in your lens.'} You review this stage once; the author then answers what you find, and the main reviewer checks each fix.
 
 ${taskCore(S)}${pairDecisionsBlock(S)}${accepted.length ? `\n# Accepted readings\nThe main reviewer accepted these readings of the requirements; they are settled.\n${JSON.stringify(accepted)}\n` : ''}
 # Review stage: ${p.stage}

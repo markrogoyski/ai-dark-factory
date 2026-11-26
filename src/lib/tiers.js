@@ -44,6 +44,8 @@ function factoryLenses(raw) {
   if (!top && !nested) return
   if (raw.lenses !== undefined && raw.pair?.lenses !== undefined) throw new Error('factory: give lenses once, as lenses or as pair: {lenses}, not both.')
   if (raw.strategy !== 'pair') throw new Error('factory: lenses are Pair\'s focused reviews and run only with strategy: "pair" (--strategy pair), where Factory runs Pair, or in /dark-factory:pair. Factory\'s simple, fix, feature and architecture tiers review through their own auditors and take no lenses.')
+  // Names and models fail here, before the goal and intake turns, not when the Pair child starts.
+  parsePairLenses(top ? raw.lenses : raw.pair.lenses, { key: 'astra' })
 }
 
 // The council's args for a tier. The user's own args win, except that a tier's seats apply only

@@ -19,28 +19,6 @@ function parsePairArgs(args) {
   return parseArgs(args, PAIR_SWITCHES, { lenses: 'lenses' })
 }
 
-// The focused reviews a run may add (lenses: ["performance", "security"], or --lenses
-// performance,security). Each lens reviews the work once per stage, after the main reviewer
-// approves it, through that lens only; what it finds joins the run's findings ledger, and the main
-// reviewer resolves it like any other finding. A lens runs on the reviewer's model (another vendor
-// than the author) at high effort unless {lens, model, effort} says otherwise.
-const PAIR_LENSES = ['performance', 'security', 'maintainability', 'tests', 'numerical', 'general']
-function parsePairLenses(v, reviewer) {
-  if (v === undefined || v === false) return []
-  const list = typeof v === 'string' ? v.split(',').map(s => s.trim()).filter(Boolean) : v
-  const shape = `pair: lenses lists lens names (${PAIR_LENSES.join(', ')}), or {lens, model, effort} objects.`
-  if (!Array.isArray(list)) throw new Error(shape)
-  const seen = new Set()
-  return list.map(x => {
-    const o = typeof x === 'string' ? { lens: x.trim() } : x
-    if (!o || typeof o !== 'object' || Array.isArray(o) || Object.keys(o).some(k => !['lens', 'model', 'effort'].includes(k)) || !PAIR_LENSES.includes(o.lens))
-      throw new Error(`${shape}${o && typeof o === 'object' && typeof o.lens === 'string' && !PAIR_LENSES.includes(o.lens) ? ` "${oneLine(o.lens, 40)}" is not one.` : ''}`)
-    if (seen.has(o.lens)) throw new Error(`pair: lenses lists ${o.lens} twice.`)
-    seen.add(o.lens)
-    return { lens: o.lens, ...parseSeat(o.model || reviewer.key, o.effort || 'high') }
-  })
-}
-
 // design: false skips the design stage, for a task whose deliverable is itself a document or a
 // plan: there the approved design is the deliverable, and writing and reviewing it twice paid for
 // it twice. The first author turn then writes the deliverable and its test contract, and review
