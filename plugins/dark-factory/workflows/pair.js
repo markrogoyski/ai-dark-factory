@@ -1834,6 +1834,11 @@ owly converging or diverging input defeats.
 y should give.
 - Tests: a tolerance looser than the error it should catch, or an expected value taken from the code under test rather t\
 han an independent source.
+- Cost: accuracy bought with a much slower method (exact or arbitrary-precision arithmetic, far more terms or iterations\
+) on inputs the task covers. Accuracy is the goal only to the tolerance; time a call at base and in this change on the s\
+lowest inputs you can find, and when the change is ten or more times slower, say so with the timings, in a finding of it\
+s own or with the finding that asks for the method. A fix you ask for should keep the cost of the inputs it doesn't need\
+ to change.
 
 Evidence: for each input you name, the result next to an independent reference, and the relative error (or ULPs) against\
  the tolerance the task, the documentation or the existing tests claim. A reference is an arbitrary-precision evaluation\
@@ -1843,7 +1848,8 @@ e values satisfy; never the code under review. Check with one command which refe
 jor: an input in the domain the task or the documentation covers where the error exceeds that tolerance (with none state\
 d, where more than half the type's significant digits are lost), or NaN, INF or an exception where a finite result exist\
 s; blocker when it happens on inputs the task names. An error within tolerance, or outside the covered domain, is minor \
-at most.`,general:`# Your lens: a second general review
+at most. A slowdown is minor, unless a call on inputs the task covers takes a second or more where base took millisecond\
+s: that is major, since a caller can't use it.`,general:`# Your lens: a second general review
 
 You have no particular lens: this is an independent second review of the stage, covering what the main reviewer covers, \
 without its conclusions. Find where the work fails the task, or satisfy yourself that it doesn't:

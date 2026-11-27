@@ -305,7 +305,7 @@ bar for blocker and major:
 | `security` | untrusted input followed to where it is used, missing or bypassable checks, leaked secrets, failing open | the input, the trust boundary it crosses, what it reaches and the impact |
 | `maintainability` | what could be deleted or reused, abstractions, the codebase's conventions, how a plausible next change would fare | the file:line, or the traced next change, with a concrete consequence; duplication alone is minor |
 | `tests` | at design, a wrong implementation every planned check would pass; at code, a break (mutation) no test catches | the wrong implementation, or the edit and the real tail of the run |
-| `numerical` | cancellation, intermediate overflow and integer edges, behaviour near poles and branch cuts, convergence rules, special values, test tolerances | the result at a named input against an independent arbitrary-precision or published reference, with its relative error against the claimed tolerance |
+| `numerical` | cancellation, intermediate overflow and integer edges, behaviour near poles and branch cuts, convergence rules, special values, test tolerances, and accuracy bought with a much slower method | the result at a named input against an independent arbitrary-precision or published reference, with its relative error against the claimed tolerance; for a slowdown, timings at base and in the change |
 | `general` | no focus: an independent second review of what the main reviewer covers (correctness against the task and criteria, regressions, missing requirements, tests that would miss a defect) | the main reviewer's: the file:line or passage, the concrete input and what goes wrong |
 
 `general` is the control arm for benchmarking lenses: an extra review at the same cost, timing
