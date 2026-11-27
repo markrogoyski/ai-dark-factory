@@ -1,0 +1,27 @@
+{
+  "id": "math-besseliv-integer-order",
+  "repo": "~/Develop/php/math-php",
+  "fixCommit": "ba8e862b0da4f770168c62cf655126ac0f5b80e7",
+  "task": "Special::besselIv(n, x) is inaccurate for integer orders n >= 2 when x is comparable to n. besselIv(14, 14) returns about 153.8496 instead of 155.85616800360867, besselIv(100, 150) returns about -2.31e61 instead of about 4.139322752421548e49, and besselIv(5, 15) returns 144572.01655 instead of 144572.01120063404. For integer n >= 2, results should be accurate to about 12 significant digits for every x from n up to 2n, and from n up to 15 for the small orders, for orders up to n = 1000 wherever the result is a finite double. Results for other orders and arguments must not change.",
+  "hiddenTests": [
+    "tests/Functions/Special/BesselTest.php"
+  ],
+  "grade": "vendor/bin/phpunit --configuration=tests/phpunit.xml --do-not-cache-result tests/Functions/Special/BesselTest.php",
+  "dependencies": {
+    "install": "composer install --no-interaction --no-progress",
+    "paths": [
+      "vendor"
+    ]
+  },
+  "probe": {
+    "command": "php \"$BENCH_PROBE_DIR/probe.php\"",
+    "timeoutSec": 300
+  },
+  "args": {
+    "workflow": "pair"
+  },
+  "tags": {
+    "kind": "bug",
+    "size": "medium"
+  }
+}

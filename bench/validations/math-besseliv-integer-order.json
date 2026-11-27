@@ -1,0 +1,435 @@
+{
+  "id": "math-besseliv-integer-order",
+  "valid": true,
+  "problems": [],
+  "manifestDigest": "sha256:81365b3997833c0f36ac4a4a017209a75c56c5a1f46d99a580271561e81ba45d",
+  "probeDigest": "sha256:d0edea468efac07fa3e04e359ed92173833caee2af7e12d4eb95e4e1b0392bd4",
+  "fixCommit": "ba8e862b0da4f770168c62cf655126ac0f5b80e7",
+  "base": "1c7f00b28cc1d04287170de5411e23829ff0c313",
+  "validatedAt": "2026-11-27T04:31:06.877Z",
+  "environment": {
+    "platform": "darwin",
+    "node": "v26.0.0"
+  },
+  "dependencies": {
+    "method": "copy",
+    "caveat": "Copied from the source checkout as it is now, not installed at base: dependency versions follow that checkout, not base's lock file."
+  },
+  "atBase": {
+    "commit": "1c7f00b28cc1d04287170de5411e23829ff0c313",
+    "exitCode": 1,
+    "signal": null,
+    "timedOut": false,
+    "durationMs": 448,
+    "log": "~/.cache/dark-factory-bench/records/validate/math-besseliv-integer-order/2026-11-27T04-31-03-080Z/base.log",
+    "tail": "<tree>/tests/Functions/Special/BesselTest.php:815\n14) MathPHP\\Tests\\Functions\\Special\\BesselTest::testBesselIvIntegerOrderNearArgument with data set #13 (15.0, 15.0, 256.5242651625371)\nFailed asserting that 258.92323306948197 matches expected 256.5242651625371.\n<tree>/tests/Functions/Special/BesselTest.php:815\n15) MathPHP\\Tests\\Functions\\Special\\BesselTest::testBesselIvIntegerOrderNearArgument with data set #14 (20.0, 20.0, 3188.750328853615)\nFailed asserting that 3188.749972529027 matches expected 3188.750328853615.\n<tree>/tests/Functions/Special/BesselTest.php:815\n16) MathPHP\\Tests\\Functions\\Special\\BesselTest::testBesselIvIntegerOrderNearArgument with data set #15 (50.0, 99.0, 1.580955504901228E+36)\nFailed asserting that 1.5809562910714712E+36 matches expected 1.580955504901228E+36.\n<tree>/tests/Functions/Special/BesselTest.php:815\n17) MathPHP\\Tests\\Functions\\Special\\BesselTest::testBesselIvIntegerOrderNearArgument with data set #16 (100.0, 150.0, 4.139322752421548E+49)\nFailed asserting that -2.310994598408041E+61 matches expected 4.139322752421548E+49.\n<tree>/tests/Functions/Special/BesselTest.php:815\nFAILURES!\nTests: 1298, Assertions: 1335, Failures: 17.",
+    "probe": {
+      "status": "measured",
+      "digest": "sha256:d0edea468efac07fa3e04e359ed92173833caee2af7e12d4eb95e4e1b0392bd4",
+      "exitCode": 0,
+      "timedOut": false,
+      "durationMs": 56,
+      "log": "~/.cache/dark-factory-bench/records/validate/math-besseliv-integer-order/2026-11-27T04-31-03-080Z/base.probe.log",
+      "metrics": {
+        "cases": 212,
+        "tolerance": 1e-12,
+        "overTolerance": 186,
+        "nonFinite": 8,
+        "worstRelErr": "INF",
+        "medianRelErr": 4.5896643709247507e-7,
+        "worst": {
+          "input": [
+            500,
+            600
+          ],
+          "got": "-INF",
+          "ref": 4.4285471272579976e+172,
+          "relErr": "INF",
+          "condition": 781
+        },
+        "named": {
+          "task: I(14, 14)": 0.012874530319375438,
+          "task: I(100, 150)": 558302586349.4756,
+          "task: I(5, 15)": 3.7024925680474064e-8
+        },
+        "byOrder": {
+          "2": {
+            "cases": 15,
+            "overTolerance": 7,
+            "worstRelErr": 4.399482213376553e-8
+          },
+          "3": {
+            "cases": 15,
+            "overTolerance": 10,
+            "worstRelErr": 9.170471285072508e-8
+          },
+          "4": {
+            "cases": 15,
+            "overTolerance": 12,
+            "worstRelErr": 2.3448719602210782e-7
+          },
+          "5": {
+            "cases": 13,
+            "overTolerance": 13,
+            "worstRelErr": 0.0000014201399615456698
+          },
+          "6": {
+            "cases": 14,
+            "overTolerance": 14,
+            "worstRelErr": 0.000002665041397306297
+          },
+          "8": {
+            "cases": 12,
+            "overTolerance": 12,
+            "worstRelErr": 0.000026140189123225697
+          },
+          "10": {
+            "cases": 10,
+            "overTolerance": 7,
+            "worstRelErr": 0.00010196326188168418
+          },
+          "12": {
+            "cases": 10,
+            "overTolerance": 7,
+            "worstRelErr": 0.0027254709125951373
+          },
+          "14": {
+            "cases": 9,
+            "overTolerance": 6,
+            "worstRelErr": 0.012874530319375438
+          },
+          "17": {
+            "cases": 8,
+            "overTolerance": 7,
+            "worstRelErr": 1.3234142970164684e-7
+          },
+          "20": {
+            "cases": 8,
+            "overTolerance": 8,
+            "worstRelErr": 1.1174427315038785e-7
+          },
+          "25": {
+            "cases": 8,
+            "overTolerance": 8,
+            "worstRelErr": 0.000008105022335083306
+          },
+          "30": {
+            "cases": 8,
+            "overTolerance": 8,
+            "worstRelErr": 0.000341758177572968
+          },
+          "40": {
+            "cases": 8,
+            "overTolerance": 8,
+            "worstRelErr": 1.7348520430789844
+          },
+          "50": {
+            "cases": 8,
+            "overTolerance": 8,
+            "worstRelErr": 7613.580601720196
+          },
+          "70": {
+            "cases": 8,
+            "overTolerance": 8,
+            "worstRelErr": 381927155728.98
+          },
+          "100": {
+            "cases": 9,
+            "overTolerance": 9,
+            "worstRelErr": 2.587842239385728e+24
+          },
+          "140": {
+            "cases": 8,
+            "overTolerance": 8,
+            "worstRelErr": 2.3981831394433495e+41
+          },
+          "200": {
+            "cases": 8,
+            "overTolerance": 8,
+            "worstRelErr": 1.4747539574723816e+65
+          },
+          "300": {
+            "cases": 8,
+            "overTolerance": 8,
+            "worstRelErr": 8.083334751904128e+105
+          },
+          "500": {
+            "cases": 5,
+            "overTolerance": 5,
+            "worstRelErr": "INF"
+          },
+          "700": {
+            "cases": 3,
+            "overTolerance": 3,
+            "worstRelErr": "INF"
+          },
+          "1000": {
+            "cases": 2,
+            "overTolerance": 2,
+            "worstRelErr": "INF"
+          }
+        },
+        "overCases": [
+          {
+            "input": [
+              500,
+              600
+            ],
+            "got": "-INF",
+            "ref": 4.4285471272579976e+172,
+            "relErr": "INF",
+            "condition": 781
+          },
+          {
+            "input": [
+              500,
+              700
+            ],
+            "got": "INF",
+            "ref": 2.953325585869749e+227,
+            "relErr": "INF",
+            "condition": 860
+          },
+          {
+            "input": [
+              500,
+              800
+            ],
+            "got": "NAN",
+            "ref": 4.765569742883583e+279,
+            "relErr": "INF",
+            "condition": 943
+          },
+          {
+            "input": [
+              700,
+              700
+            ],
+            "got": "INF",
+            "ref": 1.2295194101129896e+160,
+            "relErr": "INF",
+            "condition": 990
+          },
+          {
+            "input": [
+              700,
+              735
+            ],
+            "got": "NAN",
+            "ref": 2.102991601000479e+181,
+            "relErr": "INF",
+            "condition": 1010
+          },
+          {
+            "input": [
+              700,
+              840
+            ],
+            "got": "NAN",
+            "ref": 2.343449703290155e+242,
+            "relErr": "INF",
+            "condition": 1090
+          },
+          {
+            "input": [
+              1000,
+              1000
+            ],
+            "got": "NAN",
+            "ref": 2.723453646910843e+229,
+            "relErr": "INF",
+            "condition": 1410
+          },
+          {
+            "input": [
+              1000,
+              1050
+            ],
+            "got": "NAN",
+            "ref": 5.894504198410869e+259,
+            "relErr": "INF",
+            "condition": 1450
+          },
+          {
+            "input": [
+              500,
+              500
+            ],
+            "got": -3.883332445628142e+300,
+            "ref": 7.601701925731382e+113,
+            "relErr": 5.108503968674772e+186,
+            "condition": 707
+          },
+          {
+            "input": [
+              500,
+              525
+            ],
+            "got": 1.0324652518608188e+307,
+            "ref": 1.1113817974045478e+129,
+            "relErr": 9.289924077144093e+177,
+            "condition": 725
+          }
+        ]
+      }
+    }
+  },
+  "atFix": {
+    "commit": "ba8e862b0da4f770168c62cf655126ac0f5b80e7",
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "durationMs": 432,
+    "log": "~/.cache/dark-factory-bench/records/validate/math-besseliv-integer-order/2026-11-27T04-31-03-080Z/fix.log",
+    "tail": ".............................................................  610 / 1298 ( 46%)\n.............................................................  671 / 1298 ( 51%)\n.............................................................  732 / 1298 ( 56%)\n.............................................................  793 / 1298 ( 61%)\n.............................................................  854 / 1298 ( 65%)\n.............................................................  915 / 1298 ( 70%)\n.............................................................  976 / 1298 ( 75%)\n............................................................. 1037 / 1298 ( 79%)\n............................................................. 1098 / 1298 ( 84%)\n............................................................. 1159 / 1298 ( 89%)\n............................................................. 1220 / 1298 ( 93%)\n............................................................. 1281 / 1298 ( 98%)\n.................                                             1298 / 1298 (100%)\nTime: 00:00.117, Memory: 14.00 MB\nOK (1298 tests, 1335 assertions)",
+    "probe": {
+      "status": "measured",
+      "digest": "sha256:d0edea468efac07fa3e04e359ed92173833caee2af7e12d4eb95e4e1b0392bd4",
+      "exitCode": 0,
+      "timedOut": false,
+      "durationMs": 56,
+      "log": "~/.cache/dark-factory-bench/records/validate/math-besseliv-integer-order/2026-11-27T04-31-03-080Z/fix.probe.log",
+      "metrics": {
+        "cases": 212,
+        "tolerance": 1e-12,
+        "overTolerance": 0,
+        "nonFinite": 0,
+        "worstRelErr": 2.1579878553702008e-15,
+        "medianRelErr": 1.7460708185329659e-16,
+        "worst": {
+          "input": [
+            500,
+            500
+          ],
+          "got": 7.601701925731398e+113,
+          "ref": 7.601701925731382e+113,
+          "relErr": 2.1579878553702008e-15,
+          "condition": 707
+        },
+        "named": {
+          "task: I(14, 14)": 0,
+          "task: I(100, 150)": 2.5087663702944054e-16,
+          "task: I(5, 15)": 2.013102689451004e-16
+        },
+        "byOrder": {
+          "2": {
+            "cases": 15,
+            "overTolerance": 0,
+            "worstRelErr": 2.284392414352665e-16
+          },
+          "3": {
+            "cases": 15,
+            "overTolerance": 0,
+            "worstRelErr": 4.2523289119553234e-16
+          },
+          "4": {
+            "cases": 15,
+            "overTolerance": 0,
+            "worstRelErr": 2.33884479186928e-16
+          },
+          "5": {
+            "cases": 13,
+            "overTolerance": 0,
+            "worstRelErr": 2.925593185346267e-16
+          },
+          "6": {
+            "cases": 14,
+            "overTolerance": 0,
+            "worstRelErr": 4.4391830951550745e-16
+          },
+          "8": {
+            "cases": 12,
+            "overTolerance": 0,
+            "worstRelErr": 2.2549292444128548e-16
+          },
+          "10": {
+            "cases": 10,
+            "overTolerance": 0,
+            "worstRelErr": 3.2674958304609706e-16
+          },
+          "12": {
+            "cases": 10,
+            "overTolerance": 0,
+            "worstRelErr": 3.8840743582971375e-16
+          },
+          "14": {
+            "cases": 9,
+            "overTolerance": 0,
+            "worstRelErr": 4.165161171442458e-16
+          },
+          "17": {
+            "cases": 8,
+            "overTolerance": 0,
+            "worstRelErr": 4.014411666023883e-16
+          },
+          "20": {
+            "cases": 8,
+            "overTolerance": 0,
+            "worstRelErr": 4.284223409732255e-16
+          },
+          "25": {
+            "cases": 8,
+            "overTolerance": 0,
+            "worstRelErr": 7.108726514707724e-16
+          },
+          "30": {
+            "cases": 8,
+            "overTolerance": 0,
+            "worstRelErr": 6.483379368370483e-16
+          },
+          "40": {
+            "cases": 8,
+            "overTolerance": 0,
+            "worstRelErr": 4.278204000705715e-16
+          },
+          "50": {
+            "cases": 8,
+            "overTolerance": 0,
+            "worstRelErr": 3.4984948874445717e-16
+          },
+          "70": {
+            "cases": 8,
+            "overTolerance": 0,
+            "worstRelErr": 6.054393970387017e-16
+          },
+          "100": {
+            "cases": 9,
+            "overTolerance": 0,
+            "worstRelErr": 8.480276772219167e-16
+          },
+          "140": {
+            "cases": 8,
+            "overTolerance": 0,
+            "worstRelErr": 6.623931584417377e-16
+          },
+          "200": {
+            "cases": 8,
+            "overTolerance": 0,
+            "worstRelErr": 1.5837519650014765e-15
+          },
+          "300": {
+            "cases": 8,
+            "overTolerance": 0,
+            "worstRelErr": 1.80541225729469e-15
+          },
+          "500": {
+            "cases": 5,
+            "overTolerance": 0,
+            "worstRelErr": 2.1579878553702008e-15
+          },
+          "700": {
+            "cases": 3,
+            "overTolerance": 0,
+            "worstRelErr": 1.4152368823628047e-15
+          },
+          "1000": {
+            "cases": 2,
+            "overTolerance": 0,
+            "worstRelErr": 2.316750162332493e-16
+          }
+        },
+        "overCases": []
+      }
+    }
+  }
+}
