@@ -173,8 +173,9 @@ validating again, and a summary that mixes grades from two versions of a probe s
 prepared clone doesn't depend on the probe and is reused.
 
 `bench/variants.json` names the variants a run can use: each is `{description, args}`, merged
-over the task's `args` (a variant can change the workflow), with optional `runnerFlags` for the
-runner's command line, such as `["--concurrency", "2"]`.
+over the task's `args` (a variant can change the workflow, or replace it with `solo`, no
+workflow at all; see [Solo](#solo)), with optional `runnerFlags` for the runner's command line,
+such as `["--concurrency", "2"]` (refused for `solo`, which starts no runner).
 
 `smoke` is for proving the harness, not for measuring: Pair with a Codex Luna author and a Claude
 Haiku reviewer, so both CLI paths run, at `medium` effort, the spec review on Haiku at `low`,
@@ -192,6 +193,43 @@ equal-cost extra review as well as against `default`.
 `ensemble` runs Ensemble in implement mode with its defaults; on the standalone runner every
 turn is Codex Astra: setup, four solvers and their checkers, two review lenses per candidate and
 the comparison, 18 turns. `test/bench.mjs` runs it through the stub CLIs and grades it.
+
+### Solo
+
+`solo` is the control arm, with no workflow at all. The bench gives the task's text to one model
+session in the run's clone, as a user would type it into Claude Code or Codex, and grades what
+the session leaves behind (`tools/bench-solo.mjs`). Comparing it with `default` measures what
+the process adds.
+
+- **The session.** It is one helper `seat-run` turn with the flags a Pair author's turn gets:
+  the same CLI, model, effort and workspace-write sandbox. It runs in the clone itself rather
+  than a worktree.
+  - The model is the variant's `model`, else the task's `author`, else Codex Astra (Pair's
+    author on the standalone runner), resolved as Pair resolves its author.
+  - Effort defaults to high, and the time limit (`timeoutMin`) to 90 minutes.
+  - Only Codex and Claude models run solo. Other workflow arguments are listed in the run
+    record's `solo.ignoredArgs` and not used.
+- **The prompt.** It is the task alone. The CLI also gets a two-field output schema: `outcome`
+  (done, incomplete or question) and `summary`. So the session's last answer says whether it
+  finished, and that claim is the run's readiness (`final.readiness.source: "self-report"`):
+  `done` is `ready`, anything else `incomplete`. A session that said done and fails the hidden
+  tests counts as an escaped defect in the 2×2, just like a workflow that called a wrong result
+  ready.
+- **Questions.** The session can't ask you anything. A question ends the run as `needs-user`,
+  with the question in `final.readiness.incomplete`.
+- **After the session.** The bench commits the clone's final state, committed or not, to
+  `refs/council/<runId>/solo-final` through a private index, so the clone and its index stay as
+  the session left them. It counts the turn's tokens and writes the result, events and arguments
+  under `<clone>/.council/solo-<time>/`, so `grade`, `scan`, the evaluator and
+  `results --summary` treat the run like any other. `metrics.repositoryHead` is the base the
+  session started from, even if it committed, so matched comparisons pair it with the
+  workflows' runs.
+- **Configuration.** The session uses the CLI's own configuration, as every other variant's
+  turns do. A Claude session reads your user `CLAUDE.md` and sees installed plugins, so check
+  them before reading a Claude solo run as process-free. A Codex session reads `~/.codex`.
+
+`{"workflow": "solo", "model": "opus"}` gives an Opus session instead of Astra, for comparison
+with a Pair run whose author is Opus.
 
 ### Commands
 

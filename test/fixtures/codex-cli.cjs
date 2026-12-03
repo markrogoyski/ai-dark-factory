@@ -164,6 +164,12 @@ if ('brief' in schema.properties) {
   const saved = helper('retro', '--facts-only', '--run-dir', runDir, '--expect', hash, '--payload-file', path.join(runDir, 'retro-data.md'))
   result.saved = saved.path || ''
   result.error = saved.error || ''
+} else if ('outcome' in schema.properties) {
+  // tools/bench-solo.mjs. FACTORY_TEST_SOLO: done (fixes sum), claims-done (claims it, changes nothing) or question.
+  kind = 'solo'
+  const mode = process.env.FACTORY_TEST_SOLO || 'done'
+  if (mode === 'done') fs.writeFileSync(path.join(process.cwd(), 'sum.cjs'), 'module.exports = (a, b) => a + b\n')
+  Object.assign(result, mode === 'question' ? { outcome: 'question', summary: 'Should sum accept strings?' } : { outcome: 'done', summary: 'sum now adds its operands; node check.cjs passes.' })
 } else throw new Error('Unhandled fixture schema')
 const thread = claude ? get(args.includes('--resume') ? '--resume' : '--session-id')
   : args.includes('resume') ? args.at(-2) : `fixture-${process.pid}`

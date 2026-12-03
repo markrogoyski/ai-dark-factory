@@ -637,6 +637,64 @@ test('the ensemble variant runs through the stub CLIs, and grade grades each can
   assert.deepEqual([group.hiddenTests.readyPassed, group.hiddenTests.candidates.readyPassed, group.hiddenTests.candidates.pickPassed], [1, 4, 1])
 })
 
+test('the solo variant runs the task alone in one session on Pair\'s author seat, and its own claim of done is its readiness', async t => {
+  const dir = temporary(t), source = sourceRepo(dir)
+  const variants = JSON.parse(readFileSync(join(root, 'bench/variants.json'), 'utf8'))
+  const paths = bench(dir, [manifest(source)], { solo: variants.solo,
+    'solo-opus': { description: 'Opus.', args: { workflow: 'solo', model: 'opus', effort: 'xhigh', timeoutMin: 30 } },
+    'solo-gemini': { description: 'Not a solo seat.', args: { workflow: 'solo', model: 'gemini' } },
+    'solo-flags': { description: 'No runner to flag.', args: { workflow: 'solo' }, runnerFlags: ['--concurrency', '2'] } })
+  assert.equal(validate(paths, 'sum-adds').valid, true)
+  // The seat Pair's author gets on the standalone runner; the task's process arguments are listed, not used.
+  const dry = await run(paths, 'sum-adds', { variant: 'solo', rep: 1 })
+  assert.equal(dry.status, 'dry-run')
+  assert.equal(dry.command, null)
+  assert.deepEqual(dry.solo, { vendor: 'codex', model: 'gpt-6.2-astra', name: 'Codex Astra', effort: 'high', timeoutMin: 90, ignoredArgs: [] })
+  assert.deepEqual(runPlan(paths, 'sum-adds', { variant: 'solo-opus', rep: 1 }).solo, { vendor: 'claude', model: 'opus', name: 'Claude Opus', effort: 'xhigh', timeoutMin: 30, ignoredArgs: [] })
+  assert.throws(() => runPlan(paths, 'sum-adds', { variant: 'solo-gemini', rep: 1 }), /Codex or Claude model/)
+  assert.throws(() => runPlan(paths, 'sum-adds', { variant: 'solo-flags', rep: 1 }), /runnerFlags/)
+
+  const log = join(dir, 'calls.jsonl'), homes = { CODEX_HOME: join(dir, 'codex-home'), CLAUDE_CONFIG_DIR: join(dir, 'claude-home') }
+  const once = async (rep, mode) => {
+    const { clone } = runPlan(paths, 'sum-adds', { variant: 'solo', rep })
+    return run(paths, 'sum-adds', { variant: 'solo', rep, yes: true, progress: () => {}, extraEnv: { ...homes, FACTORY_TEST_TRANSCRIPTS: '1', FACTORY_TEST_SOLO: mode,
+      FACTORY_TEST_REPO: clone, FACTORY_TEST_RUN_PATH: join(dir, 'run-path'), FACTORY_TEST_LOG: log, COUNCIL_JOB_POLL: '0.01' } })
+  }
+  const fixed = await once(1, 'done')
+  assert.deepEqual([fixed.status, fixed.readiness, fixed.exitCode, fixed.workflow], ['done', 'ready', 0, 'solo'], JSON.stringify(fixed))
+  assert.match(fixed.snapshotRef, /^refs\/council\/solo-\d+\/solo-final$/)
+  const calls = readFileSync(log, 'utf8').trim().split('\n').map(line => JSON.parse(line))
+  assert.deepEqual(calls.map(c => [c.kind, c.vendor, c.args[c.args.indexOf('-m') + 1], c.cwd]), [['solo', 'codex', 'gpt-6.2-astra', fixed.clone]])
+  // The session saw the task and nothing else: the answer's schema went to the CLI, not into the prompt.
+  assert.equal(readFileSync(join(fixed.hostRunDir, 'jobs/solo/prompt.md'), 'utf8'), manifest(source).task + '\n')
+  // The snapshot leaves the clone as the session left it, and the run directory out of its status.
+  assert.equal(git(fixed.clone, 'rev-parse', 'HEAD'), source.base)
+  assert.equal(git(fixed.clone, 'status', '--porcelain'), 'M sum.cjs')
+  const result = JSON.parse(readFileSync(fixed.resultFile, 'utf8'))
+  assert.equal(git(fixed.clone, 'show', `${fixed.snapshotRef}:sum.cjs`), 'module.exports = (a, b) => a + b')
+  assert.equal(git(fixed.clone, 'rev-parse', `${fixed.snapshotRef}^{tree}`), result.final.snapshotTree)
+  assert.deepEqual([result.final.readiness.source, result.solo.outcome, result.metrics.workflow, result.metrics.strategy, result.metrics.repositoryHead, result.metrics.turns],
+    ['self-report', 'done', 'solo', 'solo', source.base, 1])
+  assert.equal(result.metrics.tokens.complete, true, JSON.stringify(result.metrics.tokens))
+  assert.deepEqual([result.metrics.tokens.total.input, result.metrics.tokens.total.output, Object.keys(result.metrics.tokens.byRole)], [10, 10, ['solo']])
+
+  const claimed = await once(2, 'claims-done')
+  assert.deepEqual([claimed.status, claimed.readiness], ['done', 'ready'])
+  const asked = await once(3, 'question')
+  assert.deepEqual([asked.status, asked.readiness, asked.exitCode], ['needs-user', 'incomplete', 2])
+  assert.match(JSON.parse(readFileSync(asked.resultFile, 'utf8')).final.readiness.incomplete[0], /stopped with a question: Should sum accept strings/)
+
+  // Graded like any run: the session that only claimed done is an escaped defect.
+  const graded = await grade(paths, [1, 2, 3].map(rep => join(paths.records, `runs/sum-adds/solo/rep-${rep}.json`)))
+  assert.deepEqual(graded.graded.map(g => [g.repetition, g.status, g.readiness, g.scan]),
+    [[1, 'passed', 'ready', 'clean'], [2, 'failed', 'ready', 'clean'], [3, 'failed', 'incomplete', 'clean']])
+  const outcomes = JSON.parse(readFileSync(graded.outcomes, 'utf8'))
+  const group = Object.values(evaluateFiles([fixed, claimed, asked].map(r => r.resultFile), outcomes).groups)[0]
+  assert.deepEqual([group.hiddenTests.readyPassed, group.hiddenTests.escapedDefects, group.hiddenTests.notReadyFailed], [1, 1, 1])
+  const [row] = variantSummary(paths)
+  assert.deepEqual([row.variant, row.runs, row.ready, row.hiddenPassed, row.hiddenGraded, row.tokenRuns, row.tokenPartialRuns], ['solo', 3, 2, 1, 3, 3, 0])
+})
+
 // The job directories of a run's vendor turns.
 function vendorJobs(runDir, vendor) {
   const jobs = join(runDir, 'jobs')

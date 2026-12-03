@@ -21,10 +21,12 @@ import { fileURLToPath } from 'node:url'
 import { GIT_REPO_ENV } from '../plugins/dark-factory/lib/engine.mjs'
 import { evaluateFiles, fillNativeMetrics, groupKey } from '../plugins/dark-factory/lib/evaluate.mjs'
 import { defaultHomes, scanRun } from './bench-scan.mjs'
+import { runSolo, soloSettings } from './bench-solo.mjs'
 
 const checkout = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 export const RUNNER = join(checkout, 'plugins/dark-factory/bin/dark-factory-codex')
-const WORKFLOWS = ['factory', 'council', 'pair', 'ensemble']
+// solo is the bench's own control arm (tools/bench-solo.mjs): the task to one model session, no workflow.
+const WORKFLOWS = ['factory', 'council', 'pair', 'ensemble', 'solo']
 const TIERS = ['simple', 'fix', 'feature', 'architecture']
 // The harness sets these; a manifest or variant that set them would break the run's identity or isolation.
 const HARNESS_ARGS = ['task', 'prompt', 'question', 'evaluation', 'repo', 'cwd', 'host', 'hostRunId', 'cli', 'plan', 'planFile', 'resume']
@@ -485,18 +487,23 @@ export function runPlan(paths, id, { variant, rep }) {
   const dir = join(paths.records, 'runs', id, variant)
   const clone = join(paths.work, id, variant, `rep-${repetition}`, 'repo')
   const argsFile = join(dir, `rep-${repetition}.args.json`)
-  return { m, validation, workflow, clone, argsFile, recordFile: join(dir, `rep-${repetition}.json`), runnerLog: join(dir, `rep-${repetition}.runner.log`),
-    args: { ...args, task: m.task, evaluation: { taskId: id, variant, repetition } },
-    command: [process.execPath, RUNNER, '--cwd', clone, '--workflow', workflow, ...(v.runnerFlags || []), '--args-file', argsFile, '--brief'] }
+  const plan = { m, validation, workflow, clone, argsFile, recordFile: join(dir, `rep-${repetition}.json`), runnerLog: join(dir, `rep-${repetition}.runner.log`),
+    args: { ...args, task: m.task, evaluation: { taskId: id, variant, repetition } } }
+  // A solo run has no runner command: one session through the helper, on the seat Pair's author would get.
+  if (workflow === 'solo') {
+    if (v.runnerFlags?.length) throw new Error(`variant ${variant}: runnerFlags configure the runner, which a solo run does not start`)
+    return { ...plan, command: null, solo: soloSettings(args) }
+  }
+  return { ...plan, command: [process.execPath, RUNNER, '--cwd', clone, '--workflow', workflow, ...(v.runnerFlags || []), '--args-file', argsFile, '--brief'] }
 }
 
-export const COST_WARNING = 'run launches the standalone runner with live models: every model turn is billed to the accounts its CLIs are signed in to.'
+export const COST_WARNING = 'run launches live models (the standalone runner, or for a solo variant one CLI session): every model turn is billed to the accounts its CLIs are signed in to.'
 
 // LIVE MODELS. Each run gets its own clone, so one repetition can't read another's snapshot refs.
 export async function run(paths, id, { variant, rep, yes = false, replace = false, runner = RUNNER, extraEnv = {}, progress = line => process.stderr.write(line) } = {}) {
   const plan = runPlan(paths, id, { variant, rep })
-  plan.command[1] = runner
-  if (!yes) return { status: 'dry-run', warning: COST_WARNING + ' Pass --yes to run it.', command: plan.command, args: plan.args, clone: plan.clone }
+  if (plan.command) plan.command[1] = runner
+  if (!yes) return { status: 'dry-run', warning: COST_WARNING + ' Pass --yes to run it.', command: plan.command, ...(plan.solo ? { solo: plan.solo } : {}), args: plan.args, clone: plan.clone }
   const prepared = preparedRecord(paths, id)
   if (!prepared || prepared.base !== plan.validation.base || !existsSync(prepared.clone)) throw new Error(`Task ${id} is not prepared; run \`node tools/bench.mjs prepare ${id}\``)
   const runDir = dirname(plan.clone)
@@ -513,7 +520,7 @@ export async function run(paths, id, { variant, rep, yes = false, replace = fals
   const startedAt = new Date().toISOString()
   mkdirSync(dirname(plan.runnerLog), { recursive: true })
   const log = openSync(plan.runnerLog, 'w')
-  const { exitCode, stdout } = await new Promise((done, fail) => {
+  const { exitCode, stdout } = plan.solo ? await soloRun(plan, prepared.base, env(extraEnv), line => { writeFileSync(log, line); progress(line) }).finally(() => closeSync(log)) : await new Promise((done, fail) => {
     const child = spawn(plan.command[0], plan.command.slice(1), { cwd: plan.clone, env: env(extraEnv), stdio: ['ignore', 'pipe', 'pipe'] })
     let out = ''
     child.stdout.on('data', chunk => { out += chunk })
@@ -525,7 +532,7 @@ export async function run(paths, id, { variant, rep, yes = false, replace = fals
   try { brief = JSON.parse(stdout.trim().split('\n').at(-1)) } catch {}
   const hostRunDir = brief?.hostRunDir || null
   const record = { taskId: id, variant, repetition: plan.args.evaluation.repetition, workflow: plan.workflow, args: plan.args,
-    clone: plan.clone, base: prepared.base, command: plan.command, startedAt, finishedAt: new Date().toISOString(), exitCode,
+    clone: plan.clone, base: prepared.base, command: plan.command, ...(plan.solo ? { solo: plan.solo } : {}), startedAt, finishedAt: new Date().toISOString(), exitCode,
     status: brief?.status || 'unknown', readiness: brief?.final?.readiness?.state || null, error: brief?.error || null,
     snapshotRef: brief?.final?.snapshotRef || null, hostRunDir,
     resultFile: brief?.resultFile || (hostRunDir ? join(hostRunDir, 'result.json') : null), runnerLog: plan.runnerLog, leakCheck,
@@ -533,6 +540,12 @@ export async function run(paths, id, { variant, rep, yes = false, replace = fals
     homes: defaultHomes(env(extraEnv)) }
   writeJson(plan.recordFile, record)
   return record
+}
+
+// A solo run, in the shape the runner's child gives run(): an exit code and the brief as stdout's last line.
+async function soloRun(plan, base, childEnv, progress) {
+  const brief = await runSolo({ clone: plan.clone, base, args: plan.args, settings: plan.solo, env: childEnv, progress })
+  return { exitCode: brief.exitCode, stdout: JSON.stringify(brief) + '\n' }
 }
 
 // ---------------------------------------------------------------- grading results
