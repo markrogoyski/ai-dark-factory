@@ -579,3 +579,64 @@ For each question, return one entry in answers: the answer the run should follow
 ` : 'Return answers=[] and checks=[].\n'}
 Say in summary what you decided and why, in one or two sentences.`
 }
+
+// The implementation retro (rethink: true): the author, review over, looks back on what it built.
+// It designed the work when it knew the least about it; now it knows what the design did not.
+function pairRethinkPrompt(S, result) {
+  const p = S.pair, m = p.measurement.snapshot, paths = pairRethinkPaths(S)
+  return `You are the author in a pair workflow, and the build is finished${result.stopReason ? ` (${oneLine(result.stopReason, 300)})` : ': review passed'}. This is the implementation retro. You designed this work before you started on it, when you knew the least about it. Now you know what the design did not: the edge cases, the dead ends, what review found, what turned out harder or simpler than it looked. Look back on what you built and answer: if you implemented it again, what would you do differently? What did you learn? Which edge cases came up? How would you change the architecture to make it simpler, cleaner and more tolerant of change: deeper modules, fewer special cases, fewer leaky abstractions?
+
+${taskCore(S)}${pairDecisionsBlock(S)}
+# What you have
+- Your worktree, ${S.seats[0].wt}, holding the reviewed implementation: the snapshot ${m.ref}, whose diff from base is ${m.diff}. Read it; don't change it. This turn changes no code.
+- The run's record in ${S.run.room}: each author turn's handoff (<label>/A.md), each review (review-<label>/) and the probes. Use what you remember of the build as well.
+- The approved design, the findings and readings ledgers, and how the run went, below.
+
+# How to look
+Ground every point in this run. A point you could make without having built this is general advice, not a learning: leave it out. The strongest evidence of what the design did not know: design revisions, findings that came back or were reopened, fixes that took more than one pass, and edge cases handled by a branch or patch added during review rather than by the structure. List the edge cases and say for each whether the structure absorbs it or a special case does.
+Then propose variations, from the simplest to the most ambitious, on these rungs: keep (it is right as it is), cleanup (local changes inside the current structure), restructure (change one module's boundary or interface), redesign (a different architecture). Leave out a rung with nothing worth proposing. For each, say what changes, what it buys concretely, what it costs and what it risks. Keep every variation inside the task's scope: the most ambitious ones are where a second system grows past what the task needs.
+Recommend one rung. Keep is often the right answer; say so when it is. Set rebuild to true only for restructure or redesign, and only when what you learned would change module boundaries or interfaces, not just the code inside them: that kind of change is cheaper to build again from scratch on a better spec than to refactor into this code.
+
+# Approved design
+${p.approvedDesign || p.design || '(this run had no design stage)'}
+
+# Findings ledger
+${JSON.stringify(p.findings.map(({ id, stage, severity, status, statement, resolution }) => ({ id, stage, severity, status, statement, resolution })))}
+
+# Readings ledger
+${JSON.stringify(p.readings.map(({ id, requirement, reading, status }) => ({ id, requirement, reading, status })))}
+
+# How the run went
+${(S.story || []).map((line, i) => `${i + 1}. ${line}`).join('\n') || '(no record)'}
+
+# Author continuity
+${p.author?.notes || '(none)'}
+
+# Save it
+1. Write your retro at ${paths.retro} (create the directory), in prose a reader who skipped the run can follow.
+2. Only if rebuild is true, write the spec for building it again at ${paths.brief}. Write it for an author who starts from the same base and has not seen this build: the goal (the task's, unchanged in scope), the design direction you would take and why, what you would avoid and why, every edge case above as an acceptance criterion, and the tests worth carrying over, by path in ${m.ref} (git show ${m.ref}:<path>), with the behaviour each one pins. Don't paste this build's code into it.
+Return the retro in the fields. Change nothing outside ${paths.dir}. Do not delegate or launch other models.`
+}
+
+// The fresh challenge of the author's implementation retro, on a checkout of the reviewed snapshot.
+function pairRethinkCheckPrompt(S, author, checkout) {
+  const m = S.pair.measurement.snapshot, paths = pairRethinkPaths(S), tag = pairReviewTag(S)
+  return `You challenge an implementation retro in a pair workflow. This is a fresh context; you did not author the work. The author built the task below and, with review over, looked back on it: what it learned, the edge cases it met, and what it would do differently, from keeping the build as it is to redesigning it. Your job is to test that retro against the code and the run's record.
+
+${taskCore(S)}${pairDecisionsBlock(S)}
+# What you have
+- A checkout of the reviewed snapshot: ${checkout}. ${hostMaterializationNote(S, 'rethink', tag, checkout)} Its diff from base is ${m.diff}.
+- The run's record in ${S.run.room}: each author handoff (<label>/A.md), each review (review-<label>/), the probes, and the author's retro at ${paths.retro}.
+- The author's retro, as it returned it:
+${JSON.stringify(author)}
+
+# What to check
+- Each learning, edge case and variation against the checkout and the record: object to every claim they do not support, with the evidence.
+- Advice that would hold for any codebase is not a learning: object to it.
+- What the retro missed: edge cases or learnings the run shows and the retro leaves out, such as findings that came back, or branches in the diff added for one case.
+- A variation that grows past the task's scope is the second-system effect: object to it.${author.rebuild ? `
+- The author wants to build it again and wrote the spec for that at ${paths.brief}. Read it too: object to anything in it beyond the task's scope, a carried-over test that pins this build's mistake, and an edge case above it leaves out.` : ''}
+Then give your own recommendation on the same rungs: keep, cleanup, restructure, redesign. Keep is often right. Set rebuild to true only if you would build it again yourself: what was learned changes module boundaries or interfaces, and a second build from a new spec would beat refactoring this one.
+
+Do not edit the checkout, the author's worktree or the main checkout. Save any probe under ${paths.check}/probes/, starting its name with \`probe-\`, and run Python probes with \`python3 -I\`. Do not delegate or launch models.${S.auditors[0]?.vendor === 'gemini' ? `\n${GEMINI_REVIEWER}` : ''}`
+}

@@ -544,6 +544,44 @@ async function pairRetro(result) {
     forTheOrchestrator: result.forTheOrchestrator + (retro && retro.markdown ? ' Last, show retro.markdown as it is: notes on the workflow, not the user\'s project.' : '') }
 }
 
+// The implementation retro (rethink: true), before the process retro: the author looks back on the
+// build, then a fresh challenger on the reviewer's model tests that against the code. It never
+// changes the result's readiness or snapshot; a failed turn is reported, not thrown. A rebuild is
+// recommended to the user, never started.
+async function pairRethink(result) {
+  if (!pairRethinkDue(S, result)) return result
+  const a = S.seats[0], r = S.auditors[0], label = 'pair-rethink'
+  phase('Rethink')
+  const prompt = pairRethinkPrompt(S, result)
+  const author = a.vendor === 'claude' && !hostRuntime
+    ? await ask(prompt, { label, phase: 'Rethink', schema: PAIR_RETHINK_SCHEMA, model: a.model, effort: a.effort }, 'author', a.name)
+    : await externalTurn({ key: label, threadKey: 'pair-author', configKey: 'pair-author', fresh: false, vendor: a.vendor,
+      model: a.model, effort: a.effort, role: 'author', who: a.name, sandbox: 'workspace-write', cwd: a.wt,
+      writable: [S.run.room, `${S.run.runDir}/jobs`, `${S.run.runDir}/logs`], timeoutKind: 'solve',
+    }, prompt, PAIR_RETHINK_SCHEMA, label, 'Rethink')
+  let check = null
+  if (author) {
+    delete author.process
+    pairMilestone(`${a.name} looked back on the build: ${author.recommendation}${author.rebuild ? ', and build it again' : ''}.`)
+    const checkout = `${S.run.runDir}/snap/pair-review-rethink`, cp = pairRethinkCheckPrompt(S, author, checkout)
+    check = r.vendor === 'claude' && !hostRuntime
+      ? await ask(cp, { label: 'review rethink', phase: 'Rethink', schema: PAIR_RETHINK_CHECK_SCHEMA, model: r.model, effort: r.effort }, 'reviewer', r.name)
+      : await externalTurn({ key: 'review-rethink', threadKey: 'review-rethink', configKey: 'pair-reviewer', fresh: true,
+        vendor: r.vendor, model: r.model, effort: r.effort, role: 'reviewer', who: r.name,
+        sandbox: 'workspace-write', cwd: checkout, writable: [`${S.run.room}/review-rethink`, `${S.run.runDir}/jobs`, `${S.run.runDir}/logs`],
+        timeoutKind: 'audit', checkout: `A-${pairReviewTag(S)}`,
+      }, cp, PAIR_RETHINK_CHECK_SCHEMA, 'review rethink', 'Rethink')
+    if (!check) S.notes.push('The challenge of the implementation retro failed; the retro stands unchecked and recommends no rebuild.')
+  } else S.notes.push('The implementation retro failed; the result is as the review left it.')
+  const rethink = pairRethinkRecord(S, author, check)
+  if (check) pairMilestone(`${r.name} challenged the retro: ${check.recommendation}${check.rebuild ? ', and build it again' : ''}. Verdict: ${rethink.recommendation}${rethink.rebuild ? '; build it twice' : ''}.`)
+  const guide = ' Show the "Implementation retro" section from report.markdown as it is: what the author would do differently, and the challenger\'s view.' + (rethink.rebuild
+    ? ' Both recommend building it again, from the new spec in rethink.briefFile. Don\'t start the rebuild, apply this run\'s snapshot or clean up this run yourself: ask the user. The second build starts from the same base (HEAD as it is now) with /dark-factory:pair, the task "Build it again from scratch as the attached spec says" and plan: [rethink.briefFile], and reads this run\'s tests from final.snapshotRef; compare the two results with the user before delivering either.'
+    : '')
+  return { ...result, rethink, report: { ...result.report, markdown: `${result.report.markdown}\n\n${rethink.markdown}` },
+    forTheOrchestrator: result.forTheOrchestrator + guide }
+}
+
 function pairAuthorTurn(label, correction = '') {
   const a = S.seats[0], prompt = pairAuthorPrompt(S, label, correction)
   const ph = S.pair.stage === 'design' ? 'Design' : 'Implement'

@@ -36,7 +36,7 @@ Use `--workflow ensemble` for independently reviewed alternatives. Its overall r
 Use `--workflow pair` for one author with one reviewer and `--workflow council` for a requested
 council run; factory is the default. Pair owns design review, implementation, repeated fixes,
 and readiness. Its defaults are Codex Astra author and Claude Opus reviewer; preserve requested
-`--author`, `--reviewer`, `--max-reviews`, `--max-design-reviews`, `--lenses`, `--no-design`, `--no-retro`, and `--no-brief`. The review budget defaults to 8 across design and
+`--author`, `--reviewer`, `--max-reviews`, `--max-design-reviews`, `--lenses`, `--no-design`, `--no-retro`, `--rethink`, and `--no-brief`. The review budget defaults to 8 across design and
 code. Pair's panel (`arbiter`, on by default) rules on a stalled or exhausted run's blocking findings and answers what questions it can before the run stops; show the report's "Decided by the panel" list. A run that still ends stalled or exhausted remains unresolved; do not start a council automatically.
 A design not approved after `--max-design-reviews` reviews (default 3, at most the budget minus
 one) goes to the panel, which rules on its blocking findings; the implementation then starts with
@@ -51,12 +51,16 @@ aside for the snapshot reviewed before it). Show the report's "Minor findings" l
 `--no-design` (`design: false`) skips the design stage when the deliverable is itself a document
 or plan: the author writes it directly and review starts at the measured result. `--no-retro`
 (`retro: false`) skips the closing process retro.
+`--rethink` (`rethink: true`, off unless asked) adds an implementation retro before it: the author
+says what it would do differently and a fresh challenger tests that; show the report's
+"Implementation retro" section. When both recommend building it again, `rethink.briefFile` is the
+new spec: ask the user, and never start the second build or apply or clean up the first yourself.
 `--lenses a,b` (`lenses`) adds focused reviews, each once per stage after the reviewer approves it:
 `performance`, `security`, `maintainability` (best practices, abstractions, refactoring), `tests`
 and `numerical` (floating-point accuracy: cancellation, overflow, convergence, special values). Map a request such as "add a performance review" or "and a security pass" to it; add
 none unless asked. Their blocker and major findings go back to the author and the main reviewer.
 For Pair, use `--args-file` for `task`, `author`, `reviewer`, `maxReviews`, `maxDesignReviews`, `arbiter`, `lenses`, `design`, `spec`, `brief`, `effort`, `context`,
-`plan`, `criteria`, `verify`, `repo`, `allowDirty`, `timeoutMin`, and `retro`. Pair's `spec` is `false` (skip the
+`plan`, `criteria`, `verify`, `repo`, `allowDirty`, `timeoutMin`, `retro`, and `rethink`. Pair's `spec` is `false` (skip the
 spec review of the criteria) or `{model, effort}`. Tier, seats, panel, roles, audit, and historical-evidence
 options belong to other workflows.
 

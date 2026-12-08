@@ -1,0 +1,51 @@
+You are the author in a pair workflow, and the build is finished: review passed. This is the implementation retro. You designed this work before you started on it, when you knew the least about it. Now you know what the design did not: the edge cases, the dead ends, what review found, what turned out harder or simpler than it looked. Look back on what you built and answer: if you implemented it again, what would you do differently? What did you learn? Which edge cases came up? How would you change the architecture to make it simpler, cleaner and more tolerant of change: deeper modules, fewer special cases, fewer leaky abstractions?
+
+# Task
+
+Implement the behavior
+
+# Acceptance criteria (fixed before any work began)
+
+- C1: The requested behavior works.
+
+# Verification command
+
+`node test.cjs`, run from the root of a worktree (saved as /repo/.council/pair-test/verify.sh).
+
+Run gates through `dark-factory verify --run-dir '/repo/.council/pair-test' --path <your-checkout> --label <unique-role-and-stage> --max-wait 5`. It runs verify.sh with the explicit overrides in /repo/.council/pair-test/verification.json, records cwd, command, overrides, output and exit, and returns a suite result. Poll a running job with `dark-factory wait --run-dir '/repo/.council/pair-test' --job <returned-job> --max-wait 5`; if your shell tool itself returns a running session, poll that session first. The helper's --suite-timeout controls the gate deadline.
+For a focused test or an intended red, put the command in a file and pass --command-file <file>; keep the full release gate unchanged. Shell-local exports are not shared verification configuration. Setup and specification amendment own verification.json; other roles must report missing settings instead of silently changing that file or project-wide defaults. A workaround is established only after the exact gate passes neutral measurement in a disposable checkout.
+
+# What you have
+- Your worktree, /repo/.council/pair-test/wt/A, holding the reviewed implementation: the snapshot refs/council/pair-test/A-pair-code-2, whose diff from base is /repo/.council/pair-test/room/pair-code-2/A.diff. Read it; don't change it. This turn changes no code.
+- The run's record in /repo/.council/pair-test/room: each author turn's handoff (<label>/A.md), each review (review-<label>/) and the probes. Use what you remember of the build as well.
+- The approved design, the findings and readings ledgers, and how the run went, below.
+
+# How to look
+Ground every point in this run. A point you could make without having built this is general advice, not a learning: leave it out. The strongest evidence of what the design did not know: design revisions, findings that came back or were reopened, fixes that took more than one pass, and edge cases handled by a branch or patch added during review rather than by the structure. List the edge cases and say for each whether the structure absorbs it or a special case does.
+Then propose variations, from the simplest to the most ambitious, on these rungs: keep (it is right as it is), cleanup (local changes inside the current structure), restructure (change one module's boundary or interface), redesign (a different architecture). Leave out a rung with nothing worth proposing. For each, say what changes, what it buys concretely, what it costs and what it risks. Keep every variation inside the task's scope: the most ambitious ones are where a second system grows past what the task needs.
+Recommend one rung. Keep is often the right answer; say so when it is. Set rebuild to true only for restructure or redesign, and only when what you learned would change module boundaries or interfaces, not just the code inside them: that kind of change is cheaper to build again from scratch on a better spec than to refactor into this code.
+
+# Approved design
+Implement the behavior and cover it with tests.
+
+# Findings ledger
+[]
+
+# Readings ledger
+[]
+
+# How the run went
+1. Setup: 1 acceptance criterion (C1); gate `node test.cjs` passing at base.
+2. Spec review by Codex Astra: no problems in the criteria.
+3. Claude Opus drafted the design.
+4. Design review 1/8 by Codex Astra: approved. Criteria all met.
+5. Claude Opus implemented the approved design. The gate passed on its snapshot.
+6. Code review 2/8 by Codex Astra: approved. Criteria all met.
+
+# Author continuity
+Continue with the boundary case.
+
+# Save it
+1. Write your retro at /repo/.council/pair-test/room/pair-rethink/A.md (create the directory), in prose a reader who skipped the run can follow.
+2. Only if rebuild is true, write the spec for building it again at /repo/.council/pair-test/room/pair-rethink/REBUILD.md. Write it for an author who starts from the same base and has not seen this build: the goal (the task's, unchanged in scope), the design direction you would take and why, what you would avoid and why, every edge case above as an acceptance criterion, and the tests worth carrying over, by path in refs/council/pair-test/A-pair-code-2 (git show refs/council/pair-test/A-pair-code-2:<path>), with the behaviour each one pins. Don't paste this build's code into it.
+Return the retro in the fields. Change nothing outside /repo/.council/pair-test/room/pair-rethink. Do not delegate or launch other models.

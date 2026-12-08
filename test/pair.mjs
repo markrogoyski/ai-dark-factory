@@ -84,7 +84,8 @@ async function runOnce(options = {}) {
       : 'version' in schema.properties ? ('criteria' in schema.properties ? 'review' : 'lens') : 'snapshot' in schema.properties ? 'measure' : 'worked' in schema.properties ? 'retro'
       : 'findings' in schema.properties ? 'spec'
       : 'reason' in schema.properties && 'status' in schema.properties ? (String(meta.label).startsWith('stop ') ? 'stop' : 'resume')
-      : 'strategy' in schema.properties && 'tier' in schema.properties ? 'intake' : 'saved' in schema.properties ? 'record' : 'unknown'
+      : 'strategy' in schema.properties && 'tier' in schema.properties ? 'intake' : 'variations' in schema.properties ? 'rethink' : 'objections' in schema.properties ? 'rethink-check'
+      : 'saved' in schema.properties ? 'record' : 'unknown'
     const call = { ...meta, kind, prompt, schema }
     calls.push(call)
     events.push(kind)
@@ -117,6 +118,9 @@ async function runOnce(options = {}) {
     } else if (kind === 'arbiter') {
       Object.assign(value, { summary: 'Ruled.' })
       value = await options.arbiter(value, call)
+    } else if (kind === 'rethink' || kind === 'rethink-check') {
+      Object.assign(value, { summary: 'It holds.', recommendation: 'keep', why: 'Nothing the build taught changes a boundary.' })
+      if (options.rethink) value = await options.rethink(value, kind, call)
     } else if (kind === 'retro') {
       Object.assign(value, { worked: [{ what: 'Fresh reviews', evidence: 'review pair-code-2' }], saved: '/x/retros/pair-test.md' })
       if (options.retro) value = await options.retro(value, call)
@@ -3406,4 +3410,80 @@ test('without a ruling from every judge, or with the panel off, the run stops as
   const off = await run(stall)
   assert.match(off.result.stopReason, /Review stalled/)
   assert.ok(!off.events.includes('arbiter') && !('arbitrations' in off.result))
+})
+
+// The implementation retro (rethink: true): after review, before the process retro.
+const rebuildAll = (v, kind) => ({ ...v, recommendation: 'restructure', rebuild: true, summary: `${kind} would build it again.`,
+  ...(kind === 'rethink' ? { learnings: [{ learning: 'The boundary case belongs in the parser, not the caller.', evidence: 'P1, pair-code-2' }],
+    edgeCases: [{ edgeCase: 'An empty input', foundIn: 'P1', handled: 'special-case', where: 'src/example.js:12' }],
+    variations: [{ rung: 'keep', title: 'Leave it', change: 'Nothing.', buys: 'No churn.', costs: 'The special case stays.', risks: 'None.' },
+      { rung: 'restructure', title: 'Parse first', change: 'Move validation into the parser.', buys: 'One place for input rules.', costs: 'A second build.', risks: 'Scope creep.' }] } : {}) })
+
+test('rethink is off unless asked, and only a boolean turns it on', async () => {
+  assert.equal(L.parsePairConfig('x').pairOptions.rethink, undefined)
+  assert.equal(L.parsePairConfig('--rethink Implement it').pairOptions.rethink, true)
+  assert.equal(L.parsePairConfig('--rethink Implement it').task, 'Implement it')
+  assert.equal(L.parsePairConfig({ task: 'x', rethink: false }).pairOptions.rethink, undefined)
+  for (const rethink of ['yes', 1, {}]) assert.throws(() => L.parsePairConfig({ task: 'x', rethink }), /rethink/)
+  const plain = await run({})
+  assert.ok(!plain.events.some(k => k.startsWith('rethink')))
+  assert.equal(plain.result.rethink, undefined)
+})
+
+for (const native of [true, false]) {
+  test(`rethink (${native ? 'native' : 'hosted'}): both ask for a rebuild, so the result carries the new spec, before the process retro`, async () => {
+    const { result, calls, events, dispatches } = await run({ native, args: { rethink: true }, rethink: rebuildAll })
+    assert.equal(result.status, 'done')
+    assert.equal(result.final.readiness.state, 'ready', 'the retro never changes readiness')
+    const order = events.filter(k => ['rethink', 'rethink-check', 'retro'].includes(k))
+    assert.deepEqual(order, ['rethink', 'rethink-check', 'retro'])
+    assert.equal(result.rethink.recommendation, 'restructure')
+    assert.equal(result.rethink.rebuild, true)
+    assert.equal(result.rethink.briefFile, '/repo/.council/pair-test/room/pair-rethink/REBUILD.md')
+    assert.match(result.report.markdown, /### Implementation retro[\s\S]*An empty input — special-case at src\/example\.js:12; found in P1[\s\S]*\*\*Verdict: restructure; build it twice\.\*\*/)
+    assert.match(result.forTheOrchestrator, /Don't start the rebuild/)
+    const author = calls.find(c => c.kind === 'rethink'), check = calls.find(c => c.kind === 'rethink-check')
+    assert.match(author.prompt, /if you implemented it again, what would you do differently\?/)
+    assert.ok(author.prompt.includes('/repo/.council/pair-test/room/pair-rethink/REBUILD.md'))
+    assert.ok(check.prompt.includes('The boundary case belongs in the parser'), 'the challenger reads the author\'s retro')
+    assert.ok(!check.prompt.includes('"process":"'), 'the author\'s process note is not passed on')
+    // The process retro reads the report with the implementation retro in it.
+    assert.ok(calls.find(c => c.kind === 'retro').prompt.includes('### Implementation retro'))
+    if (!native) {
+      // A CLI author resumes its own session; the challenger is fresh, on a checkout of the snapshot.
+      assert.equal(author.threadKey, 'pair-author')
+      assert.equal(author.fresh, false)
+      assert.equal(check.fresh, true)
+      assert.match(check.cwd, /\/snap\/pair-review-rethink$/)
+    } else assert.equal(dispatches.filter(d => d[1] === 'pair-rethink').length, 1)
+  })
+}
+
+test('rethink: one rebuild vote is not enough, the lower rung wins, and a failed turn changes nothing', async () => {
+  const one = await run({ native: true, args: { rethink: true }, rethink: (v, kind) => kind === 'rethink' ? rebuildAll(v, kind) : { ...v, recommendation: 'cleanup' } })
+  assert.equal(one.result.rethink.rebuild, false)
+  assert.equal(one.result.rethink.recommendation, 'cleanup')
+  assert.equal(one.result.rethink.briefFile, '')
+  assert.match(one.result.report.markdown, /\*\*Verdict: cleanup\.\*\* Only one of them asked for a second build/)
+  assert.doesNotMatch(one.result.forTheOrchestrator, /rebuild/)
+  const failed = await run({ native: true, args: { rethink: true }, rethink: (v, kind) => kind === 'rethink' ? null : v })
+  assert.equal(failed.result.status, 'done')
+  assert.ok(!failed.events.includes('rethink-check'))
+  assert.equal(failed.result.rethink.author, null)
+  assert.ok(failed.result.notes.includes('The implementation retro failed; the result is as the review left it.'))
+  const unchecked = await run({ native: true, args: { rethink: true }, rethink: (v, kind) => kind === 'rethink' ? rebuildAll(v, kind) : null })
+  assert.equal(unchecked.result.rethink.rebuild, false, 'an unchecked retro recommends no rebuild')
+  assert.equal(unchecked.result.rethink.recommendation, 'restructure')
+})
+
+test('rethink: a stop for the user gets none', async () => {
+  const { result, events } = await run({ native: true, args: { rethink: true },
+    author: (a, call) => call.label === 'pair-design-1' ? { ...a, status: 'needs-user', questions: ['Which format?'] } : a })
+  assert.equal(result.status, 'needs-user')
+  assert.ok(!events.includes('rethink'))
+})
+
+test('rethink prompts have reviewed golden coverage', async () => {
+  const { calls } = await run({ native: true, args: { rethink: true }, rethink: rebuildAll })
+  goldenCalls('pair-rethink', calls.filter(c => c.kind === 'rethink' || c.kind === 'rethink-check'))
 })

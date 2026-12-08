@@ -4891,7 +4891,7 @@ function newPairState() {
 
 // Pair decisions are shared by both hosts. Only the reviewer can close findings.
 // A string task may also start with --no-design or --no-retro, among the other flags.
-const PAIR_SWITCHES = { 'no-design': ['design', false], 'no-retro': ['retro', false], 'no-brief': ['brief', false], 'no-arbiter': ['arbiter', false] }
+const PAIR_SWITCHES = { 'no-design': ['design', false], 'no-retro': ['retro', false], 'no-brief': ['brief', false], 'no-arbiter': ['arbiter', false], rethink: ['rethink', true] }
 function parsePairArgs(args) {
   return parseArgs(args, PAIR_SWITCHES, { lenses: 'lenses' })
 }
@@ -4916,6 +4916,7 @@ function parsePairConfig(args) {
   if (!Number.isSafeInteger(maxReviews) || maxReviews < 2 || maxReviews > 100) throw new Error('pair: maxReviews must be an integer from 2 to 100.')
   if (raw.design !== undefined && typeof raw.design !== 'boolean') throw new Error('pair: design must be true or false (--no-design in a string task).')
   const design = raw.design !== false
+  if (raw.rethink !== undefined && typeof raw.rethink !== 'boolean') throw new Error('pair: rethink must be true or false (--rethink in a string task).')
   // The design's share of the budget: it may use up to maxReviews - 1, leaving at least one code
   // review; by default 3, or fewer when the budget is small, leaving two (a finding and its check).
   const designCap = Math.max(1, maxReviews - 1), designDefault = Math.min(3, Math.max(1, maxReviews - 2))
@@ -4949,7 +4950,7 @@ function parsePairConfig(args) {
     // auditors[0] is the loop's reviewer; the lenses follow it, so the preflight and the plan count them.
     auditors: [{ ...hostSeat(config.host, reviewer), lens: 'review', id: 'PR' }, ...lenses.map(l => ({ ...hostSeat(config.host, l), lens: l.lens, id: `PL-${l.lens}` }))],
     pairOptions: { author, reviewer, maxReviews, maxDesignReviews, design, answers: pairAnswersOf(raw.clarifications), ...(lenses.length ? { lenses: lenses.map(l => l.lens) } : {}),
-      arbiter: judges.length > 0 } }
+      arbiter: judges.length > 0, ...(raw.rethink === true ? { rethink: true } : {}) } }
 }
 
 // The panel that settles what would otherwise stop the run (pairArbitrate, pairSettle): two judges
@@ -6405,6 +6406,55 @@ function pairResult(S, status = 'blocked') {
     delivery: { status: status === 'done' && ready.state === 'ready' ? 'pending' : 'not-ready' } }
 }
 
+
+// The implementation retro (rethink: true): after the review rounds the author looks back on what
+// it built and a fresh challenger checks that against the code. It runs once the code was measured
+// and the run ended there; a stop that can continue gets it on the run that finishes. Where it is
+// written: the author's retro and rebuild spec, and the challenger's room.
+const PAIR_RUNGS = ['keep', 'cleanup', 'restructure', 'redesign']
+function pairRethinkDue(S, result) {
+  return !!(S.pairOptions?.rethink && S.run && result && !['needs-user', 'failed'].includes(result.status) &&
+    S.pair.stage === 'code' && S.pair.measurement?.snapshot?.ref)
+}
+
+function pairRethinkPaths(S) {
+  const dir = `${S.run.room}/pair-rethink`
+  return { dir, retro: `${dir}/A.md`, brief: `${dir}/REBUILD.md`, check: `${S.run.room}/review-rethink` }
+}
+
+// The lower of the author's and the challenger's rungs, and a rebuild only when both ask for one on
+// a rung that changes the structure: a second build costs a whole run, so the doubt goes to keeping.
+function pairRethinkVerdict(author, check) {
+  const rank = r => Math.max(0, PAIR_RUNGS.indexOf(r))
+  const rungs = [author, check].filter(Boolean).map(x => x.recommendation)
+  const recommendation = rungs.length ? PAIR_RUNGS[Math.min(...rungs.map(rank))] : 'keep'
+  const rebuild = !!(author?.rebuild && check?.rebuild && rank(recommendation) >= rank('restructure'))
+  return { recommendation, rebuild }
+}
+
+function pairRethinkRecord(S, author, check) {
+  const verdict = pairRethinkVerdict(author, check), paths = pairRethinkPaths(S)
+  const rec = { ...verdict, author: author || null, check: check || null, retroFile: author ? paths.retro : '', briefFile: verdict.rebuild ? paths.brief : '' }
+  return { ...rec, markdown: pairRethinkSection(S, rec) }
+}
+
+function pairRethinkSection(S, rec) {
+  const a = rec.author, c = rec.check, who = S.pairOptions.author.name, by = S.pairOptions.reviewer.name
+  if (!a) return `### Implementation retro\n\n${who}'s implementation retro failed; there is nothing to report.`
+  const list = (items, f) => items.length ? items.map(x => `- ${f(x)}`).join('\n') : '- (none)'
+  const out = [`### Implementation retro\n\n${who} looked back on the build; ${c ? `${by} challenged it` : `${by}'s challenge failed, so it stands unchecked`}. The full retro is in ${rec.retroFile}.`,
+    `**${who}:** ${a.recommendation}${a.rebuild ? ', and build it again' : ''}. ${a.summary}${a.why ? ` ${a.why}` : ''}`,
+    `What building it taught:\n\n${list(a.learnings || [], l => `${l.learning}${l.evidence ? ` (${l.evidence})` : ''}`)}`,
+    `Edge cases:\n\n${list(a.edgeCases || [], e => `${e.edgeCase} — ${e.handled}${e.where ? ` at ${e.where}` : ''}${e.foundIn ? `; found in ${e.foundIn}` : ''}`)}`,
+    `Variations, simplest first:\n\n${list(a.variations || [], v => `**${v.rung}: ${v.title}.** ${v.change} Buys: ${v.buys} Costs: ${v.costs} Risks: ${v.risks}`)}`]
+  if (c) out.push(`**${by}:** ${c.recommendation}${c.rebuild ? ', and build it again' : ''}. ${c.summary}${c.why ? ` ${c.why}` : ''}`,
+    ...(c.objections || []).length ? [`Objections:\n\n${list(c.objections, o => `${o.claim}: ${o.objection}${o.evidence ? ` (${o.evidence})` : ''}`)}`] : [],
+    ...(c.missed || []).length ? [`Missed:\n\n${list(c.missed, m => `${m.point}${m.evidence ? ` (${m.evidence})` : ''}`)}`] : [])
+  out.push(rec.rebuild ? `**Verdict: ${rec.recommendation}; build it twice.** The new spec is ${rec.briefFile}. Nothing has been rebuilt: the second build starts from the same base, from that spec, and is compared with this one before either is delivered.`
+    : `**Verdict: ${rec.recommendation}.** ${a.rebuild || c?.rebuild ? 'Only one of them asked for a second build, so there is none.' : 'No second build.'}`)
+  return out.join('\n\n')
+}
+
 // A run whose task builds on changes absent from HEAD measures its baseline without them, and its
 // reviewers check out a tree that lacks them; applying them in the worktree also fails in the
 // sandbox. Setup stops before creating the run, so the user commits them and reruns.
@@ -6985,6 +7035,67 @@ For each question, return one entry in checks: agree true when the proposed answ
 For each question, return one entry in answers: the answer the run should follow, as a decision the author and reviewer can act on. Choose the reading that keeps every requirement's intent and changes least: where requirements conflict, prefer the one the task states most directly, and the safer behaviour where it is a matter of risk. ${o.questions.some(q => q.kind === 'criterion') ? 'For a question about a criterion the run cannot verify, give the rewritten criterion in criterion, so the run can check it, or set drop true to drop it; otherwise criterion "" and drop false. ' : 'Set criterion "" and drop false. '}Set confidence high only when the task, its documents or the code settle it, or every reasonable choice leads to the same work; set it low when the answer turns on what only the user knows (a preference, a business rule, a fact outside the repository), and that question goes to the user. Give your reason. Another judge checks each answer. Return checks=[].`}
 ` : 'Return answers=[] and checks=[].\n'}
 Say in summary what you decided and why, in one or two sentences.`
+}
+
+// The implementation retro (rethink: true): the author, review over, looks back on what it built.
+// It designed the work when it knew the least about it; now it knows what the design did not.
+function pairRethinkPrompt(S, result) {
+  const p = S.pair, m = p.measurement.snapshot, paths = pairRethinkPaths(S)
+  return `You are the author in a pair workflow, and the build is finished${result.stopReason ? ` (${oneLine(result.stopReason, 300)})` : ': review passed'}. This is the implementation retro. You designed this work before you started on it, when you knew the least about it. Now you know what the design did not: the edge cases, the dead ends, what review found, what turned out harder or simpler than it looked. Look back on what you built and answer: if you implemented it again, what would you do differently? What did you learn? Which edge cases came up? How would you change the architecture to make it simpler, cleaner and more tolerant of change: deeper modules, fewer special cases, fewer leaky abstractions?
+
+${taskCore(S)}${pairDecisionsBlock(S)}
+# What you have
+- Your worktree, ${S.seats[0].wt}, holding the reviewed implementation: the snapshot ${m.ref}, whose diff from base is ${m.diff}. Read it; don't change it. This turn changes no code.
+- The run's record in ${S.run.room}: each author turn's handoff (<label>/A.md), each review (review-<label>/) and the probes. Use what you remember of the build as well.
+- The approved design, the findings and readings ledgers, and how the run went, below.
+
+# How to look
+Ground every point in this run. A point you could make without having built this is general advice, not a learning: leave it out. The strongest evidence of what the design did not know: design revisions, findings that came back or were reopened, fixes that took more than one pass, and edge cases handled by a branch or patch added during review rather than by the structure. List the edge cases and say for each whether the structure absorbs it or a special case does.
+Then propose variations, from the simplest to the most ambitious, on these rungs: keep (it is right as it is), cleanup (local changes inside the current structure), restructure (change one module's boundary or interface), redesign (a different architecture). Leave out a rung with nothing worth proposing. For each, say what changes, what it buys concretely, what it costs and what it risks. Keep every variation inside the task's scope: the most ambitious ones are where a second system grows past what the task needs.
+Recommend one rung. Keep is often the right answer; say so when it is. Set rebuild to true only for restructure or redesign, and only when what you learned would change module boundaries or interfaces, not just the code inside them: that kind of change is cheaper to build again from scratch on a better spec than to refactor into this code.
+
+# Approved design
+${p.approvedDesign || p.design || '(this run had no design stage)'}
+
+# Findings ledger
+${JSON.stringify(p.findings.map(({ id, stage, severity, status, statement, resolution }) => ({ id, stage, severity, status, statement, resolution })))}
+
+# Readings ledger
+${JSON.stringify(p.readings.map(({ id, requirement, reading, status }) => ({ id, requirement, reading, status })))}
+
+# How the run went
+${(S.story || []).map((line, i) => `${i + 1}. ${line}`).join('\n') || '(no record)'}
+
+# Author continuity
+${p.author?.notes || '(none)'}
+
+# Save it
+1. Write your retro at ${paths.retro} (create the directory), in prose a reader who skipped the run can follow.
+2. Only if rebuild is true, write the spec for building it again at ${paths.brief}. Write it for an author who starts from the same base and has not seen this build: the goal (the task's, unchanged in scope), the design direction you would take and why, what you would avoid and why, every edge case above as an acceptance criterion, and the tests worth carrying over, by path in ${m.ref} (git show ${m.ref}:<path>), with the behaviour each one pins. Don't paste this build's code into it.
+Return the retro in the fields. Change nothing outside ${paths.dir}. Do not delegate or launch other models.`
+}
+
+// The fresh challenge of the author's implementation retro, on a checkout of the reviewed snapshot.
+function pairRethinkCheckPrompt(S, author, checkout) {
+  const m = S.pair.measurement.snapshot, paths = pairRethinkPaths(S), tag = pairReviewTag(S)
+  return `You challenge an implementation retro in a pair workflow. This is a fresh context; you did not author the work. The author built the task below and, with review over, looked back on it: what it learned, the edge cases it met, and what it would do differently, from keeping the build as it is to redesigning it. Your job is to test that retro against the code and the run's record.
+
+${taskCore(S)}${pairDecisionsBlock(S)}
+# What you have
+- A checkout of the reviewed snapshot: ${checkout}. ${hostMaterializationNote(S, 'rethink', tag, checkout)} Its diff from base is ${m.diff}.
+- The run's record in ${S.run.room}: each author handoff (<label>/A.md), each review (review-<label>/), the probes, and the author's retro at ${paths.retro}.
+- The author's retro, as it returned it:
+${JSON.stringify(author)}
+
+# What to check
+- Each learning, edge case and variation against the checkout and the record: object to every claim they do not support, with the evidence.
+- Advice that would hold for any codebase is not a learning: object to it.
+- What the retro missed: edge cases or learnings the run shows and the retro leaves out, such as findings that came back, or branches in the diff added for one case.
+- A variation that grows past the task's scope is the second-system effect: object to it.${author.rebuild ? `
+- The author wants to build it again and wrote the spec for that at ${paths.brief}. Read it too: object to anything in it beyond the task's scope, a carried-over test that pins this build's mistake, and an edge case above it leaves out.` : ''}
+Then give your own recommendation on the same rungs: keep, cleanup, restructure, redesign. Keep is often right. Set rebuild to true only if you would build it again yourself: what was learned changes module boundaries or interfaces, and a second build from a new spec would beat refactoring this one.
+
+Do not edit the checkout, the author's worktree or the main checkout. Save any probe under ${paths.check}/probes/, starting its name with \`probe-\`, and run Python probes with \`python3 -I\`. Do not delegate or launch models.${S.auditors[0]?.vendor === 'gemini' ? `\n${GEMINI_REVIEWER}` : ''}`
 }
 
 // Effective capabilities only; adapters supply parsed sources and physical path observations.

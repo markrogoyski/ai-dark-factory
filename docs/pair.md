@@ -602,6 +602,37 @@ before the run stops for you ([above](#design-stage)), default **3**.
 Pair delivers changes (code, or a document with `design: false`); use council or factory for
 investigation and architecture work.
 
+### Implementation retro
+
+With `rethink: true` (`--rethink`; off unless asked), a run that ends at the code stage with a
+measured snapshot gets an implementation retro before the process retro. A stop that can still
+continue gets none, and neither does a failed run. The process retro is about the workflow;
+this one is about what was built. The author designed the work when it knew the least about it,
+so once review is over it looks back on the build (label `pair-rethink`). It says what building
+it taught that the design didn't know, which edge cases came up and whether the structure absorbs
+each one or a special case does, and which variations it would make, from the simplest to the
+most ambitious: `keep`, `cleanup`, `restructure` or `redesign`. It recommends one of them. A
+Codex or Gemini author on the standalone runtime resumes its own session. A native Claude author
+is fresh, like each of its turns, and reads the run's record: the handoffs, the reviews, the
+ledgers and how the run went. It writes its retro at `room/pair-rethink/A.md`. Then a fresh
+challenger on the reviewer's model (label `review rethink`) tests the retro against a checkout of
+the reviewed snapshot and the record. It objects to unsupported claims, to generic advice and to
+any variation that grows past the task (the second-system effect), lists what the retro missed,
+and makes its own recommendation.
+
+The verdict is the lower of the two recommendations. A rebuild is recommended only when both ask
+for one on `restructure` or `redesign`, meaning what was learned changes module boundaries or
+interfaces, not just the code inside them. The author then writes `room/pair-rethink/REBUILD.md`,
+a spec for an author who hasn't seen this build: the same goal, the design direction and why,
+what to avoid, every edge case as an acceptance criterion, and the tests worth carrying over by
+path in `final.snapshotRef`. The run never builds it twice itself, and the result's readiness and
+snapshot don't change. The report gains an "Implementation retro" section (which the process
+retro reads too), and the result carries `rethink`: `recommendation`, `rebuild`, `author`, `check`,
+`retroFile` and `briefFile`. To build it twice, keep this run (don't apply its snapshot or clean it
+up yet), run `/dark-factory:pair` from the same HEAD with the task "Build it again from scratch as
+the attached spec says" and `plan: [briefFile]`, then compare the two results before delivering
+either. The two turns count toward `maxTurns`.
+
 ### Retro
 
 Pair ends with a [process retro](process-retro.md) once setup has made a run; a run that stops in
@@ -638,6 +669,7 @@ Object arguments, or the Codex runner's `--args-file`:
 | `allowDirty` | false | worktrees start at HEAD, so tracked local edits are refused unless set |
 | `timeoutMin` | 90 | deadline for a Codex, Gemini or OpenRouter turn, in minutes |
 | `retro` | true | `false` (`--no-retro`) turns off the [process retro](process-retro.md) |
+| `rethink` | false | `true` (`--rethink`) adds the [implementation retro](#implementation-retro) before it |
 | `runtime` | native | `"cli"` (`--runtime cli`) runs on the standalone runner; Claude Code only |
 
 Factory tier, panel, audit and historical-evidence options (`tier`, `seats`, `simple`, `panel`,

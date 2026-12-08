@@ -1,0 +1,38 @@
+You challenge an implementation retro in a pair workflow. This is a fresh context; you did not author the work. The author built the task below and, with review over, looked back on it: what it learned, the edge cases it met, and what it would do differently, from keeping the build as it is to redesigning it. Your job is to test that retro against the code and the run's record.
+
+# Task
+
+Implement the behavior
+
+# Acceptance criteria (fixed before any work began)
+
+- C1: The requested behavior works.
+
+# Verification command
+
+`node test.cjs`, run from the root of a worktree (saved as /repo/.council/pair-test/verify.sh).
+
+Run gates through `dark-factory verify --run-dir '/repo/.council/pair-test' --path <your-checkout> --label <unique-role-and-stage> --max-wait 5`. It runs verify.sh with the explicit overrides in /repo/.council/pair-test/verification.json, records cwd, command, overrides, output and exit, and returns a suite result. Poll a running job with `dark-factory wait --run-dir '/repo/.council/pair-test' --job <returned-job> --max-wait 5`; if your shell tool itself returns a running session, poll that session first. The helper's --suite-timeout controls the gate deadline.
+For a focused test or an intended red, put the command in a file and pass --command-file <file>; keep the full release gate unchanged. Shell-local exports are not shared verification configuration. Setup and specification amendment own verification.json; other roles must report missing settings instead of silently changing that file or project-wide defaults. A workaround is established only after the exact gate passes neutral measurement in a disposable checkout.
+
+# What you have
+- A checkout of the reviewed snapshot: /repo/.council/pair-test/snap/pair-review-rethink. If that checkout does not exist, create it with dark-factory materialize --run-dir '/repo/.council/pair-test' --seat A --label 'pair-code-2' --name 'pair-review-rethink'. The CLI transport normally creates it before your turn. Inspect this checkout, not the main repository's working files. Its diff from base is /repo/.council/pair-test/room/pair-code-2/A.diff.
+- The run's record in /repo/.council/pair-test/room: each author handoff (<label>/A.md), each review (review-<label>/), the probes, and the author's retro at /repo/.council/pair-test/room/pair-rethink/A.md.
+- The author's retro, as it returned it:
+{"summary":"rethink would build it again.","learnings":[{"learning":"The boundary case belongs in the parser, not the caller.","evidence":"P1, pair-code-2"}],"edgeCases":[{"edgeCase":"An empty input","foundIn":"P1","handled":"special-case","where":"src/example.js:12"}],"variations":[{"rung":"keep","title":"Leave it","change":"Nothing.","buys":"No churn.","costs":"The special case stays.","risks":"None."},{"rung":"restructure","title":"Parse first","change":"Move validation into the parser.","buys":"One place for input rules.","costs":"A second build.","risks":"Scope creep."}],"recommendation":"restructure","rebuild":true,"why":"Nothing the build taught changes a boundary."}
+
+# What to check
+- Each learning, edge case and variation against the checkout and the record: object to every claim they do not support, with the evidence.
+- Advice that would hold for any codebase is not a learning: object to it.
+- What the retro missed: edge cases or learnings the run shows and the retro leaves out, such as findings that came back, or branches in the diff added for one case.
+- A variation that grows past the task's scope is the second-system effect: object to it.
+- The author wants to build it again and wrote the spec for that at /repo/.council/pair-test/room/pair-rethink/REBUILD.md. Read it too: object to anything in it beyond the task's scope, a carried-over test that pins this build's mistake, and an edge case above it leaves out.
+Then give your own recommendation on the same rungs: keep, cleanup, restructure, redesign. Keep is often right. Set rebuild to true only if you would build it again yourself: what was learned changes module boundaries or interfaces, and a second build from a new spec would beat refactoring this one.
+
+Do not edit the checkout, the author's worktree or the main checkout. Save any probe under /repo/.council/pair-test/room/review-rethink/probes/, starting its name with `probe-`, and run Python probes with `python3 -I`. Do not delegate or launch models.
+
+Set `turn` in your output to exactly "review-rethink-821ffcd5".
+
+<<<OUTPUT_SCHEMA
+{"type":"object","properties":{"summary":{"type":"string","description":"Your verdict in one or two sentences."},"objections":{"type":"array","description":"Claims in the retro that the code or the run does not support; [] if none.","items":{"type":"object","properties":{"claim":{"type":"string"},"objection":{"type":"string"},"evidence":{"type":"string"}},"required":["claim","objection","evidence"],"additionalProperties":false}},"missed":{"type":"array","description":"Learnings or edge cases the retro left out; [] if none.","items":{"type":"object","properties":{"point":{"type":"string"},"evidence":{"type":"string"}},"required":["point","evidence"],"additionalProperties":false}},"recommendation":{"type":"string","enum":["keep","cleanup","restructure","redesign"]},"rebuild":{"type":"boolean"},"why":{"type":"string"},"process":{"type":"string","description":"Feedback on the pair process, not on the task: at most two sentences on anything in this turn's instructions, inputs or tools that got in your way, such as an unclear or conflicting instruction, missing context, wasted effort, a limit that cut you short, or a command that failed. Name the instruction or input. \"\" if nothing did; don't invent feedback."},"turn":{"type":"string","enum":["review-rethink-821ffcd5"],"description":"Exactly \"review-rethink-821ffcd5\"."}},"required":["summary","objections","missed","recommendation","rebuild","why","process","turn"],"additionalProperties":false}
+OUTPUT_SCHEMA>>>
