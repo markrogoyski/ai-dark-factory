@@ -9,12 +9,14 @@ function newPairState() {
     // One entry per design review: new findings, design findings left open, and the design's size.
     designRounds: [],
     // The spec review after setup (pairIngestSpec): one pass per setup, and its findings S1, S2, …
-    spec: { passes: [], findings: [] } }
+    spec: { passes: [], findings: [] },
+    // Each time the panel settled what would have stopped the run (pairArbitrate, pairSettle).
+    arbitrations: [] }
 }
 
 // Pair decisions are shared by both hosts. Only the reviewer can close findings.
 // A string task may also start with --no-design or --no-retro, among the other flags.
-const PAIR_SWITCHES = { 'no-design': ['design', false], 'no-retro': ['retro', false], 'no-brief': ['brief', false] }
+const PAIR_SWITCHES = { 'no-design': ['design', false], 'no-retro': ['retro', false], 'no-brief': ['brief', false], 'no-arbiter': ['arbiter', false] }
 function parsePairArgs(args) {
   return parseArgs(args, PAIR_SWITCHES, { lenses: 'lenses' })
 }
@@ -47,6 +49,7 @@ function parsePairConfig(args) {
     throw new Error(`pair: maxDesignReviews must be an integer from 1 to maxReviews - 1 (${designCap}).`)
   const spec = parsePairSpec(raw.spec, reviewer)
   const lenses = parsePairLenses(raw.lenses, reviewer)
+  const judges = parsePairArbiter(raw.arbiter, author, reviewer)
   // The process retro is on unless retro: false (--no-retro in a string task), as in the other workflows.
   const config = parseConfig({ ...raw, mode: 'implement',
     simple: { implementer: author.key, reviewer: reviewer.key } }, { workflow: 'pair', tier: 'simple' })
@@ -66,11 +69,27 @@ function parsePairConfig(args) {
   // setup's model. Factory's Pair never runs it: Factory settled the goal before routing.
   const intake = raw.brief === false ? null : parseSeat(setupKey, ROLE_EFFORT.intake)
   // Reuse setup, transport and the retro, without acquiring council roles or Simple escalation rules.
-  return { ...config, raw, tier: 'pair', simple: null, panel: [], specReviewers: spec ? [{ ...hostSeat(config.host, spec), lens: 'criteria' }] : [],
+  return { ...config, raw, tier: 'pair', simple: null, panel: judges.map(j => hostSeat(config.host, j)), specReviewers: spec ? [{ ...hostSeat(config.host, spec), lens: 'criteria' }] : [],
     roles: { ...(retro ? { retro } : {}), ...(intake ? { intake } : {}), setup }, lineup: [hostSeat(config.host, author)],
     // auditors[0] is the loop's reviewer; the lenses follow it, so the preflight and the plan count them.
     auditors: [{ ...hostSeat(config.host, reviewer), lens: 'review', id: 'PR' }, ...lenses.map(l => ({ ...hostSeat(config.host, l), lens: l.lens, id: `PL-${l.lens}` }))],
-    pairOptions: { author, reviewer, maxReviews, maxDesignReviews, design, answers: pairAnswersOf(raw.clarifications), ...(lenses.length ? { lenses: lenses.map(l => l.lens) } : {}) } }
+    pairOptions: { author, reviewer, maxReviews, maxDesignReviews, design, answers: pairAnswersOf(raw.clarifications), ...(lenses.length ? { lenses: lenses.map(l => l.lens) } : {}),
+      arbiter: judges.length > 0 } }
+}
+
+// The panel that settles what would otherwise stop the run (pairArbitrate, pairSettle): two judges
+// in fresh sessions, by default the author's model and the reviewer's at high effort, so a
+// cross-vendor pair gets a cross-vendor panel and the run needs no CLI it doesn't already use.
+// arbiter: false (--no-arbiter) turns it off; {judges: [two models], effort} swaps them. Returns
+// the judges, or [] when it is off.
+function parsePairArbiter(v, author, reviewer) {
+  if (v === false) return []
+  if (v !== undefined && v !== true && (!v || typeof v !== 'object' || Array.isArray(v) || Object.keys(v).some(k => !['judges', 'effort'].includes(k))))
+    throw new Error('pair: arbiter must be false, to stop for the user instead, or {judges: [two models], effort}.')
+  const pick = v && typeof v === 'object' ? v : {}
+  if (pick.judges !== undefined && (!Array.isArray(pick.judges) || pick.judges.length !== 2 || pick.judges.some(j => typeof j !== 'string' || !j.trim())))
+    throw new Error('pair: arbiter.judges must name exactly two models.')
+  return (pick.judges || [author.key, reviewer.key]).map(k => parseSeat(k, pick.effort || 'high'))
 }
 
 // The spec review between setup and the first author turn: one fresh reviewer reads the criteria
@@ -278,9 +297,12 @@ function pairCriterionSupportError(S, review) {
 // A review resolves only its own findings (P1, P2, …). A spec finding (S1, …) is settled by the
 // ruling on the reading that answers it, so a resolution naming one is left out rather than
 // rejecting the review: a live Opus reviewer marked S1 fixed beside its ruling on that reading.
+// A finding the panel dismissed (pairApplyRulings) is closed for good: a resolution naming it is
+// left out the same way.
 function pairReviewResolutions(S, review) {
   const spec = new Set(pairSpecFindings(S).map(f => f.id))
-  return (Array.isArray(review?.resolutions) ? review.resolutions : []).filter(r => !(spec.has(r?.id) && !S.pair.findings.some(f => f.id === r.id)))
+  const dismissed = new Set(S.pair.findings.filter(f => f.status === 'dismissed').map(f => f.id))
+  return (Array.isArray(review?.resolutions) ? review.resolutions : []).filter(r => !(spec.has(r?.id) && !S.pair.findings.some(f => f.id === r.id)) && !dismissed.has(r?.id))
 }
 
 function pairResolutionsError(S, review) {
@@ -607,15 +629,31 @@ function pairResumeAnswerCheck(prior, clarifications) {
   const current = (Array.isArray(prior?.questions) ? prior.questions : []).filter(q => q && typeof q.id === 'string')
   const known = [...(Array.isArray(prior?.decisions) ? prior.decisions : []).map(d => d?.id), ...current.map(q => q.id)].filter(id => typeof id === 'string')
   const check = pairAnswerCheck(pairAnswersOf(clarifications), known, current, false)
+  // An answer to a question the panel answered overrules it (pairOverrule): checked here too, so
+  // one the run cannot apply is refused before any turn.
+  // Only at the stop being resumed: overruling an earlier stop's answer would change the replay
+  // before this stop, on a worktree that already holds the turns after it.
+  const ids = current.map(q => q.id).sort().join()
+  const here = (Array.isArray(prior?.arbitrations) ? prior.arbitrations : []).filter(a => a?.kind === 'questions' && (a.left || []).map(q => q.id).sort().join() === ids).flatMap(a => a.answered || [])
+  const panel = (Array.isArray(prior?.decisions) ? prior.decisions : []).filter(d => d?.by === 'panel' && typeof d.id === 'string')
+  if (panel.length) {
+    const over = pairAnswerCheck(pairAnswersOf(clarifications), known, panel, false)
+    check.invalid.push(...over.invalid.filter(x => here.includes(x.split(' ')[0])))
+    check.unknown.push(...[...over.answered.map(a => a.id), ...over.invalid.map(x => x.split(' ')[0])].filter(id => !here.includes(id)).map(id => `${id} (answered by the panel at an earlier stop; only a new run can change it)`))
+  }
   const settled = !check.missing.length && !check.unknown.length && !check.invalid.length
   return { ...check, settled, message: settled ? '' : pairAnswerMessage(check, current) }
 }
 
 // The engine's check at a stop. answered: every question at it has a valid answer; incomplete: an
 // unknown or invalid ID, or some of the questions answered; unanswered: nothing for this stop.
-function pairTakeAnswers(S) {
+// earlier: the IDs the panel answered at earlier stops. An answer to one is refused, as the
+// standalone runner refuses it (pairResumeAnswerCheck): only this stop's panel answers can be overruled.
+function pairTakeAnswers(S, earlier = []) {
   const p = S.pair
   const check = pairAnswerCheck(S.pairOptions.answers || [], p.asked.map(q => q.id), p.questions, true)
+  const late = (S.pairOptions.answers || []).map(a => a?.id).filter(id => earlier.includes(id))
+  check.unknown.push(...[...new Set(late)].map(id => `${id} (answered by the panel at an earlier stop; only a new run can change it)`))
   const state = check.unknown.length || check.invalid.length || (check.answered.length && check.missing.length) ? 'incomplete'
     : check.answered.length ? 'answered' : 'unanswered'
   return { ...check, state }
@@ -631,27 +669,49 @@ function pairAnswersHash(S, answered) {
 // The answers become decisions: in every later prompt, the result and the review version. A
 // criterion answer rewrites or drops that criterion (IDs are never renumbered). A reading ruled
 // needs-user that an answered question cites goes back to proposed, for the next review to rule on.
-function pairApplyDecisions(S, answered) {
+// by: 'panel' for answers the panel settled (pairSettle), with each judge's reason.
+function pairApplyDecisions(S, answered, by = '') {
   const p = S.pair
   for (const a of answered) {
     const q = p.asked.find(x => x.id === a.id)
     p.decisions.push({ id: q.id, about: q.about, kind: q.kind, question: q.question, answer: a.answer, label: q.label,
-      ...(a.criterion !== undefined ? { criterion: a.criterion } : {}), ...(a.drop ? { drop: true } : {}), ...(a.implement ? { implement: true } : {}) })
+      ...(a.criterion !== undefined ? { criterion: a.criterion } : {}), ...(a.drop ? { drop: true } : {}), ...(a.implement ? { implement: true } : {}),
+      ...(by ? { by, reason: a.reason || '', check: a.check || '' } : {}), ...(a.overrules ? { overrules: a.overrules } : {}) })
     if (q.kind === 'criterion' && a.criterion !== undefined) S.criteria = S.criteria.map(c => c.id === q.about ? { ...c, text: a.criterion } : c)
     if (q.kind === 'criterion' && a.drop) S.criteria = S.criteria.filter(c => c.id !== q.about)
     const cited = new Set(q.question.match(/\bR\d+\b/g) || [])
     for (const r of p.readings.filter(r => r.status === 'needs-user' && cited.has(r.id))) {
       r.status = 'proposed'
-      r.history.push({ decision: q.id, status: 'proposed', evidence: `The user answered ${q.id}; the next review rules on the reading again.` })
+      r.history.push({ decision: q.id, status: 'proposed', evidence: `The ${by ? 'panel' : 'user'} answered ${q.id}; the next review rules on the reading again.` })
     }
   }
   p.questions = []
   p.stop = ''
 }
 
-// Answers no stop took: held for a stop the run never reached, or unknown.
+// The user's answers to questions the panel answered at this stop. A resume carries them once the
+// user has read the panel's decision in the report: the user's answer replaces the panel's, which
+// the decision keeps under overrules. One the run cannot apply is noted, and the panel's stands.
+function pairOverrule(S, questions, answered) {
+  // Not when the resume carries answers to later stops' questions (held): then this stop is being
+  // replayed, not resumed, and overruling here would change the replay before the stop resumed.
+  if (pairAnswerCheck(S.pairOptions.answers || [], S.pair.asked.map(q => q.id), [], true).held.length) return { user: [], panel: answered }
+  const qs = questions.filter(q => answered.some(a => a.id === q.id))
+  const check = pairAnswerCheck(S.pairOptions.answers || [], S.pair.asked.map(q => q.id), qs, true)
+  for (const x of check.invalid) S.notes.push(`${x}: the user's answer to a question the panel answered cannot be applied, so the panel's answer stands.`)
+  const user = [], panel = []
+  for (const a of answered) {
+    const u = check.answered.find(x => x.id === a.id)
+    if (u) user.push({ ...u, overrules: { answer: a.answer, reason: a.reason || '' } })
+    else panel.push(a)
+  }
+  return { user, panel }
+}
+
+// Answers no stop took: held for a stop the run never reached, unknown, or to a question the panel
+// answered at a stop the run did not stop at, which only a new run can change.
 function pairUnusedAnswers(S) {
-  const p = S.pair, taken = new Set([...p.decisions.map(d => d.id), ...p.questions.map(q => q.id)])
+  const p = S.pair, taken = new Set([...p.decisions.filter(d => d.by !== 'panel').map(d => d.id), ...p.questions.map(q => q.id)])
   return [...new Set((S.pairOptions.answers || []).map(a => pairAnswerName(a?.id)).filter(id => !taken.has(id)))]
 }
 
@@ -823,8 +883,10 @@ function pairIngestReview(S, review) {
       return 'The reviewer returned a finding without a statement, severity, or evidence.'
     }
   }
-  const skipped = (review.resolutions || []).length - resolutions.length
+  const dismissed = (review.resolutions || []).filter(r => p.findings.some(f => f.id === r?.id && f.status === 'dismissed')).length
+  const skipped = (review.resolutions || []).length - resolutions.length - dismissed
   if (skipped) S.notes.push(`review ${p.label}: ignored ${skipped === 1 ? 'a resolution' : `${skipped} resolutions`} of a spec finding, which its reading's ruling settles.`)
+  if (dismissed) S.notes.push(`review ${p.label}: ignored ${dismissed === 1 ? 'a resolution' : `${dismissed} resolutions`} of a finding the panel dismissed, which stays closed.`)
   for (const r of resolutions) {
     const f = p.findings.find(f => f.id === r.id)
     f.status = r.status
@@ -988,7 +1050,7 @@ function pairPolishReviewLine(S, review, before) {
   const p = S.pair, ready = pairReadiness(S)
   const out = [`Polish check by ${S.pairOptions.reviewer.name}: ${ready.state === 'ready' ? 'confirmed' : 'the polish broke something'}.`]
   for (const [status, word] of [['fixed', 'Fixed'], ['refuted', 'Refuted']]) {
-    const ids = (review.resolutions || []).filter(r => r.status === status).map(r => r.id)
+    const ids = pairReviewResolutions(S, review).filter(r => r.status === status).map(r => r.id)
     if (ids.length) out.push(`${word} ${ids.join(', ')}.`)
   }
   const open = p.polish.minors.filter(id => p.findings.find(f => f.id === id)?.status === 'open')
@@ -1100,9 +1162,10 @@ function pairDesignAllowance(S) {
   return S.pairOptions.maxDesignReviews * (1 + continued) + (S.pair.lensGrants || []).filter(g => g.stage === 'design').length
 }
 
-// The total review budget: maxReviews, and one more for every lens grant (pairLensGrant).
+// The total review budget: maxReviews, one more for every lens grant (pairLensGrant), and the
+// reviews the panel granted (pairArbiterGrant).
 function pairReviewBudget(S) {
-  return S.pairOptions.maxReviews + (S.pair.lensGrants || []).length
+  return S.pairOptions.maxReviews + (S.pair.lensGrants || []).length + (S.pair.arbitrations || []).reduce((n, a) => n + (a.grant || 0), 0)
 }
 
 // After a lens pass took back the main reviewer's approval with a blocker or major: when that
@@ -1154,6 +1217,82 @@ function pairDesignQuestion(S) {
 // The choice the user made at a design stop (question `id`): implement, or continue the design.
 function pairDesignChoice(S, id) {
   return (S.pair.decisions || []).some(d => d.id === id && d.kind === 'design' && d.implement) ? 'implement' : 'continue'
+}
+
+// The panel (parsePairArbiter) settles what would otherwise end the run or stop it for the user,
+// whenever it can decide with high confidence; what it decides is recorded and reported, and the
+// run goes on. Stuck findings: when review stalls, the design uses its allowance, or the budget runs
+// out, both judges rule blind on each blocking finding, once per stage. Questions: at a stop for the
+// user, one judge proposes answers and the other checks them, at most PAIR_ARBITER_ANSWERS stops a
+// run. A stop it can't settle, and every infrastructure failure, still ends or stops the run.
+const PAIR_ARBITER_REVIEWS = 2
+const PAIR_ARBITER_ANSWERS = 3
+
+// Whether the panel may settle this: 'findings' (once per stage, with a blocking finding to rule
+// on) or 'questions' (a stop after setup made the run, up to PAIR_ARBITER_ANSWERS).
+function pairArbiterDue(S, kind) {
+  const p = S.pair, done = p.arbitrations || []
+  if (!S.pairOptions.arbiter || S.panel.length < 2 || !S.run) return false
+  if (kind === 'questions') return done.filter(a => a.kind === 'questions').length < PAIR_ARBITER_ANSWERS
+  return !done.some(a => a.kind !== 'questions' && a.stage === p.stage) && pairBlocking(S).length > 0
+}
+
+// The judges' rulings on the stuck findings `ids`, merged conservatively: a finding is dismissed
+// only when every judge dismisses it, made minor when every judge dismisses or downgrades it, and
+// otherwise upheld. A ruling without a reason, or none, upholds it.
+function pairArbiterRulings(S, ids, results) {
+  return ids.map(id => {
+    const votes = results.map(r => (Array.isArray(r?.rulings) ? r.rulings : []).find(x => x?.id === id))
+    const kinds = votes.map(v => ['uphold', 'dismiss', 'downgrade'].includes(v?.ruling) && String(v.reason || '').trim() ? v.ruling : 'uphold')
+    const ruling = kinds.every(k => k === 'dismiss') ? 'dismiss' : kinds.every(k => k !== 'uphold') ? 'downgrade' : 'uphold'
+    return { id, ruling, reasons: votes.map((v, i) => ({ judge: S.panel[i].name, ruling: kinds[i], reason: oneLine(v?.reason || 'no ruling given', 600) })) }
+  })
+}
+
+// The rulings take effect: a dismissed finding is closed, and no review reopens it; a downgraded
+// one is minor, so it no longer holds the work; an upheld one stays for the author and reviewer.
+function pairApplyRulings(S, rulings, label) {
+  const p = S.pair
+  for (const r of rulings) {
+    const f = p.findings.find(f => f.id === r.id)
+    f.arbiter = { ruling: r.ruling, label, from: f.severity, reasons: r.reasons }
+    const why = r.reasons.map(x => `${x.judge}: ${x.reason}`).join(' ')
+    if (r.ruling === 'dismiss') {
+      f.status = 'dismissed'
+      f.resolution = `Dismissed by the panel. ${why}`
+      f.history.push({ review: p.reviews.length, status: 'dismissed', evidence: why })
+    } else if (r.ruling === 'downgrade') {
+      f.severity = 'minor'
+      f.history.push({ review: p.reviews.length, status: 'open', evidence: `Made minor by the panel. ${why}` })
+    }
+  }
+}
+
+// After the panel ruled, the run gets PAIR_ARBITER_REVIEWS more reviews than it has spent, so the
+// author can fix what was upheld and the reviewer check it. Returns the reviews granted.
+function pairArbiterGrant(S) {
+  return Math.max(0, S.pair.reviews.length + PAIR_ARBITER_REVIEWS - pairReviewBudget(S))
+}
+
+// The answers the panel settles at a stop: each question whose proposed answer the proposing judge
+// gave with high confidence, that the run can apply, and that the checking judge agreed with.
+// Returns {answered, left}: the answers in the user's form, and the questions still for the user,
+// each with why the panel left it.
+function pairArbiterAnswers(S, questions, proposal, check) {
+  const answered = [], left = []
+  for (const q of questions) {
+    const a = (Array.isArray(proposal?.answers) ? proposal.answers : []).find(x => x?.id === q.id)
+    const c = (Array.isArray(check?.checks) ? check.checks : []).find(x => x?.id === q.id)
+    const given = a ? { id: q.id, answer: String(a.answer || '').trim(),
+      ...(q.kind === 'criterion' && String(a.criterion || '').trim() ? { criterion: String(a.criterion).trim() } : {}),
+      ...(q.kind === 'criterion' && a.drop === true ? { drop: true } : {}) } : null
+    const problem = given && pairAnswerProblem(given, q)
+    const why = !a ? 'the proposing judge gave no answer' : a.confidence !== 'high' ? `the proposing judge was not confident: ${oneLine(a.reason, 300) || 'no reason given'}`
+      : problem ? `its answer could not be applied (${problem})` : c?.agree !== true ? `the checking judge did not agree: ${oneLine(c?.reason, 300) || 'no check returned'}` : ''
+    if (why) left.push({ ...q, why, proposed: given?.answer || '' })
+    else answered.push({ ...given, reason: oneLine(a.reason, 600), check: oneLine(c.reason, 600) })
+  }
+  return { answered, left }
 }
 
 // The story lines of a pair run (tellStory): setup, each author pass, each review, each stop.
@@ -1213,7 +1352,7 @@ function pairReviewLine(S, review, before) {
     : `incomplete (${pairBrief(ready.incomplete[0] || 'no reason recorded', 160)})`
   const out = [`${p.stage === 'design' ? 'Design' : 'Code'} review ${p.reviews.length}/${pairReviewBudget(S)} by ${S.pairOptions.reviewer.name}: ${verdict}.`]
   for (const [status, word] of [['fixed', 'Fixed'], ['refuted', 'Refuted']]) {
-    const ids = (review.resolutions || []).filter(r => r.status === status).map(r => r.id)
+    const ids = pairReviewResolutions(S, review).filter(r => r.status === status).map(r => r.id)
     if (ids.length) out.push(`${word} ${ids.join(', ')}.`)
   }
   const open = p.findings.slice(0, before).filter(f => f.status === 'open').map(f => f.id)
@@ -1249,7 +1388,7 @@ function pairEndLine(S, status, ready) {
 // findings that took more than one revision, blockers, readings ruled on, and designs sent back.
 function pairHighlights(S) {
   const p = S.pair, A = S.pairOptions.author.name, R = S.pairOptions.reviewer.name, out = [], told = new Set()
-  const fate = f => f.status === 'refuted' ? `${R} accepted that and refuted it` : f.status === 'fixed' ? 'it was later fixed' : 'it is still open'
+  const fate = f => f.status === 'refuted' ? `${R} accepted that and refuted it` : f.status === 'fixed' ? 'it was later fixed' : f.status === 'dismissed' ? 'the panel dismissed it' : 'it is still open'
   const disputes = [...new Map(p.replies.filter(r => r.action === 'disputed').map(r => [r.id, r])).values()]
   for (const r of disputes) {
     const f = p.findings.find(f => f.id === r.id)
@@ -1259,7 +1398,7 @@ function pairHighlights(S) {
   // What each lens found and what became of it: the main reviewer resolves lens findings.
   for (const f of p.findings.filter(f => f.lens && !told.has(f.id))) {
     told.add(f.id)
-    const how = f.status === 'fixed' ? `${R} checked the fix and closed it` : f.status === 'refuted' ? `${R} refuted it` : 'it is still open'
+    const how = f.status === 'fixed' ? `${R} checked the fix and closed it` : f.status === 'refuted' ? `${R} refuted it` : f.status === 'dismissed' ? 'the panel dismissed it' : 'it is still open'
     out.push(`The ${f.lens} lens found ${f.id} (${f.severity}, ${f.stage}): ${sentence(pairBrief(f.statement, 200))} ${how[0].toUpperCase()}${how.slice(1)}${f.resolution ? `: ${sentence(pairBrief(f.resolution, 200))}` : '.'}`)
   }
   for (const f of p.findings.filter(f => !told.has(f.id) && !f.reading)) {
@@ -1284,6 +1423,34 @@ function pairHighlights(S) {
       : `the user continued the design (${q.id}): ${pairBrief(d.answer, 200) || 'no answer given'}`}.`)
   }
   return out
+}
+
+// One line for a panel ruling on stuck findings, for the story and the points of interest.
+function pairArbiterLine(S, a) {
+  const why = { stall: 'review stalled', design: 'the design used its review allowance', budget: 'the review budget ran out' }[a.kind]
+  if (!a.ok) return `When ${why} (${a.label}), the panel was called but returned no usable ruling, so the run stopped as before.`
+  const by = r => a.rulings.filter(x => x.ruling === r).map(x => x.id)
+  const parts = [['dismissed', by('dismiss')], ['made minor', by('downgrade')], ['upheld', by('uphold')]].filter(([, ids]) => ids.length)
+  return `When ${why} (${a.label}), the panel (${S.panel.map(m => m.name).join(', ')}) ruled on ${a.rulings.map(r => r.id).join(', ')}: ${parts.map(([w, ids]) => `${w} ${ids.join(', ')}`).join('; ')}` +
+    `${a.kind === 'design' ? '; the implementation started with what was upheld carried into code review' : ''}${a.grant ? `; ${plural(a.grant, 'more review')} granted` : ''}.`
+}
+
+// What the panel decided in the run's place, for the report: its rulings on stuck findings, with
+// each judge's reason, and the questions it answered or left for the user.
+function pairArbiterSection(S) {
+  const p = S.pair, rows = []
+  for (const a of p.arbitrations || []) {
+    if (a.kind === 'questions') {
+      for (const d of p.decisions.filter(d => d.by === 'panel' && a.answered.includes(d.id))) rows.push(`- ${d.id} (about ${d.about}; asked in ${d.label}): ${d.question} Panel's answer: ${d.answer}` +
+        `${typeof d.criterion === 'string' ? ` ${d.about} now reads: ${d.criterion}` : d.drop ? ` ${d.about} was dropped.` : ''} Why: ${d.reason || 'no reason given'} Check: ${d.check || 'agreed'}`)
+      for (const id of a.overruled || []) rows.push(`- ${id}: the panel answered, and the user's own answer overrules it (under User decisions).`)
+      for (const q of a.left) rows.push(`- ${q.id}: left for the user, since ${q.why}${q.proposed ? ` (proposed: ${pairBrief(q.proposed, 200)})` : ''}.`)
+      continue
+    }
+    rows.push(`- ${pairArbiterLine(S, a)}`)
+    for (const r of a.rulings || []) rows.push(`  - ${r.id} ${r.ruling === 'dismiss' ? 'dismissed' : r.ruling === 'downgrade' ? 'made minor' : 'upheld'}: ${r.reasons.map(x => `${x.judge} (${x.ruling}): ${x.reason}`).join(' ')}`)
+  }
+  return rows.length ? `Decided by the panel, without stopping (each is a decision the user did not make; review it):\n\n${rows.join('\n')}` : ''
 }
 
 // The explicit env overrides from verification.json the measured gate ran with, by name; {} when
@@ -1319,13 +1486,16 @@ function pairResult(S, status = 'blocked') {
     ...(minors ? [minors] : []),
     ...(pairSpecSection(S) ? [pairSpecSection(S)] : []),
     ...(questions.length ? [`Questions for the user (answer each under its ID):\n\n${questions.map(q => `- ${q.id} (about ${q.about}): ${q.question}`).join('\n')}`] : []),
-    ...(p.decisions.length ? [`User decisions:\n\n${p.decisions.map(d => `- ${d.id} (about ${d.about}; asked in ${d.label}): ${d.question} Answer: ${d.answer}` +
-      `${typeof d.criterion === 'string' ? ` ${d.about} now reads: ${d.criterion}` : d.drop ? ` ${d.about} was dropped.` : d.implement ? ' The implementation started with the open design findings carried into code review.' : ''}`).join('\n')}`] : []),
+    ...(pairArbiterSection(S) ? [pairArbiterSection(S)] : []),
+    ...(p.decisions.some(d => d.by !== 'panel') ? [`User decisions:\n\n${p.decisions.filter(d => d.by !== 'panel').map(d => `- ${d.id} (about ${d.about}; asked in ${d.label}): ${d.question} Answer: ${d.answer}` +
+      `${typeof d.criterion === 'string' ? ` ${d.about} now reads: ${d.criterion}` : d.drop ? ` ${d.about} was dropped.` : d.implement ? ' The implementation started with the open design findings carried into code review.' : ''}` +
+      `${d.overrules ? ` This overrules the panel's answer: ${pairBrief(d.overrules.answer, 300)}.` : ''}`).join('\n')}`] : []),
     ...(unused.length ? [`Unused answers: ${unused.join(', ')}.`] : []),
     ...p.findings.map(f => `${f.id}: ${f.status} — ${f.statement}${f.resolution ? ` (${f.resolution})` : ''}`),
     ...p.readings.map(r => `${r.id}: reading ${r.status} — ${r.requirement} read as: ${r.reading}${r.evidence ? ` (${r.evidence})` : ''}${r.finding ? `; finding ${r.finding}` : ''}`)].join('\n\n')
   return {
     forTheOrchestrator: 'Read final.readiness first. Report unresolved findings or missing evidence before any success summary. ' +
+      ((p.arbitrations || []).length ? 'Show the "Decided by the panel" list from report.markdown as it is: the panel settled those findings and questions instead of stopping for the user, so the user should know each decision and may overrule it: when the run stopped at the same stop as the panel\'s answers, an answer to one of them under its ID in clarifications replaces the panel\'s on resume; any other takes a new run. ' : '') +
       (p.readings.some(r => r.status === 'accepted') ? 'Report the accepted readings (readings with status accepted): requirements the reviewer agreed the work may read other than literally. ' : '') +
       (live.length ? 'Before delivery, run each live check (final.readiness.liveChecks) against the real service or resource it names and report its outcome: a ready run with live checks pending is not done until they pass. ' : '') +
       'Spot-check the reviewed snapshot. Show the "How the run went" and "Points of interest" lists from report.markdown as they are: they give the design and implementation reviews in order, from the run\'s record. ' +
@@ -1344,7 +1514,7 @@ function pairResult(S, status = 'blocked') {
     room: S.run?.room || null, refs: S.refs, stage: p.stage, stopReason: p.stop,
     design: p.design, testContract: p.approvedContract || p.testContract, replayMapping: p.replayMapping,
     author: S.pairOptions.author.name, reviewer: S.pairOptions.reviewer.name,
-    reviews: p.reviews, ...(p.polish ? { polish: p.polish } : {}), ...(lenses.length ? { lenses: p.lensPasses || [], ...(p.lensGrants?.length ? { lensGrants: p.lensGrants } : {}) } : {}), findings: p.findings, readings: p.readings, spec: p.spec, liveChecks: live, questions, decisions: p.decisions, unusedAnswers: unused,
+    reviews: p.reviews, ...(p.polish ? { polish: p.polish } : {}), ...((p.arbitrations || []).length ? { arbitrations: p.arbitrations } : {}), ...(lenses.length ? { lenses: p.lensPasses || [], ...(p.lensGrants?.length ? { lensGrants: p.lensGrants } : {}) } : {}), findings: p.findings, readings: p.readings, spec: p.spec, liveChecks: live, questions, decisions: p.decisions, unusedAnswers: unused,
     ...(resumable ? { resumable: true, resumeSteps } : {}), notes: S.notes,
     report: { markdown: report },
     final: { author: 'A', model: S.pairOptions.author.name, summary: p.author?.summary || '',

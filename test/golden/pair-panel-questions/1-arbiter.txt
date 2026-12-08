@@ -1,0 +1,52 @@
+You are a judge on an independent panel in a pair workflow, in a fresh context. You did not write or review the work. The run reached questions it would otherwise stop to ask the user. Instead of stopping for the user, the run asks the panel to settle it, so that it can go on; the user reads every decision in the report and may overrule it. Your job: check another judge's answers to the questions below. Decide on the evidence, and decide only where you are confident a careful engineer who knows the task would decide the same way.
+
+# Task
+
+Implement the behavior
+
+# Acceptance criteria (fixed before any work began)
+
+- C1: The requested behavior works.
+
+# Verification command
+
+`node test.cjs`, run from the root of a worktree (saved as /repo/.council/pair-test/verify.sh).
+
+Run gates through `dark-factory verify --run-dir '/repo/.council/pair-test' --path <your-checkout> --label <unique-role-and-stage> --max-wait 5`. It runs verify.sh with the explicit overrides in /repo/.council/pair-test/verification.json, records cwd, command, overrides, output and exit, and returns a suite result. Poll a running job with `dark-factory wait --run-dir '/repo/.council/pair-test' --job <returned-job> --max-wait 5`; if your shell tool itself returns a running session, poll that session first. The helper's --suite-timeout controls the gate deadline.
+For a focused test or an intended red, put the command in a file and pass --command-file <file>; keep the full release gate unchanged. Shell-local exports are not shared verification configuration. Setup and specification amendment own verification.json; other roles must report missing settings instead of silently changing that file or project-wide defaults. A workaround is established only after the exact gate passes neutral measurement in a disposable checkout.
+
+# Stage: design
+
+Repository checkout to inspect: /repo/.council/pair-test/snap/pair-review-arbiter-Q1-check
+If that checkout does not exist, create it with dark-factory materialize --run-dir '/repo/.council/pair-test' --seat A --label 'base' --name 'pair-review-arbiter-Q1-check'. The CLI transport normally creates it before your turn. Inspect this checkout, not the main repository's working files.
+Read the code, and run focused probes if they settle a point; restore any tracked file you change. Don't run the full verification command. Do not edit the author's worktree, the main checkout, the design, criteria or verification configuration. Do not delegate or launch models.
+
+# Design under review
+
+
+# Test contract
+null
+
+# Latest review
+null
+Return rulings=[].
+
+# Questions the run would ask the user
+
+- Q1 (author): Keep the flag?
+
+Why the run would stop: The author needs a choice.
+The author's latest handoff, if it exists: /repo/.council/pair-test/room/pair-design-1/A.md
+
+Another judge proposed these answers:
+[{"id":"Q1","answer":"Keep the flag.","criterion":"","drop":false,"confidence":"high","reason":"The task says \"keep the existing flags\"."}]
+
+For each question, return one entry in checks: agree true when the proposed answer is one a careful engineer who knows the task would choose, keeps every requirement's intent, and is what the task's words and the code support best; otherwise false, with the answer you would give in reason. Return answers=[].
+
+Say in summary what you decided and why, in one or two sentences.
+
+Set `turn` in your output to exactly "arbiter-Q1-check-bff3afcd".
+
+<<<OUTPUT_SCHEMA
+{"type":"object","properties":{"summary":{"type":"string","description":"What you decided and why, in one or two sentences."},"rulings":{"type":"array","description":"Exactly one for each finding you were asked to rule on; [] when none.","items":{"type":"object","properties":{"id":{"type":"string"},"ruling":{"type":"string","enum":["uphold","downgrade","dismiss"]},"reason":{"type":"string","description":"Why, with the evidence: a file:line, a probe and its output, or a quote from the task."}},"required":["id","ruling","reason"],"additionalProperties":false}},"answers":{"type":"array","description":"For the proposing judge: one for each question; [] otherwise.","items":{"type":"object","properties":{"id":{"type":"string","description":"The question ID, such as Q1."},"answer":{"type":"string","description":"The decision the run follows."},"criterion":{"type":"string","description":"For a question about a criterion: its rewritten text; \"\" otherwise, or to drop it."},"drop":{"type":"boolean","description":"For a question about a criterion: true to drop it; false otherwise."},"confidence":{"type":"string","enum":["high","low"],"description":"high only when the task, documents or code settle it, or every reasonable choice leads to the same work."},"reason":{"type":"string"}},"required":["id","answer","criterion","drop","confidence","reason"],"additionalProperties":false}},"checks":{"type":"array","description":"For the checking judge: one for each proposed answer; [] otherwise.","items":{"type":"object","properties":{"id":{"type":"string"},"agree":{"type":"boolean"},"reason":{"type":"string"}},"required":["id","agree","reason"],"additionalProperties":false}},"process":{"type":"string","description":"Feedback on the pair process, not on the task: at most two sentences on anything in this turn's instructions, inputs or tools that got in your way, such as an unclear or conflicting instruction, missing context, wasted effort, a limit that cut you short, or a command that failed. Name the instruction or input. \"\" if nothing did; don't invent feedback."},"turn":{"type":"string","enum":["arbiter-Q1-check-bff3afcd"],"description":"Exactly \"arbiter-Q1-check-bff3afcd\"."}},"required":["summary","rulings","answers","checks","process","turn"],"additionalProperties":false}
+OUTPUT_SCHEMA>>>

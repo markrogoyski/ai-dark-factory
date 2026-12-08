@@ -14,32 +14,32 @@ test(i);const o=i=>Array.isArray(i)&&i.length>0&&i.every(s);if(!t(e)||e.version!
 id are required");for(const i of Object.keys(e))if(!["version","id","tasks","decisions","acceptance","limits","defaults",
 "progress","groom"].includes(i))n(`unknown plan field: ${i}`);if(e.groom!==void 0&&typeof e.groom!=="boolean")n("groom m\
 ust be true or false");if(!Array.isArray(e.tasks)||!e.tasks.length)n("tasks must be a nonempty array");const a=new Set([
-"tier","strategy","pair","author","reviewer","maxReviews","maxDesignReviews","lenses","seats","simple","roles","panel","\
-spec","audit","repair","effort","context","plan","verify","rounds","retro","evidence"]);const c=i=>{if(i===void 0)return{};
-if(!t(i))n("task options must be an object");for(const u of Object.keys(i))if(!a.has(u))n(`unsupported task option: ${u}`);
-return i};const l=new Set;const p=e.tasks.map(i=>{if(!t(i)||!r(i.id)||i.id==="acceptance"||l.has(i.id))n("task IDs must \
-be unique; acceptance is reserved");for(const u of Object.keys(i))if(!["id","task","title","criteria","after","workflow",
-"args"].includes(u))n(`unknown task field: ${u}`);l.add(i.id);if(!s(i.task)||!o(i.criteria))n(`${i.id} needs a task and \
-nonempty acceptance criteria`);if(i.workflow!==void 0&&!["factory","pair"].includes(i.workflow))n(`${i.id}: workflow mus\
-t be factory or pair`);if(i.after!==void 0&&(!Array.isArray(i.after)||!i.after.every(r)))n(`${i.id}: invalid dependencie\
-s`);return{id:i.id,task:i.task.trim(),title:s(i.title)?i.title.trim():i.task.trim().split("\n")[0].slice(0,100),criteria:i.
-criteria,after:[...new Set(i.after||[])],workflow:i.workflow||"factory",args:c(i.args)}});const d=i=>i!==void 0&&i!==false&&
-i!==""&&!(Array.isArray(i)&&!i.length);const f=i=>d(i.lenses)||d(i.pair?.lenses);for(const i of p){const u={...c(e.defaults),
-...i.args};if(i.workflow==="factory"&&f(u)&&u.lenses!==void 0&&u.pair?.lenses!==void 0)n(`${i.id}: give lenses once, as \
-lenses or as pair: {lenses}`);if(i.workflow==="factory"&&f(u)&&u.strategy!=="pair")n(`${i.id}: lenses run only in Pair: \
-give the task workflow: "pair", or strategy: "pair" so Factory runs Pair`)}if(e.acceptance&&f(c(e.acceptance.args)))n("a\
-cceptance runs the council and takes no lenses");const g=new Set,y=new Set;const m=i=>{if(g.has(i.id))n("dependency cycl\
-e");if(y.has(i.id))return;g.add(i.id);for(const u of i.after){if(!l.has(u))n(`${i.id}: unknown dependency ${u}`);m(p.find(
-L=>L.id===u))}g.delete(i.id);y.add(i.id)};p.forEach(m);if(!t(e.acceptance)||!o(e.acceptance.criteria)||!s(e.acceptance.verify))
-n("acceptance requires criteria and a verification command");for(const i of Object.keys(e.acceptance))if(!["criteria","v\
-erify","args"].includes(i))n(`unknown acceptance field: ${i}`);if(e.limits!==void 0&&!t(e.limits))n("limits must be an o\
-bject");const w={maxTurns:200,maxRunMin:120,maxAttempts:2,taskMaxTurns:50,taskMaxRunMin:30,...e.limits};for(const[i,u]of Object.
-entries(w)){if(!["maxTurns","maxRunMin","maxAttempts","taskMaxTurns","taskMaxRunMin"].includes(i)||!Number.isSafeInteger(
-u)||u<1)n(`invalid limit: ${i}`)}if(w.taskMaxTurns>1e4||w.taskMaxRunMin>10080||w.maxRunMin>10080)n("taskMaxTurns is at m\
-ost 10000; runtime limits are at most 10080 minutes");const b=e.decisions||[];if(!Array.isArray(b)||!b.every(s))n("decis\
-ions must be an array of strings");return{version:1,id:e.id,tasks:p,defaults:c(e.defaults),decisions:b,limits:w,acceptance:{
-criteria:e.acceptance.criteria,verify:e.acceptance.verify,args:c(e.acceptance.args)},...e.groom===false?{groom:false}:{}}}
-function x(e){let n=false;if(!e.groom){const t=Object.values(e.tasks).some(s=>s.attempts>0);e.groom=e.plan.groom===false?
+"tier","strategy","pair","author","reviewer","maxReviews","maxDesignReviews","lenses","arbiter","seats","simple","roles",
+"panel","spec","audit","repair","effort","context","plan","verify","rounds","retro","evidence"]);const c=i=>{if(i===void 0)
+return{};if(!t(i))n("task options must be an object");for(const u of Object.keys(i))if(!a.has(u))n(`unsupported task opt\
+ion: ${u}`);return i};const l=new Set;const p=e.tasks.map(i=>{if(!t(i)||!r(i.id)||i.id==="acceptance"||l.has(i.id))n("ta\
+sk IDs must be unique; acceptance is reserved");for(const u of Object.keys(i))if(!["id","task","title","criteria","after",
+"workflow","args"].includes(u))n(`unknown task field: ${u}`);l.add(i.id);if(!s(i.task)||!o(i.criteria))n(`${i.id} needs \
+a task and nonempty acceptance criteria`);if(i.workflow!==void 0&&!["factory","pair"].includes(i.workflow))n(`${i.id}: w\
+orkflow must be factory or pair`);if(i.after!==void 0&&(!Array.isArray(i.after)||!i.after.every(r)))n(`${i.id}: invalid \
+dependencies`);return{id:i.id,task:i.task.trim(),title:s(i.title)?i.title.trim():i.task.trim().split("\n")[0].slice(0,100),
+criteria:i.criteria,after:[...new Set(i.after||[])],workflow:i.workflow||"factory",args:c(i.args)}});const d=i=>i!==void 0&&
+i!==false&&i!==""&&!(Array.isArray(i)&&!i.length);const f=i=>d(i.lenses)||d(i.pair?.lenses);for(const i of p){const u={...c(
+e.defaults),...i.args};if(i.workflow==="factory"&&f(u)&&u.lenses!==void 0&&u.pair?.lenses!==void 0)n(`${i.id}: give lens\
+es once, as lenses or as pair: {lenses}`);if(i.workflow==="factory"&&f(u)&&u.strategy!=="pair")n(`${i.id}: lenses run on\
+ly in Pair: give the task workflow: "pair", or strategy: "pair" so Factory runs Pair`)}if(e.acceptance&&f(c(e.acceptance.
+args)))n("acceptance runs the council and takes no lenses");const g=new Set,y=new Set;const m=i=>{if(g.has(i.id))n("depe\
+ndency cycle");if(y.has(i.id))return;g.add(i.id);for(const u of i.after){if(!l.has(u))n(`${i.id}: unknown dependency ${u}`);
+m(p.find(L=>L.id===u))}g.delete(i.id);y.add(i.id)};p.forEach(m);if(!t(e.acceptance)||!o(e.acceptance.criteria)||!s(e.acceptance.
+verify))n("acceptance requires criteria and a verification command");for(const i of Object.keys(e.acceptance))if(!["crit\
+eria","verify","args"].includes(i))n(`unknown acceptance field: ${i}`);if(e.limits!==void 0&&!t(e.limits))n("limits must\
+ be an object");const w={maxTurns:200,maxRunMin:120,maxAttempts:2,taskMaxTurns:50,taskMaxRunMin:30,...e.limits};for(const[
+i,u]of Object.entries(w)){if(!["maxTurns","maxRunMin","maxAttempts","taskMaxTurns","taskMaxRunMin"].includes(i)||!Number.
+isSafeInteger(u)||u<1)n(`invalid limit: ${i}`)}if(w.taskMaxTurns>1e4||w.taskMaxRunMin>10080||w.maxRunMin>10080)n("taskMa\
+xTurns is at most 10000; runtime limits are at most 10080 minutes");const b=e.decisions||[];if(!Array.isArray(b)||!b.every(
+s))n("decisions must be an array of strings");return{version:1,id:e.id,tasks:p,defaults:c(e.defaults),decisions:b,limits:w,
+acceptance:{criteria:e.acceptance.criteria,verify:e.acceptance.verify,args:c(e.acceptance.args)},...e.groom===false?{groom:false}:
+{}}}function x(e){let n=false;if(!e.groom){const t=Object.values(e.tasks).some(s=>s.attempts>0);e.groom=e.plan.groom===false?
 {enabled:false,reason:"The plan sets groom: false."}:t?{enabled:false,reason:"The plan run predates the grooming pass."}:
 {enabled:true,revision:e.head,tasks:Object.fromEntries(e.plan.tasks.map(s=>[s.id,{status:"pending",passes:0,interrupted:0}]))};
 n=true}if(!e.groom.enabled)return n;for(const[t,s]of Object.entries(e.groom.tasks)){if(["pending","open"].includes(s.status)&&

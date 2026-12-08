@@ -27,6 +27,13 @@ function tierProfile(S) {
   }
 }
 
+// Whether an audit fix pass may be followed by a second, narrower one (auditRefix): the Factory
+// only (/council must not change), not its Simple tier, which promises at most one fix pass and
+// escalates on what still fails, and not with arbiter: false.
+function auditRefixOn(S) {
+  return !!S.factory && S.tier !== 'simple' && S.raw?.arbiter !== false
+}
+
 // The state of one run: the config (parseConfig) plus everything that changes as the run goes.
 // Created once at boot; the functions below and in the other lib/ files read and update it.
 function newState(config) {
@@ -194,7 +201,7 @@ function crossVendorText(S) {
 // Round tags: 0..3 are rounds; 'F' the final version; 'G' the fix pass; 'ratify' the reviews;
 // 'H' the audit, 'I' the audit fix pass, 'J' the auditors' re-review of that fix; and in the
 // factory's Feature tier, 'K1', 'K2', … the build's increments.
-const AUDIT_TAGS = { H: 'audit', I: 'final3', J: 'reaudit' }
+const AUDIT_TAGS = { H: 'audit', I: 'final3', J: 'reaudit', L: 'refix' }
 const roundTag = r => typeof r === 'number' ? `r${r}` : r === 'F' ? 'final' : r === 'G' ? 'final2' : AUDIT_TAGS[r] || (buildStep(r) ? `inc${buildStep(r)}` : r)
 
 const ballotOf = r => { const m = typeof r === 'string' && r.match(/^b(\d+)$/); return m ? Number(m[1]) : null }

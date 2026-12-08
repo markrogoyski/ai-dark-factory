@@ -1563,6 +1563,9 @@ describe('the Feature tier', () => {
     const { S } = featureState()
     assert.equal(L.describe(S, L.addClaim(S, { round: 'K2', author: 'A', kind: 'verification', target: 'A', statement: 's' })), 'verification claim by A about its build increment 2 version')
     assert.deepEqual([L.sinceTag(S, 'K1'), L.sinceTag(S, 'K2')], [null, 'inc1'])
+    // The second audit fix pass measures its change from the first's snapshot.
+    assert.deepEqual([L.sinceTag(S, 'I'), L.sinceTag(S, 'L')], [L.roundTag('H'), L.roundTag('I')])
+    assert.equal(L.roundTag('I'), 'final3')
   })
 
   test('the fix list mends a failing suite after the build, as in Simple, but not in the council', () => {
@@ -1736,6 +1739,10 @@ describe('the Architecture tier', () => {
     assert.ok(fo.includes('and the auditor(s) risk (args.audit, e.g. {risk: "sonnet"})'), fo)
     const council = makeRun()
     assert.ok(!council.L.preflightStop(council.S, [{ vendor: 'codex', ok: false, error: 'x' }]).forTheOrchestrator.includes('auditor(s)'))
+    // Pair's judges come from arbiter.judges, not args.panel.
+    const judge = { ...council.S.panel[0], vendor: 'codex' }, pair = { ...council.S, workflowName: 'pair', panel: [judge] }
+    const advice = council.L.preflightStop(pair, [{ vendor: 'codex', ok: false, error: 'x' }]).forTheOrchestrator
+    assert.ok(advice.includes(`the panel member(s) ${judge.key} (args.arbiter, e.g. {judges: ["opus", "sonnet"]})`), advice)
   })
 
   test('escalation chain: Simple, then Feature, then Architecture, reported and tallied from where it started', () => {

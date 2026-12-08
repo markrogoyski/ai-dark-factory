@@ -1,7 +1,7 @@
 export const meta = {
   name: 'factory',
   description: 'Routes one task to the process it needs: a simple change gets one implementer and one reviewer, harder work the council; escalates on evidence',
-  whenToUse: 'Use for implementation work the user wants done end to end with independent review, when it is not obvious how much process it needs. A shaper and a fresh challenger clarify the goal before intake; a groomed ticket from the dark-factory:groom skill gets one re-check instead. Pass brief: false (--no-brief) to skip or an absolute brief file path in brief to reuse it (re-checked once when context, plan, criteria or mode also bear on the goal). An Opus intake reads the task and the code and picks a tier: simple (Sonnet implements, Codex Astra reviews, at most one fix pass: about 8-11 agent turns), fix (a subtle bug: Opus and Astra attempt it blind and debate, through /council), feature (Opus and Astra each plan it blind and debate the plans; the chosen plan, merged with the best of the other, is built by its author in at most 4 checked increments, then audited for correctness, design and tests: about 27-42 agent turns) or architecture (a request for a design or plan, or one connected piece of work too big for one feature: Opus, Astra and Sonnet design it blind and debate the designs; the chosen design\'s author writes a milestone plan, reviewed for grounding (Astra), sequencing (Opus) and risk and alternatives (Gemini Hydrogen) and revised once; nothing is built: about 37-52 agent turns). The lowest tier that plausibly suffices is chosen, because a run whose tier the evidence shows is too low hands the work to a higher tier automatically, in the same run: Simple on failing verification after its fix pass, an upheld design finding, a change over its size budget, or the implementer saying so; Feature when its chosen plan needs more than 4 increments, which goes to architecture before anything is built. An architecture result lists milestones[], each with a task, draft criteria, the earlier milestones it builds on, a tier and ready-made args: show them, then offer to run each as its own /factory run with Workflow({name: "dark-factory:factory", args: milestones[i].args}), one at a time and in order, committing each before the next; never start one unasked. When the user names a tier, pass it in `tier` (or prefix a string task with --tier simple); if intake disagrees, the run stops with status needs-tier before tier work, and you ask the user once: rerun with tierConfirmed: true to keep their tier, or with intake\'s. A kept tier is where the run starts, not a ceiling. When the task bundles separate pieces of work (a checklist, several fixes with their own causes, one commit per item), intake stops the run with status needs-split and lists them: ask the user once whether to run each piece as its own /factory run, in order and committing each before the next, or the whole task as one (rerun with noSplit: true). Seats work in git worktrees checked out from HEAD, so they cannot see uncommitted files: if the work follows a plan or other document that is not committed (a plan from plan mode under ~/.claude/plans/, an untracked PLAN.md, a checklist), pass its absolute path in `plan`, e.g. {task: "Do item 13 on the bug checklist", plan: ["/abs/path/BUG_CHECK_LIST.md"]}, and say in the task which part to do; do not paste the document. `simple: {implementer, reviewer, maxLines, maxFiles}` changes the Simple tier; strategy: "pair" runs Pair below Architecture instead (pair: {author, reviewer, maxReviews, maxDesignReviews, spec, lenses}), and Pair\'s lenses (pair: {lenses: ["security"]} or --strategy pair --lenses security, off unless asked) run only there: Factory refuses lenses without strategy: "pair" before its first turn; every /council argument (seats, spec, audit, rounds, ...) passes through to the council tiers, audit: {tests: <model>} swaps the Feature tier\'s tests auditor (Sonnet), and audit: {risk: <model>} the Architecture tier\'s risk reviewer (Gemini Hydrogen; swap it for "sonnet" if the Antigravity CLI is unavailable).',
+  whenToUse: 'Use for implementation work the user wants done end to end with independent review, when it is not obvious how much process it needs. A shaper and a fresh challenger clarify the goal before intake; a groomed ticket from the dark-factory:groom skill gets one re-check instead. Pass brief: false (--no-brief) to skip or an absolute brief file path in brief to reuse it (re-checked once when context, plan, criteria or mode also bear on the goal). An Opus intake reads the task and the code and picks a tier: simple (Sonnet implements, Codex Astra reviews, at most one fix pass: about 8-11 agent turns), fix (a subtle bug: Opus and Astra attempt it blind and debate, through /council), feature (Opus and Astra each plan it blind and debate the plans; the chosen plan, merged with the best of the other, is built by its author in at most 4 checked increments, then audited for correctness, design and tests: about 27-42 agent turns) or architecture (a request for a design or plan, or one connected piece of work too big for one feature: Opus, Astra and Sonnet design it blind and debate the designs; the chosen design\'s author writes a milestone plan, reviewed for grounding (Astra), sequencing (Opus) and risk and alternatives (Gemini Hydrogen) and revised once; nothing is built: about 37-52 agent turns). The lowest tier that plausibly suffices is chosen, because a run whose tier the evidence shows is too low hands the work to a higher tier automatically, in the same run: Simple on failing verification after its fix pass, an upheld design finding, a change over its size budget, or the implementer saying so; Feature when its chosen plan needs more than 4 increments, which goes to architecture before anything is built. An architecture result lists milestones[], each with a task, draft criteria, the earlier milestones it builds on, a tier and ready-made args: show them, then offer to run each as its own /factory run with Workflow({name: "dark-factory:factory", args: milestones[i].args}), one at a time and in order, committing each before the next; never start one unasked. When the user names a tier, pass it in `tier` (or prefix a string task with --tier simple); if intake disagrees, the run stops with status needs-tier before tier work, and you ask the user once: rerun with tierConfirmed: true to keep their tier, or with intake\'s. A kept tier is where the run starts, not a ceiling. When the task bundles separate pieces of work (a checklist, several fixes with their own causes, one commit per item), intake stops the run with status needs-split and lists them: ask the user once whether to run each piece as its own /factory run, in order and committing each before the next, or the whole task as one (rerun with noSplit: true). Seats work in git worktrees checked out from HEAD, so they cannot see uncommitted files: if the work follows a plan or other document that is not committed (a plan from plan mode under ~/.claude/plans/, an untracked PLAN.md, a checklist), pass its absolute path in `plan`, e.g. {task: "Do item 13 on the bug checklist", plan: ["/abs/path/BUG_CHECK_LIST.md"]}, and say in the task which part to do; do not paste the document. `simple: {implementer, reviewer, maxLines, maxFiles}` changes the Simple tier; strategy: "pair" runs Pair below Architecture instead (pair: {author, reviewer, maxReviews, maxDesignReviews, spec, lenses, arbiter}), and Pair\'s lenses (pair: {lenses: ["security"]} or --strategy pair --lenses security, off unless asked) run only there: Factory refuses lenses without strategy: "pair" before its first turn; every /council argument (seats, spec, audit, rounds, ...) passes through to the council tiers, audit: {tests: <model>} swaps the Feature tier\'s tests auditor (Sonnet), and audit: {risk: <model>} the Architecture tier\'s risk reviewer (Gemini Hydrogen; swap it for "sonnet" if the Antigravity CLI is unavailable).',
   phases: [
     { title: 'Brief', detail: 'shape the outcome and purpose, then challenge unresolved readings before routing', model: 'opus' },
     { title: 'Intake', detail: 'reads the task and the code, and picks the tier the work needs', model: 'opus' },
@@ -426,57 +426,58 @@ escalation.earlier??null)){n("escalation.earlier does not match incoming escalat
 e.control.turns)n("turns must be an integer at least as large as the incoming count");const c=Yt(r.carried);if(c)n(c);return t}
 function St(e,t){return{version:e.version,strategy:e.strategy,tier:t.to,factory:{...e.factory,tier:t.to,escalation:t.escalation},
 carried:me(t.carried),control:{...e.control,turns:t.turns}}}function en(e){const t=e.factory.args;return String((e.strategy===
-"pair"?{...t,...t.pair}:t).cli||"dark-factory")}let o=ct(at(oe(args,{"no-brief":["brief",false]},{lenses:"lenses"}),{workflow:"\
-factory"}));if(ae(args,o.raw))o.launchArgs=ae(args,o.raw);const h=typeof factoryRuntime==="undefined"?null:factoryRuntime;
-const y={started:sn(),turns:0,...o.controls};const Ie=e=>({type:"string",description:`Feedback on the ${e} process, not \
-on the task: at most two sentences on anything in this turn's instructions, inputs or tools that got in your way, such a\
-s an unclear or conflicting instruction, missing context, wasted effort, a limit that cut you short, or a command that f\
-ailed. Name the instruction or input. "" if nothing did; don't invent feedback.`});const tn=Ie("council"),nn=Ie("pair");
-function rn(e){if(!o.retro||!e)return e;return{...e,properties:{...e.properties,process:o.pair?nn:tn},required:[...e.required||
-[],"process"]}}const je=De();function De(){try{return typeof budget!=="undefined"&&budget&&typeof budget.spent==="functi\
-on"?budget.spent():null}catch{return null}}function Ne(){if(h?.usage){try{return h.usage()}catch{return null}}const e=De();
-const t=y.delegated?y.meterStart:je;return e===null||t===null?null:{meter:Math.max(0,e-t)}}function sn(){if(o.controls.maxRunMin&&
-!h?.now)throw new Error("maxRunMin requires the standalone dark-factory-codex runner; the native workflow runtime has no\
- replay-safe clock. Use maxTurns for native runs.");return h?.now?h.now()-(h.elapsedBefore||0):null}function on(e){return e?.
-code==="CHECKPOINT_MISMATCH"||e?.code==="RUN_LIMIT"||e?.code==="ENGINE_DRIFT"}function an(){const e=y;if(e.maxTurns&&e.turns>=
-e.maxTurns||e.maxRunMin&&h.now()-e.started>=e.maxRunMin*6e4){const t=new Error(e.maxTurns&&e.turns>=e.maxTurns?`Run turn\
- budget exhausted (${e.maxTurns}).`:`Run time budget exhausted (${e.maxRunMin} minutes).`);e.stop=t.message;t.code="RUN_\
-LIMIT";throw t}e.turns++}async function cn(e){try{return await e()}catch(t){if(t.code!=="RUN_LIMIT")throw t;return{status:"\
-blocked",stopReason:t.message,task:o.task,runDir:o.run?.runDir||null,final:{readiness:{state:"incomplete",blocked:[],incomplete:[
-t.message]}}}}}function ln(e){if(y.stop&&e.final?.readiness?.state!=="ready"){e.status="blocked";e.stopReason=y.stop;e.final=
-{...e.final,readiness:{state:"incomplete",blocked:e.final?.readiness?.blocked||[],incomplete:[...e.final?.readiness?.incomplete||
-[],y.stop]}}}Ue(e);e.plan=e.plan||Gt(o);e.metrics=Ut(o,e,y.started!==null?h.now()-y.started:null,y.turns);if(!y.delegated&&
-o.workflowName!=="council"&&e.report&&typeof e.report.markdown==="string"){const t=Ee(o,Ne());if(t)e.report={...e.report,
-markdown:`${e.report.markdown}${t}`}}if((o.factory||o.pairOptions)&&e.runDir){e.artifactType="dark-factory-result";e.artifactVersion=
-1;const{summary:t,...n}=e;return{summary:$t(o,e),...n}}return e}function un(e,t,n,r){const i=r&&typeof r.process==="stri\
-ng"?g(r.process,400):"";if(o.retro&&i&&!/^(none|n\/a|nothing)\.?$/i.test(i))o.processNotes.push({turn:e,role:t,who:n,text:i})}
-function dn(e,t){const n=t&&t.permissionDenials;if(n)o.notes.push(`${e}: ${n.count} tool permission denial(s) (${n.tools.
-join(", ")}). ${t.status==="done"?"The completed submission was accepted for verification and review":"The submission wa\
-s not accepted"}. Denied checks are not evidence of passing; details: ${n.source}`)}async function Fe(e,t,n,r){an();const i=ce(
-o,n,t);const{copies:a,...s}=t;const{measures:c,...l}=s;const d=a?t.schema:rn(t.schema);const f=h?await fn(e,{...s,schema:d},
-n,r):await agent(e,{...l,schema:d});o.turnLog.push({turn:t.label,role:n,vendor:h?i.vendor:"claude",ok:!!f});un(t.label,n,
-r||(h?i.name:t.model),f);return f}async function fn(e,t,n,r,i={}){const a=ce(o,n,t);try{return await h.agent({...t,prompt:e,
-vendor:a.vendor,model:a.model,effort:a.effort,role:n,who:r||a.name,run:o.run,fresh:true,onResult:s=>{dn(t.label,s);if(s.
-status!=="done")o.notes.push(`${n} turn ${t.label} failed: ${g(s.error||s.status,300)}`)},timeoutMin:pn(n),...n==="setup"?
-{preflightVendors:ge(o),setupRunId:ut(o)}:{},...i})}catch(s){if(on(s))throw s;o.notes.push(`${n} turn ${t.label} failed:\
- ${g(s&&s.message||s,300)}`);return null}}function pn(e){const t=o.raw.timeoutMin;const n=t&&typeof t==="object"?t[e]:t;
-const r=Math.round(Number(n));return r>0?r:null}const p={type:"string"};const hn=["testing","implementation","internal d\
-esign"];const Q={type:"object",properties:{outcome:p,purpose:p,scope:p,nonGoals:p,acceptanceExamples:{type:"array",items:p},
-verification:p,delegated:{type:"array",items:p}}};const q={brief:Q,planMissing:p};const Ce={type:"object",properties:{id:p,
-question:p,answer:p}};const Me={type:"object",properties:{version:{type:"integer"},state:p,brief:Q,decisions:{type:"arra\
-y",items:Ce}}};const S={type:"object",properties:{question:p,wording:p,outcomeA:p,outcomeB:p,evidence:p,recommendation:p,
-changes:p}};const mn={type:"object",properties:{id:p,status:{type:"string",enum:xe},reason:p}};const Le={type:"array",items:{
-type:"object",properties:{title:p,task:p}}};const _e="For each, give the competing outcomes, evidence considered, a reco\
-mmended answer and what the answer changes. Write the question, both outcomes, the recommendation and what changes for t\
-he user who asked, in their terms: what they would see, receive or be able to do. Name internal components, roles or mec\
-hanisms only where the user's own wording does. Do not ask about testing, implementation, internal design, preferences o\
-r speculative cases. There is no completeness checklist.";function P(){return o.workflowName==="brief"}function gn(){return o.
-roles?.intake||!o.roles?.setup?"intake":"setup"}function B(e,t,n){return Fe(t+"\n\n"+It(o),{label:e,phase:"Brief",model:"\
-opus",effort:"medium",schema:R({type:"object",properties:n})},gn())}function ee(e,t=false){if(h)return"Return briefFile \
-as an empty string. The runner saves the file.";const n=t?"STATE":"settled";const r=e==="held";return`Write the object y\
-ou return in brief as UTF-8 JSON to a temporary file with the file tool. Save it by running this helper, substituting th\
-e quoted temporary file path for FILE${t?" and provisional for STATE if questions survive, otherwise settled":""}${r?", \
-and for DECISIONS the quoted JSON array of the carried decisions you mark holds, unchanged and in their order":""}:
+"pair"?{...t,...t.pair}:t).cli||"dark-factory")}let o=ct(at(oe(args,{"no-brief":["brief",false],"no-arbiter":["arbiter",
+false]},{lenses:"lenses"}),{workflow:"factory"}));if(ae(args,o.raw))o.launchArgs=ae(args,o.raw);const h=typeof factoryRuntime===
+"undefined"?null:factoryRuntime;const y={started:sn(),turns:0,...o.controls};const Ie=e=>({type:"string",description:`Fe\
+edback on the ${e} process, not on the task: at most two sentences on anything in this turn's instructions, inputs or to\
+ols that got in your way, such as an unclear or conflicting instruction, missing context, wasted effort, a limit that cu\
+t you short, or a command that failed. Name the instruction or input. "" if nothing did; don't invent feedback.`});const tn=Ie(
+"council"),nn=Ie("pair");function rn(e){if(!o.retro||!e)return e;return{...e,properties:{...e.properties,process:o.pair?
+nn:tn},required:[...e.required||[],"process"]}}const je=De();function De(){try{return typeof budget!=="undefined"&&budget&&
+typeof budget.spent==="function"?budget.spent():null}catch{return null}}function Ne(){if(h?.usage){try{return h.usage()}catch{
+return null}}const e=De();const t=y.delegated?y.meterStart:je;return e===null||t===null?null:{meter:Math.max(0,e-t)}}function sn(){
+if(o.controls.maxRunMin&&!h?.now)throw new Error("maxRunMin requires the standalone dark-factory-codex runner; the nativ\
+e workflow runtime has no replay-safe clock. Use maxTurns for native runs.");return h?.now?h.now()-(h.elapsedBefore||0):
+null}function on(e){return e?.code==="CHECKPOINT_MISMATCH"||e?.code==="RUN_LIMIT"||e?.code==="ENGINE_DRIFT"}function an(){
+const e=y;if(e.maxTurns&&e.turns>=e.maxTurns||e.maxRunMin&&h.now()-e.started>=e.maxRunMin*6e4){const t=new Error(e.maxTurns&&
+e.turns>=e.maxTurns?`Run turn budget exhausted (${e.maxTurns}).`:`Run time budget exhausted (${e.maxRunMin} minutes).`);
+e.stop=t.message;t.code="RUN_LIMIT";throw t}e.turns++}async function cn(e){try{return await e()}catch(t){if(t.code!=="RU\
+N_LIMIT")throw t;return{status:"blocked",stopReason:t.message,task:o.task,runDir:o.run?.runDir||null,final:{readiness:{state:"\
+incomplete",blocked:[],incomplete:[t.message]}}}}}function ln(e){if(y.stop&&e.final?.readiness?.state!=="ready"){e.status=
+"blocked";e.stopReason=y.stop;e.final={...e.final,readiness:{state:"incomplete",blocked:e.final?.readiness?.blocked||[],
+incomplete:[...e.final?.readiness?.incomplete||[],y.stop]}}}Ue(e);e.plan=e.plan||Gt(o);e.metrics=Ut(o,e,y.started!==null?
+h.now()-y.started:null,y.turns);if(!y.delegated&&o.workflowName!=="council"&&e.report&&typeof e.report.markdown==="strin\
+g"){const t=Ee(o,Ne());if(t)e.report={...e.report,markdown:`${e.report.markdown}${t}`}}if((o.factory||o.pairOptions)&&e.
+runDir){e.artifactType="dark-factory-result";e.artifactVersion=1;const{summary:t,...n}=e;return{summary:$t(o,e),...n}}return e}
+function un(e,t,n,r){const i=r&&typeof r.process==="string"?g(r.process,400):"";if(o.retro&&i&&!/^(none|n\/a|nothing)\.?$/i.
+test(i))o.processNotes.push({turn:e,role:t,who:n,text:i})}function dn(e,t){const n=t&&t.permissionDenials;if(n)o.notes.push(
+`${e}: ${n.count} tool permission denial(s) (${n.tools.join(", ")}). ${t.status==="done"?"The completed submission was a\
+ccepted for verification and review":"The submission was not accepted"}. Denied checks are not evidence of passing; deta\
+ils: ${n.source}`)}async function Fe(e,t,n,r){an();const i=ce(o,n,t);const{copies:a,...s}=t;const{measures:c,...l}=s;const d=a?
+t.schema:rn(t.schema);const f=h?await fn(e,{...s,schema:d},n,r):await agent(e,{...l,schema:d});o.turnLog.push({turn:t.label,
+role:n,vendor:h?i.vendor:"claude",ok:!!f});un(t.label,n,r||(h?i.name:t.model),f);return f}async function fn(e,t,n,r,i={}){
+const a=ce(o,n,t);try{return await h.agent({...t,prompt:e,vendor:a.vendor,model:a.model,effort:a.effort,role:n,who:r||a.
+name,run:o.run,fresh:true,onResult:s=>{dn(t.label,s);if(s.status!=="done")o.notes.push(`${n} turn ${t.label} failed: ${g(
+s.error||s.status,300)}`)},timeoutMin:pn(n),...n==="setup"?{preflightVendors:ge(o),setupRunId:ut(o)}:{},...i})}catch(s){
+if(on(s))throw s;o.notes.push(`${n} turn ${t.label} failed: ${g(s&&s.message||s,300)}`);return null}}function pn(e){const t=o.
+raw.timeoutMin;const n=t&&typeof t==="object"?t[e]:t;const r=Math.round(Number(n));return r>0?r:null}const p={type:"stri\
+ng"};const hn=["testing","implementation","internal design"];const Q={type:"object",properties:{outcome:p,purpose:p,scope:p,
+nonGoals:p,acceptanceExamples:{type:"array",items:p},verification:p,delegated:{type:"array",items:p}}};const q={brief:Q,
+planMissing:p};const Ce={type:"object",properties:{id:p,question:p,answer:p}};const Me={type:"object",properties:{version:{
+type:"integer"},state:p,brief:Q,decisions:{type:"array",items:Ce}}};const S={type:"object",properties:{question:p,wording:p,
+outcomeA:p,outcomeB:p,evidence:p,recommendation:p,changes:p}};const mn={type:"object",properties:{id:p,status:{type:"str\
+ing",enum:xe},reason:p}};const Le={type:"array",items:{type:"object",properties:{title:p,task:p}}};const _e="For each, g\
+ive the competing outcomes, evidence considered, a recommended answer and what the answer changes. Write the question, b\
+oth outcomes, the recommendation and what changes for the user who asked, in their terms: what they would see, receive o\
+r be able to do. Name internal components, roles or mechanisms only where the user's own wording does. Do not ask about \
+testing, implementation, internal design, preferences or speculative cases. There is no completeness checklist.";function P(){
+return o.workflowName==="brief"}function gn(){return o.roles?.intake||!o.roles?.setup?"intake":"setup"}function B(e,t,n){
+return Fe(t+"\n\n"+It(o),{label:e,phase:"Brief",model:"opus",effort:"medium",schema:R({type:"object",properties:n})},gn())}
+function ee(e,t=false){if(h)return"Return briefFile as an empty string. The runner saves the file.";const n=t?"STATE":"s\
+ettled";const r=e==="held";return`Write the object you return in brief as UTF-8 JSON to a temporary file with the file t\
+ool. Save it by running this helper, substituting the quoted temporary file path for FILE${t?" and provisional for STATE\
+ if questions survive, otherwise settled":""}${r?", and for DECISIONS the quoted JSON array of the carried decisions you\
+ mark holds, unchanged and in their order":""}:
 ${o.cli} brief --repo ${o.raw.repo?k(o.raw.repo):'"$PWD"'} --content FILE --state ${n} --decisions ${r?"DECISIONS":k(JSON.
 stringify(e))}
 Copy the printed briefFile and document.brief exactly. On helper failure leave briefFile empty.`}async function qe(e,t,n,r){

@@ -29,7 +29,7 @@ function buildFacts(S, o) {
       `with up to ${plural(S.rounds, 'round')} allowed. No ratification: the audit reviews the change.`,
     `- Build: ${plural(b.increments.length, 'increment')} by ${o.W.L}: ` +
       `${b.increments.map(x => `inc${x.n} ${!x.reported ? 'no report' : !x.check ? 'not measured' : suiteWord(x.check.suite)}${x.deviations.length ? `, ${plural(x.deviations.length, 'deviation')}` : ''}`).join('; ')}` +
-      `${o.audit && o.audit.fixPass ? '; then one audit fix pass' : ''}.`,
+      `${o.audit && o.audit.fixPass ? `; then ${o.audit.refix ? 'two audit fix passes' : 'one audit fix pass'}` : ''}.`,
   ].join('\n')
 }
 

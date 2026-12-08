@@ -1067,8 +1067,8 @@ ${taskBlock(S, 'J')}
 ${reauditBody(S, a, W)}`
 }
 
-// The audit's one fix pass. `todo` is from auditFixList.
-function auditFixBody(S, W, todo) {
+// The items of an audit fix pass, each kind under its own heading, for auditFixBody and auditRefixPrompt.
+function auditFixParts(S, W, todo) {
   const P = tierProfile(S)
   const role = P.resultReviewer
   const item = c => `- [${c.id}] ${c.kind === 'test' ? `test${lensOf(c.author) ? ` from the ${lensOf(c.author)} ${role}` : ''}` : `${lensOf(c.author)} ${role}, ${c.severity}${c.milestone ? `, milestone ${c.milestone}` : ''}`}: ${oneLine(c.statement, 400)}${c.kind !== 'test' && c.evidence ? ` (evidence: ${oneLine(c.evidence, 300)})` : ''}${c.note ? ` — ruling: ${oneLine(c.note, 300)}` : ''}`
@@ -1081,6 +1081,14 @@ function auditFixBody(S, W, todo) {
   }
   if (todo.suite) parts.push(`The verification command fails on your version. Make it pass:\n${oneLine(todo.suite, 800)}`)
   if (todo.suggestions.length) parts.push(`Suggestions, not adjudicated. Take one only if it clearly improves the ${P.result}:\n${todo.suggestions.map(item).join('\n')}`)
+  return parts
+}
+
+// The audit's first fix pass. `todo` is from auditFixList. Where the Factory may follow it with a
+// second pass (auditRefixOn), it is not called the last one.
+function auditFixBody(S, W, todo) {
+  const P = tierProfile(S), last = !auditRefixOn(S)
+  const parts = auditFixParts(S, W, todo)
   const simple = P.simple
   if (P.architecture) {
     return `# Revision pass
@@ -1089,7 +1097,7 @@ After you wrote the milestone plan, reviewers who never saw the debate reviewed 
 
 ${parts.join('\n\n')}
 
-Revise the design and the milestone plan for these, and change nothing else: this is the last pass, and the reviewers will review exactly what it changes. Write the revised post to ${postPath(S, W.L, 'I')}: complete, not a delta, ending with the milestone plan. Return the complete milestone list in \`milestones\`, every milestone, revised or not, with the same fields as before. List every item above in \`addressed\` or \`declined\`, by its ID.`
+Revise the design and the milestone plan for these, and change nothing else: ${last ? 'this is the last pass, and ' : ''}the reviewers will review exactly what it changes. Write the revised post to ${postPath(S, W.L, 'I')}: complete, not a delta, ending with the milestone plan. Return the complete milestone list in \`milestones\`, every milestone, revised or not, with the same fields as before. List every item above in \`addressed\` or \`declined\`, by its ID.`
   }
   return `# ${simple ? 'Fix pass' : 'Audit fix pass'}
 
@@ -1099,12 +1107,28 @@ ${simple ? 'An independent reviewer read your change, and a neutral verifier and
 
 ${parts.join('\n\n')}
 
-Change nothing else: this is the last pass, and ${simple ? 'the verifier will check exactly what it changes' : 'the auditors will review exactly what it changes'}. Work in your worktree (${W.wt}) and re-run the verification command. Write the updated final post to ${postPath(S, W.L, 'I')}: complete, not a delta. List every item above in \`addressed\` or \`declined\`, by its ID.`
+Change nothing else: ${last ? 'this is the last pass, and ' : ''}${simple ? 'the verifier will check exactly what it changes' : 'the auditors will review exactly what it changes'}. Work in your worktree (${W.wt}) and re-run the verification command. Write the updated final post to ${postPath(S, W.L, 'I')}: complete, not a delta. List every item above in \`addressed\` or \`declined\`, by its ID.`
 }
 
 function auditFixPrompt(S, W, todo) {
   if (external(W)) return `${resumedPreamble(S, W, 'I')}\n${auditFixBody(S, W, todo)}`
   return `${tierProfile(S).simple ? simpleIntro(S) : tierProfile(S).feature ? buildIntro(S) : protocol(S, W.L)}\n${taskBlock(S, 'I')}\n${workspaceBlock(S, W, 'I')}${notesBlock(S, W)}\n${auditFixBody(S, W, todo)}`
+}
+
+// The Factory's second audit fix pass (auditRefix): only what still stands after the first, then a
+// neutral check of exactly those items, with no further review.
+function auditRefixPrompt(S, W, todo) {
+  const P = tierProfile(S)
+  const head = external(W) ? resumedPreamble(S, W, 'L')
+    : `${P.simple ? simpleIntro(S) : P.feature ? buildIntro(S) : protocol(S, W.L)}\n${taskBlock(S, 'L')}\n${workspaceBlock(S, W, 'L')}${notesBlock(S, W)}`
+  return `${head}
+# Second audit fix pass
+
+Your audit fix pass is done, and these items still stand against your ${P.result}: the reviewers' re-review raised them and the adjudicators upheld them, or the neutral check found the fix did not mend them. Rather than end the run blocked on them, the factory gives you one more pass, for these items only.
+
+${auditFixParts(S, W, todo).join('\n\n')}
+
+Change nothing else. ${P.architecture ? `Write the revised post to ${postPath(S, W.L, 'L')}: complete, not a delta, ending with the milestone plan. Return the complete milestone list in \`milestones\`, every milestone, revised or not, with the same fields as before.` : `Work in your worktree (${W.wt}) and re-run the verification command. Write the updated final post to ${postPath(S, W.L, 'L')}: complete, not a delta.`} A neutral verifier then checks each item against your new version; no further review follows, so this pass is your last. List every item above in \`addressed\` or \`declined\`, by its ID, with evidence for each one you decline.`
 }
 
 function versionText(S, c, Y, k) {
@@ -1145,7 +1169,7 @@ function sinceTag(S, k) {
   if (k === 0) return null
   if (typeof k === 'number') return `r${k - 1}`
   if (buildStep(k)) return buildStep(k) > 1 ? roundTag(`K${buildStep(k) - 1}`) : null
-  return k === 'F' ? `r${S.lastRound}` : k === 'G' ? 'final' : k === 'H' ? S.auditedTag : k === 'I' ? roundTag('H') : null
+  return k === 'F' ? `r${S.lastRound}` : k === 'G' ? 'final' : k === 'H' ? S.auditedTag : k === 'I' ? roundTag('H') : k === 'L' ? roundTag('I') : null
 }
 
 function checkerPrompt(S, Y, k, items) {
@@ -1157,7 +1181,8 @@ function checkerPrompt(S, Y, k, items) {
   const arch = tierProfile(S).architecture
   const what = typeof k === 'number' ? `round ${k}` : k === 'F' ? `the final ${S.mode === 'plan' ? 'plan' : arch ? 'design and its milestone plan' : 'version'}` : buildStep(k) ? `build increment ${buildStep(k)} of ${S.build.increments.length}`
     : k === 'H' ? (arch ? 'the final milestone plan, with the independent review\'s findings' : 'the final version, with the independent audit\'s findings and tests')
-    : k === 'I' ? (arch ? 'the milestone plan as revised after the review' : 'the final version after the audit fix pass') : 'the fixed final version'
+    : k === 'I' ? (arch ? 'the milestone plan as revised after the review' : 'the final version after the audit fix pass')
+    : k === 'L' ? (arch ? 'the milestone plan as revised a second time, for what still stood' : 'the final version after the second audit fix pass') : 'the fixed final version'
   const measure = S.mode === 'implement'
     ? `# Step 1 — measure
 

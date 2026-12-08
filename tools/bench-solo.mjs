@@ -8,7 +8,7 @@
 // The prompt is the task alone. The only addition is a two-field final answer, passed to the CLI as
 // its output schema rather than written into the prompt: whether the session finished, and what it
 // did. Its claim stands in for readiness, so the hidden-test 2x2 shows how often "done" was wrong.
-import { spawnSync } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -61,12 +61,21 @@ function git(cwd, args, env) {
   return r.stdout.trim()
 }
 
-// The helper's last line of JSON; a helper that printed none is a runtime error, not a crash.
+// The helper's last line of JSON; a helper that printed none is a runtime error, not a crash. It
+// runs asynchronously so the event loop, and with it the interrupt handlers, run while it waits.
 function helper(args, { cwd, env }) {
-  const r = spawnSync(HELPER, args, { cwd, env, encoding: 'utf8', maxBuffer: 1 << 26 })
-  try { return JSON.parse((r.stdout || '').trim().split('\n').at(-1)) } catch {
-    return { status: 'error', errorClass: 'runtime', error: `the helper printed no result (exit ${r.status}): ${(r.stderr || r.stdout || r.error?.message || '').trim().slice(-500)}` }
-  }
+  return new Promise(done => {
+    let out = '', err = '', spawnError = null
+    const child = spawn(HELPER, args, { cwd, env, stdio: ['ignore', 'pipe', 'pipe'] })
+    child.stdout.on('data', chunk => { out += chunk })
+    child.stderr.on('data', chunk => { err += chunk })
+    child.on('error', error => { spawnError = error })
+    child.on('close', code => {
+      try { done(JSON.parse(out.trim().split('\n').at(-1))) } catch {
+        done({ status: 'error', errorClass: 'runtime', error: `the helper printed no result (exit ${code}): ${(err || out || spawnError?.message || '').trim().slice(-500)}` })
+      }
+    })
+  })
 }
 
 // The session's processes, as the runner stops a turn on an interrupt.
@@ -141,15 +150,17 @@ export async function runSolo({ clone, base, args, settings, env = process.env, 
   process.on('SIGINT', onSignal); process.on('SIGTERM', onSignal)
   let turn
   try {
-    turn = helper(['seat-run', '--run-dir', runDir, '--vendor', vendor, '--seat', JOB, '--job', JOB, '--model', model, '--effort', effort,
+    turn = await helper(['seat-run', '--run-dir', runDir, '--vendor', vendor, '--seat', JOB, '--job', JOB, '--model', model, '--effort', effort,
       '--sandbox', 'workspace-write', '--cwd', clone, '--prompt-file', promptFile, '--expect', promptHash(payload), '--no-transcript',
       '--timeout-min', String(timeoutMin), '--max-wait', '5'], options)
     let reported = now()
-    while (turn.status === 'running') {
-      if (interrupted) { stopJob(jobDir); turn = { status: 'error', error: `interrupted (${interrupted})`, errorClass: 'cancelled' }; break }
+    while (!interrupted && turn.status === 'running') {
       if (now() - reported >= 60_000) { progress(`solo: running, ${Math.round((now() - started) / 60_000)} min\n`); reported = now() }
-      turn = helper(['wait', '--run-dir', runDir, '--job', JOB, '--max-wait', '5'], options)
+      turn = await helper(['wait', '--run-dir', runDir, '--job', JOB, '--max-wait', '5'], options)
     }
+    // A Ctrl-C also reaches the helper in the same process group, so its error is not the turn's end:
+    // the detached session is stopped either way, unless it had already finished.
+    if (interrupted && turn.status !== 'done') { stopJob(jobDir); turn = { status: 'error', error: `interrupted (${interrupted})`, errorClass: 'cancelled' } }
   } finally { process.off('SIGINT', onSignal); process.off('SIGTERM', onSignal) }
   const answer = turn.status === 'done' && turn.result && typeof turn.result === 'object' ? turn.result : {}
   if (turn.status === 'done' && !SOLO_SCHEMA.properties.outcome.enum.includes(answer.outcome)) {

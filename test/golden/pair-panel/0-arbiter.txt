@@ -1,0 +1,53 @@
+You are a judge on an independent panel in a pair workflow, in a fresh context. You did not write or review the work. The run used its review budget with the findings below still open. Instead of stopping for the user, the run asks the panel to settle it, so that it can go on; the user reads every decision in the report and may overrule it. Your job: rule on the findings below. Decide on the evidence, and decide only where you are confident a careful engineer who knows the task would decide the same way.
+
+# Task
+
+Implement the behavior
+
+# Acceptance criteria (fixed before any work began)
+
+- C1: The requested behavior works.
+
+# Verification command
+
+`node test.cjs`, run from the root of a worktree (saved as /repo/.council/pair-test/verify.sh).
+
+Run gates through `dark-factory verify --run-dir '/repo/.council/pair-test' --path <your-checkout> --label <unique-role-and-stage> --max-wait 5`. It runs verify.sh with the explicit overrides in /repo/.council/pair-test/verification.json, records cwd, command, overrides, output and exit, and returns a suite result. Poll a running job with `dark-factory wait --run-dir '/repo/.council/pair-test' --job <returned-job> --max-wait 5`; if your shell tool itself returns a running session, poll that session first. The helper's --suite-timeout controls the gate deadline.
+For a focused test or an intended red, put the command in a file and pass --command-file <file>; keep the full release gate unchanged. Shell-local exports are not shared verification configuration. Setup and specification amendment own verification.json; other roles must report missing settings instead of silently changing that file or project-wide defaults. A workaround is established only after the exact gate passes neutral measurement in a disposable checkout.
+
+# Stage: code
+
+Repository checkout to inspect: /repo/.council/pair-test/snap/pair-review-arbiter-code-1
+If that checkout does not exist, create it with dark-factory materialize --run-dir '/repo/.council/pair-test' --seat A --label 'pair-code-3' --name 'pair-review-arbiter-code-1'. The CLI transport normally creates it before your turn. Inspect this checkout, not the main repository's working files.
+Read the code, and run focused probes if they settle a point; restore any tracked file you change. Don't run the full verification command. Do not edit the author's worktree, the main checkout, the design, criteria or verification configuration. Do not delegate or launch models.
+
+# Approved design
+Implement the behavior and cover it with tests.
+
+# Test contract
+{"testRoots":[{"path":"tests","evidence":"Base tests/ contains existing regression tests."}],"checks":[{"id":"T1","criteria":["C1"],"kind":"test","purpose":"changed","scenario":"Call the requested operation at its boundary.","expected":"The correct boundary value is returned.","boundaries":"Zero and the adjacent value.","file":"tests/changed.cjs","command":"node tests/changed.cjs","fixtures":[],"inspection":"","reason":""},{"id":"T2","criteria":["C1"],"kind":"test","purpose":"preserved","scenario":"Call the established ordinary operation.","expected":"The existing value is retained.","boundaries":"Ordinary nonzero input.","file":"tests/preserved.cjs","command":"node tests/preserved.cjs","fixtures":[],"inspection":"","reason":""}]}
+
+The change under review is the diff at /repo/.council/pair-test/room/pair-code-3/A.diff; the neutral helper measured it:
+{"status":"done","error":"","scratchError":"","snapshot":{"ref":"refs/council/pair-test/A-pair-code-3","tree":"2222222222222222222222222222222222222222","diff":"/repo/.council/pair-test/room/pair-code-3/A.diff"},"suite":{"ran":true,"passed":true,"command":"node test.cjs","failureKind":"","log":"/repo/.council/pair-test/logs/suite-A-pair-code-3.log","overrides":[]},"replay":{"base":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","snapshot":"cccccccccccccccccccccccccccccccccccccccc","snapshotTree":"2222222222222222222222222222222222222222","testRoots":["tests"],"mapping":[{"file":"tests/changed.cjs","command":"node tests/changed.cjs","checkIds":["T1"],"fixtures":[]},{"file":"tests/preserved.cjs","command":"node tests/preserved.cjs","checkIds":["T2"],"fixtures":[]}],"changes":[],"exclusions":[],"records":[{"side":"base","revision":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","tree":"dddddddddddddddddddddddddddddddddddddddd","file":"tests/changed.cjs","command":"node tests/changed.cjs","checkIds":["T1"],"attempted":true,"ran":true,"passed":false,"hasExitCode":true,"exitCode":1,"signal":0,"timedOut":false,"seconds":0.1,"log":"/logs/base-0.log","launchError":"","mutated":[],"reused":false},{"side":"final","revision":"cccccccccccccccccccccccccccccccccccccccc","tree":"2222222222222222222222222222222222222222","file":"tests/changed.cjs","command":"node tests/changed.cjs","checkIds":["T1"],"attempted":true,"ran":true,"passed":true,"hasExitCode":true,"exitCode":0,"signal":0,"timedOut":false,"seconds":0.1,"log":"/logs/final-0.log","launchError":"","mutated":[],"reused":false},{"side":"base","revision":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","tree":"dddddddddddddddddddddddddddddddddddddddd","file":"tests/preserved.cjs","command":"node tests/preserved.cjs","checkIds":["T2"],"attempted":true,"ran":true,"passed":true,"hasExitCode":true,"exitCode":0,"signal":0,"timedOut":false,"seconds":0.1,"log":"/logs/base-1.log","launchError":"","mutated":[],"reused":false},{"side":"final","revision":"cccccccccccccccccccccccccccccccccccccccc","tree":"2222222222222222222222222222222222222222","file":"tests/preserved.cjs","command":"node tests/preserved.cjs","checkIds":["T2"],"attempted":true,"ran":true,"passed":true,"hasExitCode":true,"exitCode":0,"signal":0,"timedOut":false,"seconds":0.1,"log":"/logs/final-1.log","launchError":"","mutated":[],"reused":false}],"elapsedSec":1}}
+
+# Latest review
+{"summary":"Reviewed.","criteria":[{"criterion":"C1","status":"met","note":"Checked the behavior against the criterion."}]}
+
+# Findings to rule on
+
+[{"id":"P1","severity":"major","stage":"code","statement":"The boundary case is missing.","evidence":"src/example.js:12 lacks the required case.","failure":"The boundary input returns the wrong result.","history":[],"authorReplies":[]},{"id":"P2","severity":"major","stage":"code","statement":"The error names no field.","evidence":"src/example.js:12 lacks the required case.","failure":"The boundary input returns the wrong result.","history":[],"authorReplies":[]},{"id":"P3","severity":"major","stage":"code","statement":"The cache is never invalidated.","evidence":"src/example.js:12 lacks the required case.","failure":"The boundary input returns the wrong result.","history":[],"authorReplies":[]}]
+
+Rule on each finding above, exactly one ruling each, by its ID, with your reason and the evidence it rests on (a file:line, a probe and its output, a quote from the task):
+- uphold: the defect is real and, as rated, holds the work: the author must fix it.
+- downgrade: the point is real but minor: nothing a user or the next change would hit; the author may fix or decline it.
+- dismiss: the finding is mistaken, out of the task's scope, or already met, or the author's dispute is right.
+The severity scale the reviewer rated by:
+Rate a finding by what goes wrong if it stays, not by how sure you are or how easy it is to fix. Ask whether someone using or building on this work would hit a real problem.
+- blocker: the work does the wrong thing on the task's main path, breaks behaviour that worked before, loses data or opens a security hole; for a document or plan, it states something false that work built from it would rely on.
+- major: the same on a plausible input or case; a requirement or criterion the work does not meet; changed behaviour that no check would catch.
+- minor: anything else worth the author's time: wording, naming, style, a rare case, a check that could be tighter, polish.
+A problem the work neither introduced nor touched is out of scope unless the task requires fixing it. Preferences without a reason are suggestions, not findings.
+The reviewer is not always right and the author is not always wrong: where the two disagree, weigh both on the evidence. Where you can't tell, uphold. Your fellow judge rules on the same findings without seeing your rulings; a finding is dismissed only when both of you dismiss it.
+Return answers=[] and checks=[].
+
+Say in summary what you decided and why, in one or two sentences.

@@ -67,4 +67,4 @@ Upheld. Fix each one, or decline it with evidence:
 Suggestions, not adjudicated. Take one only if it clearly improves the plan:
 - [XK1] risk reviewer, minor, milestone 3: B's event log would make the backfill unnecessary (evidence: room/r1/B.md)
 
-Revise the design and the milestone plan for these, and change nothing else: this is the last pass, and the reviewers will review exactly what it changes. Write the revised post to /tmp/proj/.council/test-farch/room/final3/A.md: complete, not a delta, ending with the milestone plan. Return the complete milestone list in `milestones`, every milestone, revised or not, with the same fields as before. List every item above in `addressed` or `declined`, by its ID.
+Revise the design and the milestone plan for these, and change nothing else: the reviewers will review exactly what it changes. Write the revised post to /tmp/proj/.council/test-farch/room/final3/A.md: complete, not a delta, ending with the milestone plan. Return the complete milestone list in `milestones`, every milestone, revised or not, with the same fields as before. List every item above in `addressed` or `declined`, by its ID.

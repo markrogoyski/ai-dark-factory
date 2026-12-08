@@ -77,7 +77,7 @@ const GOLDEN_RUNS = new Map([
   ['factory-findings', ['audit', 'auditfix', 'panel']],
   ['factory-escalate', ['setup', 'solve']],
   ['factory-feature', null],
-  ['factory-feature-hard', ['build', 'auditfix']],
+  ['factory-feature-hard', ['build', 'auditfix', 'refix']],
   ['factory-architecture', null],
   ['openrouter', ['setup', 'solve']],
   ['factory-recheck', ['brief-recheck']],
@@ -267,6 +267,7 @@ function roleOf(label) {
   if ((m = label.match(/^repair(\d+):([A-F]) (\w+)/))) return { kind: 'auditfix', L: m[2], key: m[3], pass: +m[1] }
   if ((m = label.match(/^review(\d+) (\w+): (\w+)/))) return { kind: +m[1] === 0 ? 'audit' : 'reaudit', tag: m[2], key: m[3], pass: +m[1] }
   if ((m = label.match(/^final3:([A-F]) (\w+)/))) return { kind: 'auditfix', L: m[1], key: m[2] }
+  if ((m = label.match(/^refix:([A-F]) (\w+)/))) return { kind: 'refix', L: m[1], key: m[2] }
   if ((m = label.match(/^(audit|reaudit) (\w+): (\w+)/))) return { kind: m[1], tag: m[2], key: m[3] }
   if ((m = label.match(/^spec (\w+): (\w+)/))) return { kind: 'spec', tag: m[1], key: m[2] }
   if (label === 'spec amend') return { kind: 'specamend' }
@@ -2516,7 +2517,8 @@ async function scenarioFactoryFeature() {
 
 // A plan of four increments: a build turn that returns nothing and an increment that fails its
 // check are carried to the next turn; the plans never agree, so the scorecard picks; the tests
-// auditor's upheld finding earns the fix pass.
+// auditor's upheld finding earns the fix pass; the correctness re-review's major, which the panel
+// upholds, earns the Factory's second fix pass, checked but not re-reviewed.
 async function scenarioFactoryFeatureHard() {
   const FAIL = { ran: true, passed: false, tail: 'FAIL testBudgetResets: expected 3, got 0' }
   const handler = async (role, prompt) => {
@@ -2524,16 +2526,19 @@ async function scenarioFactoryFeatureHard() {
       case 'intake': return INTAKE('feature')
       case 'setup': return SETUP('test-ffhard')
       case 'solve': return planSolve(role.L)
-      case 'check': return check(prompt, () => 'verified', () => role.tag === 'final3' ? 'yes' : 'no', () => [], role.tag === 'inc3' ? { suite: FAIL } : /^inc/.test(role.tag) ? {} : ALL_MET)
+      case 'check': return check(prompt, () => 'verified', () => ['final3', 'refix'].includes(role.tag) ? 'yes' : 'no', () => [], role.tag === 'inc3' ? { suite: FAIL } : /^inc/.test(role.tag) ? {} : ALL_MET)
       case 'debate': return debate(role.L, role.L)
       case 'synth': return { ...synth(), increments: [1, 2, 3, 4].map(n => ({ title: `Step ${n}`, delivers: `does step ${n}` })) }
       case 'build': return role.round === 1 ? null : buildTurn(role.round)
       case 'audit': return role.tag === 'tests'
         ? { summary: 'One gap.', tests: [], probes: [], findings: [{ severity: 'major', kind: 'fact', statement: 'no test pins the reset; deleting it passes the suite', evidence: 'removed src/Budget.php:22; make test → OK' }] }
         : { summary: 'Fine.', findings: [], tests: [], probes: [] }
-      case 'reaudit': return { summary: 'The fix holds.', findings: [], tests: [], probes: [] }
+      case 'reaudit': return role.tag === 'correctness'
+        ? { summary: 'The fix races.', tests: [], probes: [], findings: [{ severity: 'major', kind: 'fact', statement: 'the reset runs before the budget is read, so a retry after reset uses the old budget', evidence: 'src/Budget.php:24 runs before Fetcher.php:31' }] }
+        : { summary: 'The fix holds.', findings: [], tests: [], probes: [] }
       case 'panel': return { rulings: [...prompt.matchAll(/^## \[([A-Za-z0-9]+)\]/gm)].map(m => ({ claim: m[1], verdict: 'verified', note: 'upheld' })) }
       case 'auditfix': return { ...synth(), summary: 'added the reset test', addressed: [{ ref: 'XT1', how: 'testBudgetResets' }] }
+      case 'refix': return { ...synth(), summary: 'read the budget before the reset', addressed: [...prompt.matchAll(/^- \[(XC\d+)\]/gm)].map(m => ({ ref: m[1], how: 'moved the read above the reset' })) }
       default: throw new Error(`unexpected role ${role.kind}`)
     }
   }
@@ -2549,13 +2554,21 @@ async function scenarioFactoryFeatureHard() {
   assert.ok(fix.prompt.startsWith('# How the build works') || fix.prompt.startsWith('The council continues'), fix.prompt.slice(0, 80))
   assert.ok(fix.prompt.includes('After the build, auditors who never saw the planning reviewed your change, each through one lens: correctness, design and tests') && fix.prompt.includes('[XT1] tests auditor, major'))
   assert.equal(calls.filter(c => c.role.kind === 'reaudit').length, 3, 'every auditor re-reviews the fix')
-  assert.deepEqual(result.audit.items.map(i => [i.id, i.status]), [['XT1', 'fixed']])
-  assert.deepEqual([result.final.readiness.state, result.final.auditFixPass], ['ready', true])
-  assert.ok(result.final.diff.endsWith('/room/final3/' + result.plan.author + '.diff'))
+  const refix = calls.filter(c => c.role.kind === 'refix')
+  assert.equal(uniqueRounds(refix).length, 1, 'one second fix pass')
+  assert.ok(refix[0].prompt.includes('# Second audit fix pass') && /\[XC\d+\] correctness auditor, major: the reset runs before the budget is read/.test(refix[0].prompt) && !refix[0].prompt.includes('[XT1]'), refix[0].prompt.slice(-1500))
+  assert.ok(calls.some(c => c.label === `check refix:${result.plan.author}`), 'the second pass is checked')
+  assert.equal(calls.filter(c => c.role.kind === 'reaudit').length, 3, 'and not re-reviewed')
+  assert.deepEqual(result.audit.items.map(i => [i.id.replace(/\d+$/, ''), i.status]), [['XT', 'fixed'], ['XC', 'fixed']])
+  assert.deepEqual([result.final.readiness.state, result.final.auditFixPass], ['ready', true], JSON.stringify(result.final.readiness))
+  assert.ok(result.final.diff.endsWith('/room/refix/' + result.plan.author + '.diff'), result.final.diff)
   const md = result.report.markdown
   assert.ok(md.includes('- **The final plan:** ') && md.includes(', built in 4 increments.') && md.includes('- **Increment 1, Step 1:** the turn returned nothing.') && md.includes('suite FAIL'), md)
   assert.ok(result.notes.some(n => n.includes('build turn for increment 1 returned nothing')))
-  return 'four increments; a silent turn and a failing increment carried forward; scorecard pick; the tests lens\'s finding fixed and re-reviewed'
+  // The report names the second pass and what it fixed.
+  assert.match(md, /- \*\*Second audit fix pass:\*\* [A-F] fixed again for what still stood \(XC\d+\), and a neutral verifier checked those items; no re-review followed\./)
+  assert.match(md, /\[XC\d+\] major: .* → .*fixed in the second audit fix pass/)
+  return 'four increments; a silent turn and a failing increment carried forward; scorecard pick; the tests lens\'s finding fixed and re-reviewed; the re-review\'s upheld major fixed in a second pass, checked'
 }
 
 // ---------------------------------------------------------------- the Architecture tier

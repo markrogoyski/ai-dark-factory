@@ -385,7 +385,7 @@ async function runAudit(W, o = {}) {
   // With rereview: false (Simple), only the evidence owner returns, with an evidence-only prompt.
   const reviewCode = o.rereview !== false && !(p.delta && p.deltaRound === 'I' && !p.delta.files)
   const historyOwner = historyCheck(S) ? evidenceOwner(S) : null
-  if (!reviewCode && !historyOwner) return audit
+  if (!reviewCode && !historyOwner) { await auditRefix(W, o, audit); return audit }
 
   const at = S.auditors.map((a, i) => i).filter(i => audit.reviews[S.auditors[i].lens] && (reviewCode || S.auditors[i].id === historyOwner?.id))
   const again = await parallel(at.map(i => () => withStandIn(S.auditors, i, `the ${S.auditors[i].lens} auditor`, x => auditTurn(x, W, 'J'))))
@@ -402,7 +402,38 @@ async function runAudit(W, o = {}) {
     log(`audit: the re-review raised ${late.join(', ')}; to the panel`)
     applyPanel(S, late, await panelRun('J', late))
   }
+  await auditRefix(W, o, audit)
   return audit
+}
+
+// Factory only (/council must not change): what still stands after the audit fix pass (re-review
+// findings the panel upheld, findings the fix did not mend, failing tests) gets one more narrow pass
+// instead of ending the run blocked, then a neutral check of exactly those items. No re-review
+// follows, so the loop ends. arbiter: false keeps the single pass.
+async function auditRefix(W, o, audit) {
+  if (!auditRefixOn(S) || !audit.fixPass || !audit.fixResult) return
+  // Only what the first pass was given or the re-review raised: audit findings, failing tests, and
+  // the suite where the first pass mended it too (auditFixList).
+  const standing = S.ledger.filter(c => isStanding(S, c) && c.target === W.L && W8[c.severity] >= 2 && c.kind === 'finding' && (c.round === 'H' || c.round === 'J') && !c.judgment)
+  const failing = validTests(S).filter(t => S.testResults[t.id]?.[W.L] && S.testResults[t.id][W.L] !== 'pass')
+  const p = S.pos[W.L]
+  const suite = (S.tier === 'simple' || S.tier === 'feature') && S.mode === 'implement' && S.baselineOk && p?.suite?.ran && !p.suite.passed ? (p.suite.tail || 'no output') : ''
+  if (!standing.length && !failing.length && !suite) return
+  const todo = { upheld: standing.filter(c => c.status === 'verified'), disputed: standing.filter(c => c.status === 'unresolved'), failing, suite, suggestions: [], needed: true }
+  log(`audit: ${W.L} gets a second fix pass for what still stands (${[...standing, ...failing].map(c => c.id).concat(suite ? ['verify'] : []).join(', ')})`)
+  const fix = await seatTurn(W, 'L', auditRefixPrompt(S, W, todo), o.fixSchema || SYNTH_SCHEMA)
+  audit.refix = { items: [...standing, ...failing].map(c => c.id).concat(suite ? ['verify'] : []), ok: !!fix }
+  if (!fix) { S.notes.push(`${W.L}'s second audit fix pass failed; what stood after the first still stands.`); return }
+  audit.fixResult = fix
+  S.pos[W.L] = { ...S.pos[W.L], summary: fix.summary || S.pos[W.L].summary, post: postPath(S, W.L, 'L') }
+  keepNotes(S, W, 'L', fix)
+  ingestClaims(S, W.L, 'L', fix.claims)
+  keepDeclined(S, 'L', fix)
+  audit.addressed.push(...(fix.addressed || []).filter(x => x && x.ref))
+  await runChecks('L', W.L)
+  audit.lastCheck = 'L'
+  audit.finalTag = roundTag('L')
+  log(`audit: ${repairStoryLine(S, W, 'L', fix, 'made the second audit fix pass')}`)
 }
 
 // The ballot (ballot: true): votes are cast in the same turn as the findings, before that round's

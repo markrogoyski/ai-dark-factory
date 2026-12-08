@@ -4,19 +4,38 @@
 const PAIR_FROM_HEAD_RULE = 'Before step 2 creates the run, check that the work starts from HEAD. Stop when the task, the context or a reference document tells the author to apply a patch, diff, stash or saved snapshot before starting, or says the work to fix or extend is uncommitted (for example "fix the review findings in my uncommitted change"): return status "needs-commit", with error naming those changes and quoting the words that show it, and empty values elsewhere. The worktrees, the baseline and every review start from HEAD, so the run would measure and review code without them. When the task only calls the work uncommitted, check `git status --short` first: if it lists no tracked changes and HEAD\'s code already has the work, it was committed after the task was written, so continue and say so in repositoryNotes. Work already in history does not count (a commit, a branch, or an earlier change the task names), nor do reference documents, committed or not, which the author and reviewer read by path, nor a patch or diff given only to read rather than to apply first.'
 
 function pairSetupPrompt(S) {
-  return setupPrompt(S) + '\n\nPair also requires head: copy the full original commit from the helper init output (head), or run.json. Do not use a later author commit or snapshot. This identity will be checked against every baseline replay.\n' + PAIR_FROM_HEAD_RULE + '\nKeep the original task unchanged, including in TASK.md. Return repositoryNotes with observations from HEAD, configuration/tool paths, and proposed interpretations of outdated wording. These are proposals for the author and reviewer to check, not replacement requirements. Explicit user decisions and required plan filenames override the default separate-test-file preference. If substantive requirements conflict, return status needs-user with precise questions immediately. Leave questions=[] when none remain.\nYou own the criteria you write: word each one so evidence inside this run can check it, by a test, the gate, or inspection of the code. When the deliverable is text bound for a system with a hard size or format limit that the task names or implies (a Jira field holds at most 32,767 characters; a GitHub issue or pull request body, 65,536), write that limit as a criterion with its number and the check for it (for example `wc -c` on the file), so the author meets it from the first draft instead of finding it late. A limitation that the task or a reference document explicitly accepts is not a gap: write the criterion to match what it accepts, cite where it says so, and leave it out of unverifiable. List in unverifiable only the criteria that you have established cannot be fully met with evidence available inside this run, with origin supplied when the task, criteria or a reference document states the criterion in substance, and written when you drafted it and no checkable wording keeps its intent: anything that needs downstream, post-delivery, production or live-service evidence, or a capability the author and reviewer lack. Give the criterion ID and the reason. If a tool or capability a criterion needs might be missing, check it with one command first (for example `php -m | grep -i pcov` for a coverage driver, or run the target itself), and list the criterion only when that check shows it is missing, citing the command and its output in the reason. Doubt alone ("may not be runnable") is not a reason: record it in repositoryNotes. The verification gate and the test replays run in the helper\'s measurement, outside your sandbox: a check that fails only inside your own sandbox (a refused port bind, socket or network call, or a denied tool) does not make a criterion unverifiable. Record that in repositoryNotes instead. Return unverifiable=[] when every criterion can be checked here.\nList in liveChecks each criterion that the run can check only against a stand-in for something outside it, where the real thing can behave differently: a network service, credentials, the machine\'s certificate store or another platform-specific resource, an external CLI\'s login. Give the criterion ID, the command or action that checks it against the real thing, and why the stand-in can\'t show it. Don\'t list such a criterion in unverifiable: the run still checks it with the stand-in, and the user runs the live check before delivery. Return liveChecks=[] when there are none.' + (pairDecisionsBlock(S) && `\nThis setup runs again because the user answered questions the run asked, listed below: write the acceptance criteria so that they follow every answer.\n${pairDecisionsBlock(S)}`)
+  return setupPrompt(S) + '\n\nPair also requires head: copy the full original commit from the helper init output (head), or run.json. Do not use a later author commit or snapshot. This identity will be checked against every baseline replay.\n' + PAIR_FROM_HEAD_RULE + '\nKeep the original task unchanged, including in TASK.md. Return repositoryNotes with observations from HEAD, configuration/tool paths, and proposed interpretations of outdated wording. These are proposals for the author and reviewer to check, not replacement requirements. Explicit user decisions and required plan filenames override the default separate-test-file preference. If substantive requirements conflict, return status needs-user with precise questions immediately. Leave questions=[] when none remain.\nYou own the criteria you write: word each one so evidence inside this run can check it, by a test, the gate, or inspection of the code. When the deliverable is text bound for a system with a hard size or format limit that the task names or implies (a Jira field holds at most 32,767 characters; a GitHub issue or pull request body, 65,536), write that limit as a criterion with its number and the check for it (for example `wc -c` on the file), so the author meets it from the first draft instead of finding it late. A limitation that the task or a reference document explicitly accepts is not a gap: write the criterion to match what it accepts, cite where it says so, and leave it out of unverifiable. List in unverifiable only the criteria that you have established cannot be fully met with evidence available inside this run, with origin supplied when the task, criteria or a reference document states the criterion in substance, and written when you drafted it and no checkable wording keeps its intent: anything that needs downstream, post-delivery, production or live-service evidence, or a capability the author and reviewer lack. Give the criterion ID and the reason. If a tool or capability a criterion needs might be missing, check it with one command first (for example `php -m | grep -i pcov` for a coverage driver, or run the target itself), and list the criterion only when that check shows it is missing, citing the command and its output in the reason. Doubt alone ("may not be runnable") is not a reason: record it in repositoryNotes. The verification gate and the test replays run in the helper\'s measurement, outside your sandbox: a check that fails only inside your own sandbox (a refused port bind, socket or network call, or a denied tool) does not make a criterion unverifiable. Record that in repositoryNotes instead. Return unverifiable=[] when every criterion can be checked here.\nList in liveChecks each criterion that the run can check only against a stand-in for something outside it, where the real thing can behave differently: a network service, credentials, the machine\'s certificate store or another platform-specific resource, an external CLI\'s login. Give the criterion ID, the command or action that checks it against the real thing, and why the stand-in can\'t show it. Don\'t list such a criterion in unverifiable: the run still checks it with the stand-in, and the user runs the live check before delivery. Return liveChecks=[] when there are none.' + (pairDecisionsBlock(S) && `\nThis setup runs again because ${S.pair.decisions.some(d => d.by === 'panel') ? 'questions the run asked were answered' : 'the user answered questions the run asked'}, listed below: write the acceptance criteria so that they follow every answer.\n${pairDecisionsBlock(S)}`)
 }
 
 // The user's answers to the run's questions, from a stop this run continued past. Empty without
 // any, so every prompt before the first answered stop has the same bytes with and without answers.
 function pairDecisionsBlock(S) {
-  const decisions = S.pair?.decisions || []
+  return pairUserDecisionsBlock(S) + pairPanelBlock(S)
+}
+
+function pairUserDecisionsBlock(S) {
+  const decisions = (S.pair?.decisions || []).filter(d => d.by !== 'panel')
   if (!decisions.length) return ''
   return `\n# Explicit user decisions\n\nThe user answered ${decisions.length === 1 ? 'this question' : 'these questions'} during the run. ` +
     `${decisions.length === 1 ? 'The answer overrides' : 'The answers override'} setup observations and readings for the rest of the run. ` +
     `The reviewer resolves any finding a decision settles under its existing ID.\n` +
     decisions.map(d => `- ${d.id} (about ${d.about}; asked in ${d.label}): ${d.question} Answer: ${d.answer}` +
       `${typeof d.criterion === 'string' ? ` ${d.about} now reads: ${d.criterion}` : d.drop === true ? ` ${d.about} was dropped.` : d.implement === true ? ' The user chose to start the implementation with the open design findings carried into code review as open items.' : ''}`).join('\n') + '\n'
+}
+
+// What the panel settled in place of a stop (pairSettle, pairArbitrate): answers to questions, and
+// rulings on stuck findings. Empty without any, so every prompt before the panel's first decision
+// has the same bytes with the panel on or off.
+function pairPanelBlock(S) {
+  const p = S.pair, decisions = (p?.decisions || []).filter(d => d.by === 'panel'), ruled = (p?.findings || []).filter(f => f.arbiter)
+  if (!decisions.length && !ruled.length) return ''
+  const answers = decisions.length ? `\nThe run did not stop for ${decisions.length === 1 ? 'this question' : 'these questions'}: an independent panel answered, one judge proposing and another checking, and the user reads ${decisions.length === 1 ? 'the answer' : 'the answers'} in the report. ` +
+    `${decisions.length === 1 ? 'It binds' : 'They bind'} the rest of the run as a user's answer would, overriding setup observations and readings. The reviewer resolves any finding a decision settles under its existing ID.\n` +
+    decisions.map(d => `- ${d.id} (about ${d.about}; asked in ${d.label}): ${d.question} Answer: ${d.answer}` +
+      `${typeof d.criterion === 'string' ? ` ${d.about} now reads: ${d.criterion}` : d.drop === true ? ` ${d.about} was dropped.` : ''}`).join('\n') + '\n' : ''
+  const rulings = ruled.length ? `\nWhen the review was stuck, an independent panel ruled on ${ruled.length === 1 ? 'this finding' : 'these findings'}. The rulings bind the rest of the run. A dismissed finding is closed: don't reopen it, file it again in other words, or hold a criterion unmet on it alone. A finding made minor no longer holds the work. An upheld finding stands as filed, for the author to fix and the reviewer to check.\n` +
+    ruled.map(f => `- ${f.id} (${f.arbiter.ruling === 'dismiss' ? 'dismissed' : f.arbiter.ruling === 'downgrade' ? `made minor, was ${f.arbiter.from}` : 'upheld'}): ${oneLine(f.statement, 300)} Panel: ${f.arbiter.reasons.map(r => `${r.judge}: ${oneLine(r.reason, 300)}`).join(' ')}`).join('\n') + '\n' : ''
+  return `\n# Decided by the panel\n${answers}${rulings}`
 }
 
 // The spec findings a reading settles, for the author to answer in its readings ledger and the
@@ -507,4 +526,56 @@ ${JSON.stringify(p.measurement)}
 ${JSON.stringify({ findings: minors, addressed: p.author.addressed })}
 
 Return challenges=[], rulings=[], questions=[], requiresDesignRevision=false, and suggestions for anything else you noticed.`
+}
+
+// The panel (pairArbitrate, pairSettle): a judge in a fresh session who saw none of the run. For
+// stuck findings it rules on each one blind (`ids`); for a stop's questions the proposing judge
+// answers them, and the checking judge checks those answers (`proposal`) without seeing it rule.
+function pairArbiterPrompt(S, judge, name, checkout, o) {
+  const p = S.pair, design = p.stage === 'design', designed = pairDesigned(S), tag = pairReviewTag(S)
+  const fs = (o.ids || []).map(id => p.findings.find(f => f.id === id))
+  const replies = id => p.replies.filter(r => r.id === id).map(({ turn, action, response }) => ({ turn, action, response }))
+  const why = { stall: 'Review has stalled: the author changed nothing more and the reviewer kept the findings below open.', design: 'The design used its review allowance without approval.',
+    budget: 'The run used its review budget with the findings below still open.' }[o.kind] || 'The run reached questions it would otherwise stop to ask the user.'
+  const role = o.check ? 'check another judge\'s answers to the questions below' : o.questions?.length ? 'answer the questions below' : 'rule on the findings below'
+  return `You are a judge on an independent panel in a pair workflow, in a fresh context. You did not write or review the work. ${why} Instead of stopping for the user, the run asks the panel to settle it, so that it can go on; the user reads every decision in the report and may overrule it. Your job: ${role}. Decide on the evidence, and decide only where you are confident a careful engineer who knows the task would decide the same way.
+
+${taskCore(S)}${pairDecisionsBlock(S)}
+# Stage: ${p.stage}
+
+Repository checkout to inspect: ${checkout}
+${hostMaterializationNote(S, name, tag, checkout)}
+Read the code, and run focused probes if they settle a point; restore any tracked file you change. Don't run the full verification command. Do not edit the author's worktree, the main checkout, the design, criteria or verification configuration. Do not delegate or launch models.${judge.vendor === 'gemini' ? `\n${GEMINI_REVIEWER}` : ''}
+
+${designed ? `# ${design ? 'Design under review' : 'Approved design'}\n${p.design}\n\n` : ''}# Test contract
+${JSON.stringify(p.approvedContract || p.testContract)}
+${!design && p.measurement?.snapshot?.diff ? `\nThe change under review is the diff at ${p.measurement.snapshot.diff}; the neutral helper measured it:\n${JSON.stringify(p.measurement)}\n` : ''}
+# Latest review
+${JSON.stringify(p.lastReview ? { summary: p.lastReview.summary, criteria: p.lastReview.criteria } : null)}
+${fs.length ? `
+# Findings to rule on
+
+${JSON.stringify(fs.map(f => ({ id: f.id, severity: f.severity, stage: f.stage, statement: f.statement, evidence: f.evidence, failure: f.failure || '', history: f.history, authorReplies: replies(f.id) })))}
+
+Rule on each finding above, exactly one ruling each, by its ID, with your reason and the evidence it rests on (a file:line, a probe and its output, a quote from the task):
+- uphold: the defect is real and, as rated, holds the work: the author must fix it.
+- downgrade: the point is real but minor: nothing a user or the next change would hit; the author may fix or decline it.
+- dismiss: the finding is mistaken, out of the task's scope, or already met, or the author's dispute is right.
+The severity scale the reviewer rated by:
+${PAIR_SEVERITY_SCALE.split('\nGive every')[0]}
+${PAIR_SEVERITY_SCOPE.split(' Finding nothing')[0]}
+The reviewer is not always right and the author is not always wrong: where the two disagree, weigh both on the evidence. Where you can't tell, uphold. Your fellow judge rules on the same findings without seeing your rulings; a finding is dismissed only when both of you dismiss it.
+` : 'Return rulings=[].\n'}${o.questions?.length ? `
+# Questions the run would ask the user
+
+${o.questions.map(q => `- ${q.id} (${q.kind}${q.about !== 'none' ? `, about ${q.about}` : ''}): ${q.question}`).join('\n')}
+${p.stop ? `\nWhy the run would stop: ${p.stop}\n` : ''}${p.label ? `The author's latest handoff, if it exists: ${S.run.room}/${p.label}/A.md\n` : ''}${o.check ? `
+Another judge proposed these answers:
+${JSON.stringify(o.proposal)}
+
+For each question, return one entry in checks: agree true when the proposed answer is one a careful engineer who knows the task would choose, keeps every requirement's intent, and is what the task's words and the code support best; otherwise false, with the answer you would give in reason. Return answers=[].`
+    : `
+For each question, return one entry in answers: the answer the run should follow, as a decision the author and reviewer can act on. Choose the reading that keeps every requirement's intent and changes least: where requirements conflict, prefer the one the task states most directly, and the safer behaviour where it is a matter of risk. ${o.questions.some(q => q.kind === 'criterion') ? 'For a question about a criterion the run cannot verify, give the rewritten criterion in criterion, so the run can check it, or set drop true to drop it; otherwise criterion "" and drop false. ' : 'Set criterion "" and drop false. '}Set confidence high only when the task, its documents or the code settle it, or every reasonable choice leads to the same work; set it low when the answer turns on what only the user knows (a preference, a business rule, a fact outside the repository), and that question goes to the user. Give your reason. Another judge checks each answer. Return checks=[].`}
+` : 'Return answers=[] and checks=[].\n'}
+Say in summary what you decided and why, in one or two sentences.`
 }

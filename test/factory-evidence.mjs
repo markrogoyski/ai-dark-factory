@@ -36,7 +36,7 @@ for (const [scenario, candidate] of [['L2-ii inline', false], ['L2-ii candidate'
     const journal = join('subagents', 'workflows', nativeId)
     const args = { task: 'Change an increment and preserve its caller behavior.', brief: false, tier: 'simple',
       tierConfirmed: true, noSplit: true, strategy: 'pair', mode: 'implement', retro: false, verify: 'node --test',
-      pair: { spec: false, maxDesignReviews: 1, maxReviews: 3 } }
+      pair: { spec: false, maxDesignReviews: 1, maxReviews: 3, arbiter: false } }
     const rows = []
     const agent = async (prompt, { label, schema }) => {
       let result

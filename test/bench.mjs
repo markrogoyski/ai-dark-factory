@@ -573,10 +573,10 @@ test('the smoke variant needs Codex Luna and Claude Haiku only, offline through 
   assert.ok(args.maxTurns > 0 && args.maxTurns <= 12)
   assert.ok(['low', 'medium'].includes(args.effort))
   // Every role the policy can reach on the standalone runner: Pair has the goal brief's intake
-  // and setup (both on the author's model), the spec review, author and reviewer; no retro, and no
-  // other orchestration role.
+  // and setup (both on the author's model), the spec review, author and reviewer, and the panel on
+  // the same two models; no retro, and no other orchestration role.
   const requirements = launchRequirements({}, { workflow, args })
-  assert.deepEqual(requirements.vendors, { codex: ['author', 'intake', 'setup'], claude: ['review', 'spec-review'] })
+  assert.deepEqual(requirements.vendors, { codex: ['author', 'panel', 'intake', 'setup'], claude: ['review', 'panel', 'spec-review'] })
   const dir = temporary(t), source = sourceRepo(dir), argsFile = join(dir, 'args.json')
   write(argsFile, JSON.stringify(args))
   const prepared = JSON.parse(execFileSync(process.execPath, [join(root, 'plugins/dark-factory/bin/dark-factory-codex'), '--cwd', source.repo,

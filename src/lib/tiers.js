@@ -5,9 +5,11 @@
 //   simple        one implementer, checks, one reviewer from another vendor, at most one fix
 //   fix           a subtle bug: two blind attempts (Opus, Astra) through the council
 //   feature       two blind plans (Opus, Astra), debated and merged; the winner builds it in checked
-//                 increments; then a three-lens audit (correctness, design, tests) and one fix pass
+//                 increments; then a three-lens audit (correctness, design, tests) and a fix pass, with a
+//                 second, narrower one for what still stands
 //   architecture  three blind designs (Opus, Astra, Sonnet), debated; the winner writes a milestone
-//                 plan, reviewed through three lenses (grounding, sequencing, risk) and revised once;
+//                 plan, reviewed through three lenses (grounding, sequencing, risk) and revised (a second,
+//                 narrower revision for what still stands);
 //                 nothing is built: each milestone becomes a factory run of its own
 
 const TIERS = ['simple', 'fix', 'feature', 'architecture']

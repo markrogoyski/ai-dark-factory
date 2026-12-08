@@ -37,10 +37,12 @@ Use `--workflow pair` for one author with one reviewer and `--workflow council` 
 council run; factory is the default. Pair owns design review, implementation, repeated fixes,
 and readiness. Its defaults are Codex Astra author and Claude Opus reviewer; preserve requested
 `--author`, `--reviewer`, `--max-reviews`, `--max-design-reviews`, `--lenses`, `--no-design`, `--no-retro`, and `--no-brief`. The review budget defaults to 8 across design and
-code. A stalled or exhausted run remains unresolved; do not start a council automatically.
+code. Pair's panel (`arbiter`, on by default) rules on a stalled or exhausted run's blocking findings and answers what questions it can before the run stops; show the report's "Decided by the panel" list. A run that still ends stalled or exhausted remains unresolved; do not start a council automatically.
 A design not approved after `--max-design-reviews` reviews (default 3, at most the budget minus
-one) stops with `needs-user` and one question of kind `design`: show its rounds, open findings
-and choices, and let the user choose. An answer continues the design with it as a scope decision;
+one) goes to the panel, which rules on its blocking findings; the implementation then starts with
+what it upheld carried into code review, so show the panel's design rulings. Only with
+`--no-arbiter`, or when the panel returns nothing, does it stop with `needs-user` and one question
+of kind `design`: show its rounds, open findings and choices, and let the user choose. An answer continues the design with it as a scope decision;
 `implement: true` in the answer starts the implementation with the open design findings carried
 into code review; not resuming stops. Minor findings never hold the work: they carry from design
 into code review, and a code review that leaves only minor findings gets one polish pass (the
@@ -53,7 +55,7 @@ or plan: the author writes it directly and review starts at the measured result.
 `performance`, `security`, `maintainability` (best practices, abstractions, refactoring), `tests`
 and `numerical` (floating-point accuracy: cancellation, overflow, convergence, special values). Map a request such as "add a performance review" or "and a security pass" to it; add
 none unless asked. Their blocker and major findings go back to the author and the main reviewer.
-For Pair, use `--args-file` for `task`, `author`, `reviewer`, `maxReviews`, `maxDesignReviews`, `lenses`, `design`, `spec`, `brief`, `effort`, `context`,
+For Pair, use `--args-file` for `task`, `author`, `reviewer`, `maxReviews`, `maxDesignReviews`, `arbiter`, `lenses`, `design`, `spec`, `brief`, `effort`, `context`,
 `plan`, `criteria`, `verify`, `repo`, `allowDirty`, `timeoutMin`, and `retro`. Pair's `spec` is `false` (skip the
 spec review of the criteria) or `{model, effort}`. Tier, seats, panel, roles, audit, and historical-evidence
 options belong to other workflows.

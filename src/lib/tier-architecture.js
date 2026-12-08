@@ -52,7 +52,7 @@ function archFacts(S, o) {
   return [
     `- Design: ${oc.kind === 'consensus' ? `consensus on ${oc.W} in round ${oc.round}${oc.via === 'approval' ? ' by approval' : ''}` : `no consensus after ${plural(oc.round, 'round')}; the scorecard picked ${oc.W}`}, ` +
       `with up to ${plural(S.rounds, 'round')} allowed. No ratification: the review checks the milestone plan.`,
-    `- Milestones: ${ms.length}${ms.length ? ` (${countsOf(ms, m => m.tier)})` : ''} by ${o.W.L}${o.audit && o.audit.fixPass ? ', revised once after the review' : ''}.`,
+    `- Milestones: ${ms.length}${ms.length ? ` (${countsOf(ms, m => m.tier)})` : ''} by ${o.W.L}${o.audit && o.audit.fixPass ? `, revised ${o.audit.refix ? 'twice' : 'once'} after the review` : ''}.`,
   ].join('\n')
 }
 
@@ -141,7 +141,7 @@ function architectureResult(S, o) {
           'The plan is built on them, so list them next, each as a question the user can answer yes or no. If one is wrong, the fix is a new run with the answer in the task or the context. '
         : '') +
       `${plural(S.seats.length, 'seat')} designed the work blind and debated the designs; ${W.L}'s design was chosen, and its author wrote the final design, merging in the best of the others, and broke it into ${plural(ms.length, 'milestone')}. ` +
-      `Reviewers who never saw the debate then reviewed the plan (${listText(S.auditors.map(a => a.lens))})${audit.fixPass ? ', and the author revised it once for what they upheld' : ''}. ` +
+      `Reviewers who never saw the debate then reviewed the plan (${listText(S.auditors.map(a => a.lens))})${audit.fixPass ? `, and the author revised it ${audit.refix ? 'twice' : 'once'} for what they upheld` : ''}. ` +
       'You present this; you do not re-decide it, and you do not relay it unread. Read the final design yourself and spot-check its load-bearing claims about the code before repeating them. ' +
       'Then give the user, in this order: ' +
       '(1) a summary in your own words: a short paragraph on what the task was, whose design was chosen (by model) and why (report.markdown\'s "Design chosen" section), ' +

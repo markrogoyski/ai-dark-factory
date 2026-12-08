@@ -21,7 +21,7 @@ function shp(s) { return /^[\w./:@%+=,-]+$/.test(String(s)) ? String(s) : shq(s)
 
 // Models often return an ID with its text attached ("1B3: the suite passes", "[1B3] …").
 // Accept the first ledger-shaped token instead of requiring an exact string.
-const ID_RE = /\b((?:repair|review)\d+[A-F]\d+|T\d+[A-F]\d+|TX[CDRT]\d+|\d+[A-F]\d+|[FGI][A-F]\d+|K\d+[A-F]\d+|X[CDGKRST]\d+|Q\d+|S\d+)\b/
+const ID_RE = /\b((?:repair|review)\d+[A-F]\d+|T\d+[A-F]\d+|TX[CDRT]\d+|\d+[A-F]\d+|[FGIL][A-F]\d+|K\d+[A-F]\d+|X[CDGKRST]\d+|Q\d+|S\d+)\b/
 
 function idOf(s) {
   const str = String(s ?? '').trim()
@@ -78,7 +78,7 @@ function tellStory(S, line) {
 }
 // The factory's Feature tier builds in increments, rounds K1, K2, …, whose snapshots are inc1, inc2, ….
 const buildStep = r => { const m = typeof r === 'string' && r.match(/^K(\d+)$/); return m ? Number(m[1]) : null }
-const atRound = r => r === 'F' ? 'in the final version' : r === 'G' ? 'in the fix pass' : r === 'I' ? 'in the audit fix pass' : buildStep(r) ? `in build increment ${buildStep(r)}` : `in round ${r}`
+const atRound = r => r === 'F' ? 'in the final version' : r === 'G' ? 'in the fix pass' : r === 'I' ? 'in the audit fix pass' : r === 'L' ? 'in the second audit fix pass' : buildStep(r) ? `in build increment ${buildStep(r)}` : `in round ${r}`
 const sentence = t => { const x = oneLine(t, 100000); return !x || /[.!?…]$/.test(x) ? x : `${x}.` }
 const capital = t => t.charAt(0).toUpperCase() + t.slice(1)
 const listText = xs => xs.length > 2 ? `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}` : xs.join(' and ')

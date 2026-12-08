@@ -139,3 +139,24 @@ const PAIR_MEASURE_SCHEMA = strict({ type: 'object', properties: {
 const PAIR_RESUME_SCHEMA = strict({ type: 'object', properties: {
   status: { type: 'string', enum: ['ok', 'refused', 'error'] }, reason: { type: 'string' },
 } })
+
+// A judge on the panel (pairArbiterPrompt): rulings on stuck findings, answers to a stop's
+// questions (the proposing judge), or checks of those answers (the checking judge).
+const PAIR_ARBITER_SCHEMA = strict({ type: 'object', properties: {
+  summary: { type: 'string', description: 'What you decided and why, in one or two sentences.' },
+  rulings: { type: 'array', description: 'Exactly one for each finding you were asked to rule on; [] when none.', items: { type: 'object', properties: {
+    id: { type: 'string' }, ruling: { type: 'string', enum: ['uphold', 'downgrade', 'dismiss'] },
+    reason: { type: 'string', description: 'Why, with the evidence: a file:line, a probe and its output, or a quote from the task.' },
+  } } },
+  answers: { type: 'array', description: 'For the proposing judge: one for each question; [] otherwise.', items: { type: 'object', properties: {
+    id: { type: 'string', description: 'The question ID, such as Q1.' },
+    answer: { type: 'string', description: 'The decision the run follows.' },
+    criterion: { type: 'string', description: 'For a question about a criterion: its rewritten text; "" otherwise, or to drop it.' },
+    drop: { type: 'boolean', description: 'For a question about a criterion: true to drop it; false otherwise.' },
+    confidence: { type: 'string', enum: ['high', 'low'], description: 'high only when the task, documents or code settle it, or every reasonable choice leads to the same work.' },
+    reason: { type: 'string' },
+  } } },
+  checks: { type: 'array', description: 'For the checking judge: one for each proposed answer; [] otherwise.', items: { type: 'object', properties: {
+    id: { type: 'string' }, agree: { type: 'boolean' }, reason: { type: 'string' },
+  } } },
+} })

@@ -149,7 +149,8 @@ function problemsSection(S) {
 
 // How an audit finding or test ended, in a few words.
 function auditOutcome(S, c, W, audit) {
-  const declined = S.declined.find(d => d.round === 'I' && idOf(d.ref) === c.id)
+  // The latest decline: the second audit fix pass (L) can decline again what the first (I) did.
+  const declined = S.declined.filter(d => (d.round === 'I' || d.round === 'L') && idOf(d.ref) === c.id).at(-1)
   const taken = (audit.addressed || []).find(d => idOf(d.ref) === c.id)
   const bits = []
   if (c.kind === 'test') {
@@ -163,7 +164,7 @@ function auditOutcome(S, c, W, audit) {
     bits.push(c.round === 'J' ? 'not adjudicated (minor, raised after the last fix)' : 'not ruled on')
   } else {
     bits.push(rulingText(c, S.host === 'codex' ? 'the independent panel' : undefined))
-    if (c.fixed) bits.push(tierProfile(S).architecture ? 'fixed in the revision' : 'fixed in the audit fix pass')
+    if (c.fixed) bits.push(tierProfile(S).architecture ? `fixed in the ${c.fixedIn === 'L' ? 'second ' : ''}revision` : `fixed in the ${c.fixedIn === 'L' ? 'second ' : ''}audit fix pass`)
     else if (isStanding(S, c)) bits.push('still stands against the final version')
   }
   if (declined) bits.push(`declined by the author: ${oneLine(declined.why, 200) || 'no reason given'}`)
@@ -199,6 +200,11 @@ function auditSection(S, W, audit) {
     lines.push(!looked.length ? `- **Re-review of ${what}:** none (${arch ? 'no reviewer returned' : 'the fix changed no code, or no auditor returned'}).`
       : late.length ? `- **Re-review of ${what}** (${looked.join(', ')}):\n${late.map(c => `  - [${c.id}] ${c.severity}: ${oneLine(c.statement, 240)} → ${auditOutcome(S, c, W.L, audit)}`).join('\n')}`
       : `- **Re-review of ${what}** (${looked.join(', ')}): nothing new.`)
+  }
+  if (audit.refix) {
+    lines.push(`- **Second ${arch ? 'revision' : 'audit fix pass'}:** ${audit.refix.ok
+      ? `${W.L} ${arch ? 'revised the plan' : 'fixed'} again for what still stood (${audit.refix.items.join(', ')}), and a neutral verifier checked those items; no re-review followed.`
+      : `${W.L}'s turn failed, so what stood after the first pass (${audit.refix.items.join(', ')}) still stands.`}`)
   }
   if (historyCheck(S)) {
     const owner = evidenceOwner(S)
@@ -609,7 +615,7 @@ function preflightStop(S, bad) {
       `The council stopped before creating anything: the preflight check found that ${lines.join('; ')}. Tell the user plainly, and offer the fix that fits: ` +
       `if the error says the command ran inside a sandbox, the user adds "Bash(${S.cli}:*)" to permissions.allow in ~/.claude/settings.json (or approves running it outside the sandbox when asked); ` +
       'if a CLI is missing or its settings are wrong, they install or fix it as the error says. ' +
-      `Or rerun without that vendor: swap ${seats.length ? `the seat(s) ${seats.join(', ')}` : 'nothing in the lineup'}${panel.length ? ` and the panel member(s) ${panel.join(', ')} (args.panel, e.g. ["opus", "sonnet"])` : ''}${lenses.length ? ` and the auditor(s) ${lenses.join(', ')} (args.audit, e.g. {${lenses[0]}: "sonnet"})` : ''} ` +
+      `Or rerun without that vendor: swap ${seats.length ? `the seat(s) ${seats.join(', ')}` : 'nothing in the lineup'}${panel.length ? ` and the panel member(s) ${panel.join(', ')} (${S.workflowName === 'pair' ? 'args.arbiter, e.g. {judges: ["opus", "sonnet"]}' : 'args.panel, e.g. ["opus", "sonnet"]'})` : ''}${lenses.length ? ` and the auditor(s) ${lenses.join(', ')} (args.audit, e.g. {${lenses[0]}: "sonnet"})` : ''} ` +
       'for models from vendors that work, e.g. args.seats ["opus", "sonnet", "astra", "sol"] when Gemini is the problem.',
   }
 }

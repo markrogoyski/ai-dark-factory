@@ -9,7 +9,7 @@ function runPlanDefinition(S) {
   for (const key of Object.keys(S)) if (!['version', 'id', 'tasks', 'decisions', 'acceptance', 'limits', 'defaults', 'progress', 'groom'].includes(key)) fail(`unknown plan field: ${key}`)
   if (S.groom !== undefined && typeof S.groom !== 'boolean') fail('groom must be true or false')
   if (!Array.isArray(S.tasks) || !S.tasks.length) fail('tasks must be a nonempty array')
-  const allowed = new Set(['tier', 'strategy', 'pair', 'author', 'reviewer', 'maxReviews', 'maxDesignReviews', 'lenses', 'seats', 'simple', 'roles', 'panel', 'spec', 'audit', 'repair', 'effort', 'context', 'plan', 'verify', 'rounds', 'retro', 'evidence'])
+  const allowed = new Set(['tier', 'strategy', 'pair', 'author', 'reviewer', 'maxReviews', 'maxDesignReviews', 'lenses', 'arbiter', 'seats', 'simple', 'roles', 'panel', 'spec', 'audit', 'repair', 'effort', 'context', 'plan', 'verify', 'rounds', 'retro', 'evidence'])
   const options = value => {
     if (value === undefined) return {}
     if (!object(value)) fail('task options must be an object')

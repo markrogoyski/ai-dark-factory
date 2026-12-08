@@ -51,7 +51,8 @@ authenticated CLIs. `--author sol --reviewer astra` uses only Codex models.
                                                       | approved (minor findings
                                                       | carry into code review)
                                                       v
-  (a design not approved after maxDesignReviews reviews stops and asks the user)
+  (a design not approved after maxDesignReviews reviews goes to the panel, which rules on its
+   findings; the implementation then starts with what it upheld; without the panel, the run asks)
   CODE STAGE
   +-> author: implement, or fix findings and failed checks; map checks to test files
   |      |
@@ -233,7 +234,12 @@ be assessed met when the design satisfies it apart from minor findings. A challe
 rejecting check needs a blocker or major finding (or a partial/unmet assessment, or a design
 revision request): a minor one can't stand in for it.
 
-**The design's review allowance.** In the retros no run that ended ready used more than two
+**The design's review allowance.** With [the panel](#the-panel) on (the default), a design that
+uses its allowance goes to the panel instead of to you: it rules on the open design findings, and
+the implementation starts with what it upheld carried into code review. What follows is the stop
+the run makes without the panel, or when the panel returns no ruling.
+
+In the retros no run that ended ready used more than two
 design reviews, while the runs that spent most of the budget on design ended with little or no
 code reviewed. So a design still not approved after `maxDesignReviews` design reviews (default 3)
 stops the run with `needs-user` instead of reviewing it again. The stop has one question, of kind
@@ -408,12 +414,46 @@ twice.
 - Review budget, stall detection and readiness are unchanged. Factory's pair strategy always
   designs first.
 
+## The panel
+
+The retros showed Pair runs ending or stopping on three things: a conflict in the requirements that
+author and reviewer argued over until it went to the user, design review that kept finding new
+things, and broken infrastructure. The panel settles the first two in the run's place, whenever it
+can decide with confidence, records each decision, and lets the run go on. It is on by default:
+two judges in fresh sessions who saw none of the run, by default the author's model and the
+reviewer's at high effort, so a cross-vendor pair gets a cross-vendor panel and needs no other CLI.
+
+- **Stuck findings.** When review stalls, the design uses `maxDesignReviews` reviews without
+  approval, or the budget runs out, both judges rule on each open blocker and major finding, one
+  after the other and blind to each other: uphold, make minor, or dismiss, with the evidence. The
+  merge is conservative: a finding is dismissed only when both dismiss it, made minor when both
+  dismiss or downgrade it, and otherwise upheld. A dismissed finding is closed for good (a review's
+  resolution naming it is ignored, and later prompts tell the reviewer not to file it again); a
+  minor one no longer holds the work. Then the run goes on with at least 2 more reviews: a design
+  moves to the implementation with what was upheld carried into code review, and code goes back to
+  the author for what was upheld, or ends ready when nothing holds it. Once per stage.
+- **Questions.** At a stop for the user after setup (a question from the author, the reviewer, the
+  spec review, or an unverifiable criterion), the first judge proposes an answer to each question
+  with its confidence, and the second checks each proposal. An answer the proposer gave with high
+  confidence, that the run can apply, and that the checker agrees with is applied as a decision
+  (`decisions[]` with `by: "panel"`), and the run goes on; the rest still stop for you. At most 3
+  such stops a run. Setup's own questions, before the run exists, always go to you.
+
+The panel never touches an infrastructure failure, and when a judge returns nothing the run ends or
+stops as it would without the panel. Every decision is in `arbitrations[]` and in the report under
+"Decided by the panel", with each judge's reason, for the orchestrator to show you: you can overrule
+an answer the panel gave at the stop the run stopped at, by answering that question under its ID in
+`clarifications` when you resume. Your answer replaces the panel's (the decision keeps the panel's
+answer under `overrules`); an answer the run cannot apply is refused. An answer from an earlier stop
+can't be changed in place, since the run's later turns were built on it: start a new run. `arbiter: false` (`--no-arbiter`) restores the stops; `arbiter: {judges: [two models],
+effort}` swaps the judges.
+
 ## Sessions, measurement and review
 
 The author keeps its CLI session across design and implementation; native Claude workflow turns
 carry an explicit handoff and private notes. Review contexts and checkouts are fresh each time.
-External participants' turns go through the CLI relay. There is no council, panel, voting or
-automatic escalation.
+External participants' turns go through the CLI relay. There is no council or voting; the
+[panel](#the-panel) settles what would otherwise end the run or stop it for you.
 
 Codex's runner executes measurements directly; Claude's workflow uses a transport turn, on the
 Claude participant's model, to run the helper with `--brief`, which omits each execution's output,
@@ -583,7 +623,8 @@ Object arguments, or the Codex runner's `--args-file`:
 | `author` | `opus` in Claude Code, `astra` in Codex | any seat name; `--author` at the start of a string task |
 | `reviewer` | the other vendor: `astra` for a Claude author, else `opus` | `--reviewer` |
 | `maxReviews` | 8 | total reviews across design and code, 2–100; `--max-reviews` |
-| `maxDesignReviews` | 3 (`maxReviews` − 2 when that is smaller, at least 1) | design reviews without approval before the run asks you how to go on, 1 to `maxReviews` − 1; `--max-design-reviews`; ignored with `design: false` |
+| `arbiter` | the author's and reviewer's models, `high` | `false` (`--no-arbiter`) turns off [the panel](#the-panel); `{judges: [two models], effort}` swaps it |
+| `maxDesignReviews` | 3 (`maxReviews` − 2 when that is smaller, at least 1) | design reviews without approval before the panel rules (or, without it, the run asks you how to go on), 1 to `maxReviews` − 1; `--max-design-reviews`; ignored with `design: false` |
 | `design` | true | `false` (`--no-design`) skips the design stage; see [above](#without-a-design-stage) |
 | `lenses` | none | focused reviews, once per stage after the reviewer approves it: `performance`, `security`, `maintainability`, `tests`, `numerical`, as names or `{lens, model, effort}`; `--lenses a,b`; see [Lenses](#lenses) |
 | `spec` | the reviewer's model, `medium` | `false` skips the [spec review](#spec-review); `{model, effort}` swaps either |

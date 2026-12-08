@@ -20,7 +20,7 @@ Models here are the Claude Code defaults; the Codex host has its own ([Choosing 
 
 Intake can also choose [Pair](pair.md) for a scoped implementation with one clear approach.
 `strategy: "independent"` keeps the tier's process; `strategy: "pair"`, with
-`pair: {author, reviewer, maxReviews, maxDesignReviews, spec}`, asks for Pair, which reviews setup's
+`pair: {author, reviewer, maxReviews, maxDesignReviews, spec, arbiter}`, asks for Pair, which reviews setup's
 criteria before its first author turn like a standalone run ([Spec review](pair.md#spec-review);
 `spec: false` inside `pair` skips it). The result reports tier and strategy separately. Passing `seats`, `simple`, `panel`, `spec`, `audit`, `roles` or `evidence` keeps
 routing independent, and combining one with `strategy: "pair"` is rejected.
@@ -160,10 +160,21 @@ It spends its independence on the plans, where it is cheap, and builds once.
 6. **Audit** through three lenses: correctness (Codex Astra), design (Claude Opus) and **tests**
    (Claude Sonnet, IDs `XT1`, `TXT1`), which mutates the change to find behaviour no test would
    catch; `audit: {tests: 'haiku'}` swaps it. Then the council's one fix pass (a failing
-   verification command also earns it) and the auditors' re-review.
+   verification command also earns it) and the auditors' re-review. What still stands after that
+   gets [a second fix pass](#second-audit-fix-pass).
 
 The report covers the plan chosen and why, the debate, the build by increment, and the audit. A
 Simple run handed up to feature runs this flow.
+
+## Second audit fix pass
+
+In the fix, feature and architecture tiers, the audit's single fix pass used to end the run blocked
+on whatever still stood afterwards: a major the re-review raised and the panel upheld, or a finding
+the fix didn't mend. The factory now gives the author one more pass, for exactly those items (and
+any failing test or verification command), and the neutral verifier checks each item against the
+new version (round `L`, snapshot `refix`). No re-review follows, so the loop ends there. `/council`
+keeps its single pass; `arbiter: false` (`--no-arbiter`) keeps it in the factory too, and also turns
+off [Pair's panel](pair.md#the-panel) under `strategy: "pair"`.
 
 ## Architecture
 

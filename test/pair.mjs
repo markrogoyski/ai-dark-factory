@@ -80,7 +80,7 @@ async function runOnce(options = {}) {
   async function respond(prompt, schema, meta) {
     let value = defaults(schema)
     // A native stop's record turn is 'stop'; the check before a continuation is 'resume'.
-    const kind = options.brief && 'brief' in schema.properties ? 'brief' : 'runDir' in schema.properties ? 'setup' : 'design' in schema.properties ? 'author'
+    const kind = options.brief && 'brief' in schema.properties ? 'brief' : 'answers' in schema.properties && 'checks' in schema.properties ? 'arbiter' : 'runDir' in schema.properties ? 'setup' : 'design' in schema.properties ? 'author'
       : 'version' in schema.properties ? ('criteria' in schema.properties ? 'review' : 'lens') : 'snapshot' in schema.properties ? 'measure' : 'worked' in schema.properties ? 'retro'
       : 'findings' in schema.properties ? 'spec'
       : 'reason' in schema.properties && 'status' in schema.properties ? (String(meta.label).startsWith('stop ') ? 'stop' : 'resume')
@@ -114,6 +114,9 @@ async function runOnce(options = {}) {
     } else if (kind === 'stop' || kind === 'resume') {
       Object.assign(value, { status: 'ok', reason: '' })
       if (options.resume) value = await options.resume(value, call)
+    } else if (kind === 'arbiter') {
+      Object.assign(value, { summary: 'Ruled.' })
+      value = await options.arbiter(value, call)
     } else if (kind === 'retro') {
       Object.assign(value, { worked: [{ what: 'Fresh reviews', evidence: 'review pair-code-2' }], saved: '/x/retros/pair-test.md' })
       if (options.retro) value = await options.retro(value, call)
@@ -165,7 +168,9 @@ async function runOnce(options = {}) {
   const panel = () => { throw new Error('Pair must not launch a panel') }
   const phase = title => phases.push(title), log = line => logs.push(line)
   // options.stringArgs launches with a string instead, as a user's /pair text arrives.
-  const args = options.stringArgs ?? { task: 'Implement the behavior', repo: '/repo', ...(options.factory || options.child || !options.brief ? { brief: false } : {}), ...(options.native ? {} : { host: 'codex' }), ...options.args }
+  // The panel is on by default; these cases test the stops it would settle, so it is off unless a
+  // case turns it on (options.arbiter answers its turns).
+  const args = options.stringArgs ?? { task: 'Implement the behavior', repo: '/repo', ...(options.factory || options.child || !options.brief ? { brief: false } : {}), ...(options.native ? {} : { host: 'codex' }), ...(options.arbiter ? {} : { arbiter: false }), ...options.args }
   const host = { agent, parallel: panel, pipeline: null, phase, log, budget, factoryRuntime: runtime }
   let result, ran = null, returned = null
   if (options.child || options.via === 'candidate') {
@@ -237,7 +242,13 @@ test('pair selects the author and opposite-vendor reviewer without council roles
   assert.equal(c.lineup[0].key, 'astra')
   assert.equal(c.auditors[0].key, 'sonnet')
   assert.equal(c.pairOptions.maxReviews, 12)
-  assert.deepEqual(c.panel, [])
+  // The panel is the author's model and the reviewer's, fresh, at high effort; arbiter: false turns it off.
+  assert.deepEqual(c.panel.map(s => [s.key, s.effort]), [['astra', 'high'], ['sonnet', 'high']])
+  assert.equal(c.pairOptions.arbiter, true)
+  assert.deepEqual(L.parsePairConfig({ task: 'x', arbiter: false }).panel, [])
+  assert.equal(L.parsePairConfig('--no-arbiter x').pairOptions.arbiter, false)
+  assert.deepEqual(L.parsePairConfig({ task: 'x', arbiter: { judges: ['sol', 'sonnet'], effort: 'medium' } }).panel.map(s => [s.key, s.effort]), [['sol', 'medium'], ['sonnet', 'medium']])
+  for (const arbiter of [{ judges: ['opus'] }, { judges: 'opus,astra' }, { model: 'opus' }, 'yes', []]) assert.throws(() => L.parsePairConfig({ task: 'x', arbiter }), /arbiter/)
   // The spec review reads the criteria on the reviewer's model, at medium effort.
   assert.deepEqual(c.specReviewers.map(s => [s.key, s.effort, s.lens]), [['sonnet', 'medium', 'criteria']])
   for (const maxReviews of [0, 1, 101, 2.2, 'oops']) assert.throws(() => L.parsePairConfig({ task: 'x', maxReviews }), /maxReviews/)
@@ -1932,10 +1943,10 @@ test('resume: guidance appears only on a needs-user stop that can continue, with
   assert.equal(factory.result.workflow, 'factory')
   assert.match(steps(factory.result), /To continue this \/factory run, in this same Claude Code session only, call Workflow\(\{name: "dark-factory:factory", resumeFromRunId: /)
   // A string launched with flags resumes with them as an object, through Pair and Factory alike.
-  const flagged = await runOnce({ native: true, stringArgs: '--max-reviews 6 --lenses tests --no-brief Implement the behavior', author: askAt('pair-design-1') })
-  assert.match(steps(flagged.result), /args: <exactly this object: \{"task":"Implement the behavior","maxReviews":"6","lenses":"tests","brief":false\}, plus clarifications: /)
-  const flaggedFactory = await runOnce({ native: true, factory: true, stringArgs: '--tier simple --no-brief Implement the behavior', author: askAt('pair-design-1') })
-  assert.match(steps(flaggedFactory.result), /"dark-factory:factory", resumeFromRunId: <this run's id>, args: <exactly this object: \{"task":"Implement the behavior","tier":"simple","brief":false\}, plus clarifications: /)
+  const flagged = await runOnce({ native: true, stringArgs: '--max-reviews 6 --lenses tests --no-brief --no-arbiter Implement the behavior', author: askAt('pair-design-1') })
+  assert.match(steps(flagged.result), /args: <exactly this object: \{"task":"Implement the behavior","maxReviews":"6","lenses":"tests","brief":false,"arbiter":false\}, plus clarifications: /)
+  const flaggedFactory = await runOnce({ native: true, factory: true, stringArgs: '--tier simple --no-brief --no-arbiter Implement the behavior', author: askAt('pair-design-1') })
+  assert.match(steps(flaggedFactory.result), /"dark-factory:factory", resumeFromRunId: <this run's id>, args: <exactly this object: \{"task":"Implement the behavior","tier":"simple","brief":false,"arbiter":false\}, plus clarifications: /)
   const codex = await run({ args: { hostRunId: 'host-x' }, author: askAt('pair-design-1') })
   assert.match(steps(codex.result), /To continue this run, write a JSON file holding \{"clarifications": \[[^\]]*\]\} and run dark-factory-codex --resume \/repo\/\.council\/host-x --args-file <that file>\./)
   // A /factory run on the Codex host says it is one.
@@ -3180,4 +3191,195 @@ test('the general lens prompt, the control for benchmarking lenses, has reviewed
   assert.ok(lenses.every(c => c.prompt.includes('# Your lens: a second general review') && c.prompt.includes('no particular lens')))
   assert.ok(lenses.every(c => !c.prompt.includes('Return findings through your lens only')), 'a general review does not leave correctness to the main reviewer')
   goldenCalls('pair-lens-general', lenses)
+})
+
+// The panel (arbiter): judges rule on stuck findings, or answer a stop's questions, so the run goes on.
+// rule(by) answers a ruling turn: by(judge, id) gives each finding's ruling; judge is 1 or 2.
+const judgeOf = call => Number(String(call.label).match(/panel \w+-(\d+):/)?.[1] || 0)
+const rule = by => (v, call) => ({ ...v, rulings: [...call.prompt.matchAll(/\{"id":"(P\d+)","severity"/g)].map(m => ({ id: m[1], ruling: by(judgeOf(call), m[1]), reason: `src/example.js:12 settles ${m[1]}.` })) })
+const firstCode = (r, call) => onCode(call) && !/"id":"P1"/.test(call.prompt)
+
+test('stalled review: the panel dismisses a disputed finding, the run delivers, and the report says what it decided', async () => {
+  for (const native of [false, true]) {
+    const { result, calls, events } = await run({ native, sameTree: true, arbiter: rule(() => 'dismiss'),
+      author: (a, call) => /pair-code-[3-9]/.test(call.label) ? { ...a, addressed: [{ id: 'P1', action: 'disputed', response: 'The boundary is handled at src/example.js:12.', evidence: 'probe-boundary.py' }] } : a,
+      review: (r, n, call) => firstCode(r, call) ? { ...r, findings: [finding('The boundary case is missing.')] } : r })
+    assert.equal(result.status, 'done')
+    assert.equal(result.final.readiness.state, 'ready')
+    assert.equal(events.filter(e => e === 'arbiter').length, 2, 'two judges, one turn each')
+    assert.deepEqual(calls.filter(c => c.kind === 'arbiter').map(c => judgeOf(c)), [1, 2])
+    assert.deepEqual(result.findings.map(f => [f.id, f.status, f.arbiter.ruling]), [['P1', 'dismissed', 'dismiss']])
+    assert.deepEqual(result.arbitrations.map(a => [a.kind, a.stage, a.ok]), [['stall', 'code', true]])
+    const md = result.report.markdown
+    assert.match(md, /Decided by the panel, without stopping/)
+    assert.match(md, /When review stalled \(pair-code-3\), the panel \((Claude Opus, Codex Astra|Codex Astra, Claude Opus)\) ruled on P1: dismissed P1\./)
+    assert.match(md, /P1 dismissed: (Claude Opus|Codex Astra) \(dismiss\): src\/example\.js:12 settles P1\. (Claude Opus|Codex Astra) \(dismiss\)/)
+    assert.match(result.forTheOrchestrator, /Show the "Decided by the panel" list/)
+    // The judges read the finding, the author's dispute, and how to rule; the author's notes stay private.
+    const [judge] = calls.filter(c => c.kind === 'arbiter')
+    assert.ok(judge.prompt.includes('# Findings to rule on') && judge.prompt.includes('The boundary is handled at src/example.js:12.') && judge.prompt.includes('Where you can\'t tell, uphold.'))
+  }
+})
+
+test('the panel merges blind rulings conservatively and grants reviews when the budget runs out; dismissed stays closed', async () => {
+  const { result, calls, logs } = await run({ native: true, args: { maxReviews: 3 },
+    // P1: one judge upholds, so it stands. P2: dismissed and made minor, so minor. P3: both dismiss.
+    arbiter: rule((j, id) => id === 'P1' ? (j === 1 ? 'dismiss' : 'uphold') : id === 'P2' ? (j === 1 ? 'dismiss' : 'downgrade') : 'dismiss'),
+    review: (r, n) => {
+      if (n === 2) r.findings = [finding('The boundary case is missing.'), finding('The error names no field.')]
+      if (n === 3) r.findings = [finding('The cache is never invalidated.')]
+      if (n === 4) r.resolutions = [{ id: 'P1', status: 'fixed', evidence: 'Boundary test passes.' }, { id: 'P3', status: 'open', evidence: 'Still think so.' }]
+      return r
+    } })
+  assert.deepEqual(result.findings.map(f => [f.id, f.status, f.severity, f.arbiter?.ruling]),
+    [['P1', 'fixed', 'major', 'uphold'], ['P2', 'open', 'minor', 'downgrade'], ['P3', 'dismissed', 'major', 'dismiss']])
+  assert.equal(result.findings[1].arbiter.from, 'major')
+  assert.deepEqual(result.arbitrations.map(a => [a.kind, a.grant]), [['budget', 2]])
+  assert.equal(result.reviews.length, 4)
+  assert.equal(result.status, 'done')
+  assert.ok(result.polish, 'the minor P2 gets the polish pass')
+  assert.ok(result.notes.some(n => /ignored a resolution of a finding the panel dismissed/.test(n)))
+  // Later turns read the rulings as binding.
+  const after = calls.filter(c => c.kind === 'review')[3]
+  assert.ok(after.prompt.includes('# Decided by the panel') && after.prompt.includes('A dismissed finding is closed: don\'t reopen it'))
+  assert.ok(after.prompt.includes('- P2 (made minor, was major): The error names no field.'))
+  assert.ok(logs.some(l => /ruled on P1, P2, P3: dismissed P3; made minor P2; upheld P1; 2 more reviews granted\./.test(l)), logs.join('\n'))
+  goldenCalls('pair-panel', calls.filter(c => c.kind === 'arbiter' || c === after))
+})
+
+test('a design still unapproved after its allowance goes to the panel, then to the implementation, not to the user', async () => {
+  const { result, calls } = await run({ native: true, arbiter: rule(() => 'uphold'),
+    review: (r, n, call) => /# Review stage: design/.test(call.prompt) ? { ...r, findings: [major(`Design gap ${n}.`)] }
+      : { ...r, resolutions: ['P1', 'P2', 'P3'].map(id => ({ id, status: 'fixed', evidence: 'Fixed in code.' })) } })
+  assert.equal(result.status, 'done')
+  assert.deepEqual(result.questions, [])
+  assert.deepEqual(result.arbitrations.map(a => [a.kind, a.stage, a.rulings.map(r => r.ruling).join()]), [['design', 'design', 'uphold,uphold,uphold']])
+  assert.match(result.report.markdown, /The implementation starts on the panel's rulings, with P1, P2, P3 open for code review\./)
+  assert.match(result.report.markdown, /the implementation started with what was upheld carried into code review/)
+  assert.equal(calls.filter(c => c.kind === 'review').length, 4)
+})
+
+test('a design that stalls at its allowance is ruled on as the design, so the run goes on to code', async () => {
+  const { result } = await run({ native: true, sameTree: true, args: { maxDesignReviews: 2 }, arbiter: rule(() => 'uphold'),
+    review: (r, n, call) => /# Review stage: design/.test(call.prompt) ? { ...r, findings: [major('Design gap.')] }
+      : { ...r, resolutions: [{ id: 'P1', status: 'fixed', evidence: 'Fixed in code.' }] } })
+  assert.deepEqual(result.arbitrations.map(a => [a.kind, a.stage]), [['design', 'design']])
+  assert.deepEqual(result.questions, [])
+  assert.notEqual(result.status, 'needs-user')
+})
+
+test('at a stop, the panel answers what it is confident of and a second judge agrees with; the rest go to the user', async () => {
+  const answer = (confidence, agree) => (v, call) => /-propose:/.test(call.label)
+    ? { ...v, answers: [{ id: 'Q1', answer: 'Keep the flag.', criterion: '', drop: false, confidence, reason: 'The task says "keep the existing flags".' }] }
+    : { ...v, checks: [{ id: 'Q1', agree, reason: agree ? 'The task says so.' : 'The plan drops it.' }] }
+  for (const native of [false, true]) {
+    const { result, calls } = await run({ native, author: askAt('pair-design-1'), arbiter: answer('high', true) })
+    assert.equal(result.status, 'done')
+    assert.deepEqual(result.decisions.map(d => [d.id, d.by, d.answer]), [['Q1', 'panel', 'Keep the flag.']])
+    const next = calls.find(c => c.kind === 'author' && /answered/.test(c.label))
+    assert.ok(next.prompt.includes('# Decided by the panel') && next.prompt.includes('- Q1 (about none; asked in pair-design-1): Keep the flag? Answer: Keep the flag.'))
+    assert.ok(!next.prompt.includes('# Explicit user decisions'), 'a panel answer is not the user\'s')
+    assert.match(result.report.markdown, /- Q1 \(about none; asked in pair-design-1\): Keep the flag\? Panel's answer: Keep the flag\. Why: The task says "keep the existing flags"\. Check: The task says so\./)
+    assert.doesNotMatch(result.report.markdown, /User decisions:/)
+    // The checker sees the proposal; the proposer sees none.
+    const [propose, check] = calls.filter(c => c.kind === 'arbiter')
+    assert.ok(!propose.prompt.includes('Another judge proposed') && check.prompt.includes('Another judge proposed these answers'))
+    if (native) goldenCalls('pair-panel-questions', [propose, check, next])
+  }
+  for (const [confidence, agree, why] of [['low', true, /not confident/], ['high', false, /did not agree: The plan drops it/]]) {
+    const { result } = await run({ native: true, author: askAt('pair-design-1'), arbiter: answer(confidence, agree) })
+    assert.equal(result.status, 'needs-user')
+    assert.equal(result.resumable, true)
+    assert.deepEqual(result.questions.map(q => q.id), ['Q1'])
+    assert.deepEqual(result.decisions, [])
+    assert.match(result.arbitrations[0].left[0].why, why)
+    assert.match(result.report.markdown, /- Q1: left for the user, since the /)
+  }
+})
+
+test('the user\'s answer to a question the panel answered at the stop being resumed overrules it; others are refused or unused', async () => {
+  // The panel answers Q1 and leaves Q2, so the run stops at Q2; the resume answers both.
+  const answer = (v, call) => /-propose:/.test(call.label)
+    ? { ...v, answers: [{ id: 'Q1', answer: 'Keep the flag.', criterion: '', drop: false, confidence: 'high', reason: 'The task says so.' },
+      { id: 'Q2', answer: 'Maybe.', criterion: '', drop: false, confidence: 'low', reason: 'Unclear.' }] }
+    : { ...v, checks: [{ id: 'Q1', agree: true, reason: 'Agreed.' }, { id: 'Q2', agree: false, reason: 'Unclear.' }] }
+  const two = askAt('pair-design-1', ['Keep the flag?', 'Rename it?'])
+  const stopped = await run({ native: true, author: two, arbiter: answer })
+  assert.equal(stopped.result.status, 'needs-user')
+  assert.deepEqual(stopped.result.questions.map(q => q.id), ['Q2'])
+  for (const native of [false, true]) {
+    const { result, calls } = await run({ native, author: two, arbiter: answer, args: { clarifications: [{ id: 'Q1', answer: 'Drop the flag.' }, { id: 'Q2', answer: 'No.' }] } })
+    assert.equal(result.status, 'done')
+    assert.deepEqual(result.decisions.map(d => [d.id, d.by, d.answer, d.overrules?.answer]), [['Q1', undefined, 'Drop the flag.', 'Keep the flag.'], ['Q2', undefined, 'No.', undefined]])
+    assert.deepEqual([result.arbitrations[0].answered, result.arbitrations[0].overruled], [[], ['Q1']])
+    assert.deepEqual(result.unusedAnswers, [])
+    const next = calls.find(c => c.kind === 'author' && /answered/.test(c.label))
+    assert.ok(next.prompt.includes('# Explicit user decisions') && !next.prompt.includes('# Decided by the panel'))
+    assert.match(result.report.markdown, /- Q1: the panel answered, and the user's own answer overrules it/)
+    assert.match(result.report.markdown, /User decisions:\n\n- Q1 .* Answer: Drop the flag\. This overrules the panel's answer: Keep the flag\./)
+  }
+  // An answer the run cannot apply leaves the panel's standing, with a note.
+  const bad = await run({ author: two, arbiter: answer, args: { clarifications: [{ id: 'Q1', answer: '' }, { id: 'Q2', answer: 'No.' }] } })
+  assert.deepEqual(bad.result.decisions.map(d => [d.id, d.by, d.answer]), [['Q1', 'panel', 'Keep the flag.'], ['Q2', undefined, 'No.']])
+  assert.ok(bad.result.notes.some(n => /^Q1 \(.*\): the user's answer to a question the panel answered cannot be applied/.test(n)), bad.result.notes.join('\n'))
+  // A panel answer taken without a stop is not overruled in place: the answer is unused.
+  const settled = await run({ author: askAt('pair-design-1'), arbiter: (v, call) => /-propose:/.test(call.label)
+    ? { ...v, answers: [{ id: 'Q1', answer: 'Keep the flag.', criterion: '', drop: false, confidence: 'high', reason: 'Yes.' }] }
+    : { ...v, checks: [{ id: 'Q1', agree: true, reason: 'Agreed.' }] }, args: { clarifications: [{ id: 'Q1', answer: 'Drop the flag.' }] } })
+  assert.deepEqual(settled.result.decisions.map(d => [d.id, d.by, d.answer]), [['Q1', 'panel', 'Keep the flag.']])
+  assert.deepEqual(settled.result.unusedAnswers, ['Q1'])
+  // The runner: an overrule only at the stop being resumed; another panel answer is unknown.
+  const decisions = [{ id: 'Q1', about: 'none', kind: 'author', question: 'Keep it?', answer: 'Yes.', label: 'pair-design-1', by: 'panel' }]
+  const prior = { status: 'needs-user', resumable: true, questions: [{ id: 'Q2', about: 'none', kind: 'author', question: 'Rename it?' }], decisions,
+    arbitrations: [{ kind: 'questions', answered: ['Q1'], left: [{ id: 'Q2' }] }] }
+  assert.equal(L.pairResumeAnswerCheck(prior, [{ id: 'Q1', answer: 'No.' }, { id: 'Q2', answer: 'Yes.' }]).settled, true)
+  const refused = L.pairResumeAnswerCheck(prior, [{ id: 'Q1', answer: '' }, { id: 'Q2', answer: 'Yes.' }])
+  assert.equal(refused.settled, false)
+  assert.match(refused.invalid[0], /^Q1 /)
+  const later = { ...prior, questions: [{ id: 'Q3', about: 'none', kind: 'author', question: 'Split it?' }],
+    decisions: [...decisions, { id: 'Q2', about: 'none', kind: 'author', question: 'Rename it?', answer: 'Yes.', label: 'pair-design-1' }] }
+  const earlier = L.pairResumeAnswerCheck(later, [{ id: 'Q1', answer: 'No.' }, { id: 'Q2', answer: 'Yes.' }, { id: 'Q3', answer: 'No.' }])
+  assert.equal(earlier.settled, false)
+  assert.deepEqual(earlier.unknown, ['Q1 (answered by the panel at an earlier stop; only a new run can change it)'])
+})
+
+test('natively, a resume that overrules an earlier stop\'s panel answer is refused at the stop being resumed, with the replay unchanged', async () => {
+  // Stop 1: the panel answers Q1 and leaves Q2. Stop 2: the author asks Q3 in the first code turn.
+  const answer = (v, call) => /-propose:/.test(call.label)
+    ? { ...v, answers: [{ id: 'Q1', answer: 'Keep the flag.', criterion: '', drop: false, confidence: 'high', reason: 'The task says so.' },
+      { id: 'Q2', answer: 'Maybe.', criterion: '', drop: false, confidence: 'low', reason: 'Unclear.' }] }
+    : { ...v, checks: [{ id: 'Q1', agree: true, reason: 'Agreed.' }, { id: 'Q2', agree: false, reason: 'Unclear.' }] }
+  const author = (a, call) => call.label === 'pair-design-1' ? { ...a, status: 'needs-user', summary: 'Choices.', questions: ['Keep the flag?', 'Rename it?'] }
+    : /^pair-code/.test(call.label) && !/answered/.test(call.label) ? { ...a, status: 'needs-user', summary: 'A choice.', questions: ['Split it?'] } : a
+  const second = await run({ native: true, author, arbiter: answer, args: { clarifications: [{ id: 'Q2', answer: 'No.' }] } })
+  assert.equal(second.result.status, 'needs-user')
+  assert.deepEqual(second.result.questions.map(q => q.id), ['Q3'])
+  const { result } = await run({ native: true, author, arbiter: answer, args: { clarifications: [{ id: 'Q1', answer: 'Drop the flag.' }, { id: 'Q2', answer: 'No.' }, { id: 'Q3', answer: 'Yes.' }] } })
+  assert.equal(result.status, 'needs-user')
+  assert.deepEqual(result.questions.map(q => q.id), ['Q3'])
+  assert.match(result.stopReason, /Unknown: Q1 \(answered by the panel at an earlier stop; only a new run can change it\)/)
+  // The replay of stop 1 kept the panel's answer, so its resume check matched.
+  assert.deepEqual(result.decisions.map(d => [d.id, d.by, d.answer]), [['Q1', 'panel', 'Keep the flag.'], ['Q2', undefined, 'No.']])
+  assert.equal(result.arbitrations[0].overruled, undefined)
+})
+
+test('when the panel drops every supplied criterion, the stop says the panel did', async () => {
+  const drop = (v, call) => /-propose:/.test(call.label)
+    ? { ...v, answers: [{ id: 'Q1', answer: 'Drop it.', criterion: '', drop: true, confidence: 'high', reason: 'Nothing in the run can reach production.' }] }
+    : { ...v, checks: [{ id: 'Q1', agree: true, reason: 'Agreed.' }] }
+  const { result } = await run({ arbiter: drop, setup: { unverifiable: [{ criterion: 'C1', origin: 'supplied', reason: 'Needs production.' }] } })
+  assert.equal(result.stopReason, 'The panel dropped every acceptance criterion, so the run has nothing to check.')
+})
+
+test('without a ruling from every judge, or with the panel off, the run stops as before', async () => {
+  const stall = { sameTree: true, review: (r, n, call) => firstCode(r, call) ? { ...r, findings: [finding('The boundary case is missing.')] } : r }
+  const failed = await run({ ...stall, arbiter: (v, call) => judgeOf(call) === 2 ? null : rule(() => 'dismiss')(v, call) })
+  assert.equal(failed.result.status, 'blocked')
+  assert.match(failed.result.stopReason, /Review stalled/)
+  assert.equal(failed.result.findings[0].status, 'open')
+  assert.ok(failed.result.notes.some(n => /returned no ruling from Claude Opus; the run stops as it would without the panel/.test(n)), failed.result.notes.join('\n'))
+  assert.match(failed.result.report.markdown, /the panel was called but returned no usable ruling, so the run stopped as before/)
+  const off = await run(stall)
+  assert.match(off.result.stopReason, /Review stalled/)
+  assert.ok(!off.events.includes('arbiter') && !('arbitrations' in off.result))
 })

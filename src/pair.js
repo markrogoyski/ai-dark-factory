@@ -99,23 +99,37 @@ async function pairRun() {
       const stopped = await pairStop('reviewer', asked, `review ${label}`)
       if (stopped) return stopped
     }
-    let ready = pairReadiness(S)
     // A stage the main reviewer approved goes to the lenses first, once per stage. A blocker or
     // major they find takes the approval back, and the rest of this pass runs as for any review
     // that did not approve: the stall check, the design allowance, the budget. When the approval
     // came on the stage's last review, the stage gets one more (pairLensGrant).
-    if (ready.state === 'ready' && pairLensesDue(S)) {
-      await pairLensPass(label)
-      ready = pairReadiness(S)
-      const grant = ready.state === 'blocked' ? pairLensGrant(S, label) : null
-      if (grant) pairMilestone(`The lens findings came after the ${grant.stage} stage's last review, so it gets one more: ${pairReviewBudget(S)} reviews in all${grant.stage === 'design' ? `, ${pairDesignAllowance(S)} of them for the design` : ''}.`)
+    const lensed = async () => {
+      let ready = pairReadiness(S)
+      if (ready.state === 'ready' && pairLensesDue(S)) {
+        await pairLensPass(label)
+        ready = pairReadiness(S)
+        const grant = ready.state === 'blocked' ? pairLensGrant(S, label) : null
+        if (grant) pairMilestone(`The lens findings came after the ${grant.stage} stage's last review, so it gets one more: ${pairReviewBudget(S)} reviews in all${grant.stage === 'design' ? `, ${pairDesignAllowance(S)} of them for the design` : ''}.`)
+      }
+      return ready
     }
-    if (ready.state === 'ready') {
+    // An approved stage: the code ends the run (after the polish pass, when due), the design moves
+    // on to the code. Returns the run's result, or null to go on.
+    const approve = () => {
       if (p.stage === 'code') return pairPolishDue(S) ? pairPolish(transportModel) : pairResult(S, 'done')
+      startCode()
+      return null
+    }
+    function startCode() {
       p.approvedDesign = p.design
       p.approvedContract = JSON.parse(JSON.stringify(p.testContract))
       p.stage = 'code'
       p.lastReview = null
+    }
+    let ready = await lensed()
+    if (ready.state === 'ready') {
+      const done = approve()
+      if (done) return done
       continue
     }
     // A completed review of these bytes is still valid. Missing evidence must not
@@ -128,7 +142,37 @@ async function pairRun() {
       p.stop = 'Implementation review passed; verification evidence remains incomplete. Inspect final.readiness and measurement artifacts.'
       return pairResult(S)
     }
-    if (pairStalled(S)) {
+    // Stuck: review stalled, the design used its allowance, or the budget ran out. The panel rules
+    // on the blocking findings, once per stage (pairArbitrate); the run then goes on with what it
+    // upheld, and with reviews to spare. Without the panel, or when it returns no ruling, each
+    // ends or stops the run as before.
+    const stuck = pairStalled(S) ? 'stall' : pairDesignCapped(S) ? 'design' : p.reviews.length >= pairReviewBudget(S) ? 'budget' : null
+    // A design that stalls at its allowance is ruled on as the design, or the stage's one ruling is
+    // spent on the stall and the next review stops for the user.
+    const ruled = stuck && pairDesignCapped(S) ? 'design' : stuck
+    if (stuck && pairArbiterDue(S, 'findings') && await pairArbitrate(ruled, label)) {
+      ready = await lensed()
+      if (ready.state === 'ready') {
+        const done = approve()
+        if (done) return done
+        continue
+      }
+      if (ruled === 'design') {
+        const open = pairOpen(S).filter(f => f.stage === 'design').map(f => f.id)
+        pairMilestone(`The implementation starts on the panel's rulings${open.length ? `, with ${open.join(', ')} open for code review` : ''}.`)
+        startCode()
+        continue
+      }
+      // With no design stage, or none to return to, the flag works as below.
+      if (p.stage === 'code' && review.requiresDesignRevision && pairDesigned(S)) {
+        p.stage = 'design'
+        p.approvedDesign = ''
+        p.approvedContract = null
+        p.lastReview = null
+      }
+      continue
+    }
+    if (stuck === 'stall') {
       p.stop = pairOpen(S).length ? 'Review stalled: the artifact and unresolved findings did not change.'
         : 'Review stalled: the artifact and unmet criteria or verification results did not change.'
       return pairResult(S)
@@ -136,7 +180,7 @@ async function pairRun() {
     // A design still not approved after its allowance stops for the user, who continues it with a
     // scope decision, starts the implementation with the open design findings carried into code
     // review (implement: true), or stops. The run never moves on past them without that answer.
-    if (pairDesignCapped(S)) {
+    if (stuck === 'design') {
       p.stop = pairDesignStopReason(S)
       const id = `Q${p.asked.length + 1}`
       const stopped = await pairStop('design', [{ about: 'none', question: pairDesignQuestion(S) }], `review ${label}`)
@@ -144,10 +188,7 @@ async function pairRun() {
       if (pairDesignChoice(S, id) === 'implement') {
         const open = pairOpen(S).filter(f => f.stage === 'design').map(f => f.id)
         pairMilestone(`The implementation starts on the user's answer${open.length ? `, with ${open.join(', ')} open for code review` : ''}.`)
-        p.approvedDesign = p.design
-        p.approvedContract = JSON.parse(JSON.stringify(p.testContract))
-        p.stage = 'code'
-        p.lastReview = null
+        startCode()
         continue
       }
     }
@@ -288,7 +329,7 @@ async function pairSpecReview() {
   const stopped = await pairStop('spec', asked.map(f => ({ about: pairSpecAbout(S, f), question: pairSpecQuestion(f) })), label)
   if (stopped) return stopped
   // Setup runs again in a run of its own; the stopped run's worktree stays until cleanup.
-  S.notes.push(`${label}: setup runs again with the user's answers, in a new run; remove ${S.run.runDir} with dark-factory cleanup --run-dir ${shq(S.run.runDir)} --all once this run is delivered.`)
+  S.notes.push(`${label}: setup runs again with ${p.decisions.some(d => d.by === 'panel' && asked.some(f => f.asked === d.id)) ? 'the answers' : 'the user\'s answers'}, in a new run; remove ${S.run.runDir} with dark-factory cleanup --run-dir ${shq(S.run.runDir)} --all once this run is delivered.`)
   p.setupAttempt++
   return true
 }
@@ -353,7 +394,11 @@ async function pairSetup() {
     const stopped = await pairStop('criterion', supplied.map(u => ({ about: u.criterion,
       question: `${u.criterion}${text(u.criterion) ? ` ("${oneLine(text(u.criterion), 200)}")` : ''} cannot be verified inside the run: ${oneLine(u.reason, 300) || 'no reason given'}. Rewrite it so the run can check it, or drop it?` })), 'setup')
     if (stopped) return stopped
-    if (!S.criteria.length) { S.pair.stop = 'The user dropped every acceptance criterion, so the run has nothing to check.'; return pairResult(S) }
+    if (!S.criteria.length) {
+      const by = S.pair.decisions.some(d => d.kind === 'criterion' && d.drop && d.by === 'panel') ? S.pair.decisions.some(d => d.kind === 'criterion' && d.drop && d.by !== 'panel') ? 'The panel and the user' : 'The panel' : 'The user'
+      S.pair.stop = `${by} dropped every acceptance criterion, so the run has nothing to check.`
+      return pairResult(S)
+    }
   }
   if (hostRuntime) {
     // Measured by the runner process, outside any model's sandbox, with no model turn. Setup's
@@ -381,8 +426,17 @@ async function pairSetup() {
 // runner's checkpoint validation does both jobs there.
 async function pairStop(kind, items, label) {
   const p = S.pair
-  const questions = pairAsk(S, kind, items, label)
+  let questions = pairAsk(S, kind, items, label)
+  p.overrules = []
+  const earlier = p.decisions.filter(d => d.by === 'panel').map(d => d.id)
   if (!questions.length) return pairResult(S, 'needs-user')
+  // The panel answers what it can decide with confidence, and the run goes on; the rest go to the
+  // user. Not at setup, before the run exists, nor at the design allowance, which it settles by
+  // ruling on the findings (pairArbitrate).
+  if (kind !== 'design' && kind !== 'setup' && pairArbiterDue(S, 'questions')) {
+    questions = await pairSettle(questions, label)
+    if (!questions.length) return null
+  }
   pairMilestone(pairQuestionsLine(S, kind, questions))
   const key = questions[0].id, tag = S.run ? pairReviewTag(S) : 'base', native = !hostRuntime && !!S.run
   const check = (prompt, turn) => ask(prompt, { label: `${turn} ${key}`, phase: 'Stop', schema: PAIR_RESUME_SCHEMA, model: 'haiku', effort: 'low', copies: true }, 'checker')
@@ -394,7 +448,7 @@ async function pairStop(kind, items, label) {
       return pairResult(S, 'needs-user')
     }
   }
-  const taken = pairTakeAnswers(S)
+  const taken = pairTakeAnswers(S, earlier)
   p.resumable = true
   // On the Codex host, the failed turns this run handled before the stop (a lens that returned
   // nothing) are committed now, with what they left on disk, before any later turn writes: a
@@ -409,7 +463,7 @@ async function pairStop(kind, items, label) {
   }
   p.resumable = false
   if (native) {
-    const verdict = await check(pairResumeCheckPrompt(S, key, tag, pairAnswersHash(S, taken.answered)), 'resume-check')
+    const verdict = await check(pairResumeCheckPrompt(S, key, tag, pairAnswersHash(S, [...taken.answered, ...(p.overrules || [])])), 'resume-check')
     if (verdict?.status !== 'ok') {
       p.stop = `The run cannot continue past ${key}: ${oneLine(verdict?.reason || 'the resume check returned nothing', 400)}`
       p.fallback = true
@@ -419,6 +473,61 @@ async function pairStop(kind, items, label) {
   pairApplyDecisions(S, taken.answered)
   pairMilestone(`The user answered ${questions.map(q => q.id).join(', ')}; the run continues.`)
   return null
+}
+
+// The panel rules on the blocking findings of a stuck run (pairArbiterDue): each judge blind, one
+// after another, as the lenses run. Returns the record, or null when a judge returned nothing and
+// the run stops as it would without the panel.
+async function pairArbitrate(kind, label) {
+  const p = S.pair, ids = pairBlocking(S).map(f => f.id)
+  phase('Panel')
+  const results = []
+  for (const [i, m] of S.panel.entries()) results.push(await pairArbiterTurn(m, `${p.stage}-${i + 1}`, { kind, ids }))
+  const record = { kind, stage: p.stage, label, ok: results.every(Boolean), rulings: [], grant: 0 }
+  if (record.ok) {
+    record.rulings = pairArbiterRulings(S, ids, results)
+    pairApplyRulings(S, record.rulings, label)
+    record.grant = pairArbiterGrant(S)
+  } else S.notes.push(`The panel on ${label} returned no ruling from ${S.panel.filter((m, i) => !results[i]).map(m => m.name).join(' and ')}; the run stops as it would without the panel.`)
+  p.arbitrations.push(record)
+  pairMilestone(pairArbiterLine(S, record))
+  return record.ok ? record : null
+}
+
+// The panel answers a stop's questions: the first judge proposes, the second checks. Applies the
+// answers it settles as decisions (pairArbiterAnswers) and returns the questions left for the user.
+async function pairSettle(questions, label) {
+  const p = S.pair, [proposer, checker] = S.panel, key = questions[0].id, stop = p.stop
+  phase('Panel')
+  const proposal = await pairArbiterTurn(proposer, `${key}-propose`, { questions })
+  const check = proposal && await pairArbiterTurn(checker, `${key}-check`, { questions, check: true, proposal: proposal.answers || [] })
+  const { answered, left } = proposal && check ? pairArbiterAnswers(S, questions, proposal, check)
+    : { answered: [], left: questions.map(q => ({ ...q, why: 'the panel returned no usable answer', proposed: '' })) }
+  // Only a settle that ends in a stop takes overrules: that stop is the one a resume continues, and
+  // its answer hash covers them, so overruling an earlier stop's answer is refused, not replayed.
+  const { user, panel } = left.length ? pairOverrule(S, questions, answered) : { user: [], panel: answered }
+  p.overrules = user
+  p.arbitrations.push({ kind: 'questions', stage: p.stage, label, ok: !!(proposal && check), answered: panel.map(a => a.id), ...(user.length ? { overruled: user.map(a => a.id) } : {}),
+    left: left.map(({ id, why, proposed }) => ({ id, why, proposed })) })
+  if (panel.length) pairApplyDecisions(S, panel, 'panel')
+  if (user.length) pairApplyDecisions(S, user)
+  p.questions = questions.filter(q => left.some(l => l.id === q.id))
+  if (p.questions.length) p.stop = stop
+  pairMilestone(`The panel ${answered.length ? `answered ${answered.map(a => `${a.id} (${pairBrief(a.answer, 160)})`).join('; ')}` : 'settled none of the questions'}` +
+    `${left.length ? `${answered.length ? '; it left' : ', leaving'} ${left.map(q => q.id).join(', ')} for the user` : '; the run continues'}` +
+    `${user.length ? `; the user's own answer overrules it on ${user.map(a => a.id).join(', ')}` : ''}.`)
+  return p.questions
+}
+
+// One judge's turn (pairArbiterPrompt), in its own checkout of the reviewed version.
+function pairArbiterTurn(m, slot, o) {
+  const name = `arbiter-${slot}`, checkout = `${S.run.runDir}/snap/pair-review-${name}`
+  const prompt = pairArbiterPrompt(S, m, name, checkout, o), tag = `panel ${slot}: ${m.key}`
+  if (m.vendor === 'claude' && !hostRuntime) return ask(prompt, { label: tag, phase: 'Panel', schema: PAIR_ARBITER_SCHEMA, model: m.model, effort: m.effort }, 'panel', m.name)
+  return externalTurn({ key: name, threadKey: name, configKey: `pair-arbiter-${panelKey(S, m)}`, fresh: true, vendor: m.vendor, model: m.model, effort: m.effort, role: 'panel', who: m.name,
+    sandbox: 'workspace-write', cwd: checkout, writable: [`${S.run.room}/${name}`, `${S.run.runDir}/jobs`, `${S.run.runDir}/logs`],
+    timeoutKind: 'panel', checkout: `A-${pairReviewTag(S)}`,
+  }, prompt, PAIR_ARBITER_SCHEMA, tag, 'Panel')
 }
 
 function pairMilestone(line) { milestone(line, 'pair: ') }
