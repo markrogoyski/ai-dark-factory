@@ -1875,7 +1875,24 @@ async function scenarioQuota() {
   const bare = await run('quota-unclassed', handler(''), args, { audit: true, spec: true })
   assert.deepEqual(bare.calls.filter(c => /\(relay/.test(c.label)).map(c => c.label), ['spec coverage: astra (relay)'], 'classified from its text')
   assert.ok(bare.calls.some(c => c.label === 'audit correctness: sonnet'))
-  return 'a used-up Codex quota cost one relay; Sonnet stood in for the coverage spec lens, the panel slot and the correctness auditor, and the run ended ready'
+  // The quota runs out at the audit fix pass of a Codex author: a Claude stand-in makes the fix in
+  // the author's worktree, from a full prompt, instead of the audit's findings standing.
+  let astraSeat = null
+  const fixHandler = async (role, prompt, opts) => {
+    if (/\(relay/.test(opts.label || '') && role.kind === 'auditfix') return { relayStatus: { status: 'error', error: LIMIT, errorClass: 'quota' } }
+    if (role.kind === 'solve' && role.key === 'astra') astraSeat = role.L
+    if (role.kind === 'debate') return debate(role.L, astraSeat)
+    return handler('quota')(role, prompt, { ...opts, label: (opts.label || '').replace(/ \(relay.*$/, '') })
+  }
+  const fx = await run('quota-fix', fixHandler, { ...args, seats: ['astra', 'opus', 'sonnet'] }, { audit: true, spec: true })
+  const fixes = fx.calls.filter(c => c.role.kind === 'auditfix')
+  assert.deepEqual(fixes.map(c => [/\(relay/.test(c.label), c.opts.model || null]), [[true, 'haiku'], [false, 'opus']], `the Codex fix turn, then Opus: ${fixes.map(c => c.label)}`)
+  assert.ok(fixes[1].prompt.includes('# Audit fix pass') && !fixes[1].prompt.startsWith('The council continues.'), 'the stand-in gets a full prompt, not a continuation')
+  const wt = fixes[1].prompt.match(/Work in your worktree \(([^)]+)\)/)?.[1]
+  assert.ok(wt && fx.calls.find(c => c.role.kind === 'solve' && c.role.key === 'astra').prompt.includes(wt), `it works in the author's worktree: ${wt}`)
+  assert.ok(fx.result.notes.some(n => /^Claude Opus stood in for Codex Astra as the author of [A-F]'s fix passes: Codex's quota ran out/.test(n)), fx.result.notes.join('\n'))
+  assert.equal(fx.result.audit.items.find(x => x.id === 'XC1').status, 'fixed', 'the stand-in fixed the finding')
+  return 'a used-up Codex quota cost one relay; Sonnet stood in for the coverage spec lens, the panel slot and the correctness auditor, Opus for a Codex author\'s fix pass, and the run ended ready'
 }
 
 // ---------------------------------------------------------------- the spec review

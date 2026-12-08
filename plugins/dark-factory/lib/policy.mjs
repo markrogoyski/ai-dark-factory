@@ -465,6 +465,7 @@ function newState(config) {
     lastRound: 0,
     blocked: {},              // vendor -> true once its CLI is known to be stuck inside the sandbox
     exhausted: {},            // vendor -> the error, once a turn of its has hit a used-up quota
+    fixStandIns: {},          // seat letter -> the Claude stand-in that takes its fix passes (fixTurn)
     vendorTimes: [],          // {turn, vendor, seconds}: how long each Codex and Gemini turn took, for the retro
     // The specification review: each finding {id, lens, severity, kind, criterion, statement, evidence,
     // change, readings, status, note}; status is the panel's: accepted, rejected, decision, disputed or unruled.
@@ -1793,7 +1794,7 @@ Change nothing else: ${last ? 'this is the last pass, and ' : ''}${simple ? 'the
 }
 
 function auditFixPrompt(S, W, todo) {
-  if (external(W)) return `${resumedPreamble(S, W, 'I')}\n${auditFixBody(S, W, todo)}`
+  if (external(W) && !W.threadless) return `${resumedPreamble(S, W, 'I')}\n${auditFixBody(S, W, todo)}`
   return `${tierProfile(S).simple ? simpleIntro(S) : tierProfile(S).feature ? buildIntro(S) : protocol(S, W.L)}\n${taskBlock(S, 'I')}\n${workspaceBlock(S, W, 'I')}${notesBlock(S, W)}\n${auditFixBody(S, W, todo)}`
 }
 
@@ -1801,7 +1802,7 @@ function auditFixPrompt(S, W, todo) {
 // neutral check of exactly those items, with no further review.
 function auditRefixPrompt(S, W, todo) {
   const P = tierProfile(S)
-  const head = external(W) ? resumedPreamble(S, W, 'L')
+  const head = external(W) && !W.threadless ? resumedPreamble(S, W, 'L')
     : `${P.simple ? simpleIntro(S) : P.feature ? buildIntro(S) : protocol(S, W.L)}\n${taskBlock(S, 'L')}\n${workspaceBlock(S, W, 'L')}${notesBlock(S, W)}`
   return `${head}
 # Second audit fix pass

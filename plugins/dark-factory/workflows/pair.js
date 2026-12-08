@@ -110,22 +110,22 @@ architecture:i,workflow:e.workflowName,ensemble:e.workflowName==="ensemble",pair
 "plan":"change"}}function Ue(e){return{...e,postWords:qr[e.mode],run:null,seats:[],criteria:[],verify:"",refs:[],baselineOk:true,
 baselineNote:"",ledger:[],byId:{},challenges:[],adoptions:[],votes:{},ballots:{},questions:[],pendingQ:[],pos:{},behaviour:{},
 testResults:{},notes:[],seatNotes:{},processNotes:[],turnLog:[],relayFailures:[],longPosts:[],inContention:null,dropped:[],
-declined:[],lastRound:0,blocked:{},exhausted:{},vendorTimes:[],spec:{ran:false,reviews:{},findings:[],applied:[],assumptions:[],
-answered:[],before:null},auditedTag:null,factory:null,build:null,milestones:null}}function Ot(e){return{turnLog:e.turnLog.
-slice(),processNotes:e.processNotes.slice(),notes:e.notes.slice(),relayFailures:e.relayFailures.slice(),vendorTimes:e.vendorTimes.
-slice(),exhausted:{...e.exhausted||{}}}}function Kr(e){return[...e.lineup,...e.panel,...e.specReviewers,...e.auditors,...e.
-ensemble?[e.ensemble.compare]:[],...e.host==="codex"?Object.values(e.roles).map(t=>M(e.host,t)):[]].filter(Lr)}function Ye(e){
-return[...new Set(Kr(e).map(At))]}function zr(e,t){return t.vendor==="openrouter"?`or${e.panel.indexOf(t)+1}-${Wr(t.model)}`:
-t.key}function Ke(e){if(e.host!=="codex"||e.raw.hostRunId===void 0||e.raw.hostRunId===null)return null;const t=e.raw.hostRunId;
-const n=e.pair?.setupAttempt||0;const r=`${t}-${e.tier||e.workflowName}${n?`-answered${n>1?`-${n}`:""}`:""}`;if(typeof t!==
-"string"||!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(t)||!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(r)){throw new Error("factory: ho\
-stRunId must contain only letters, digits, dots, underscores and hyphens, starting with a letter or digit.")}return r}function Vr(e,t){
-return e.auditors.find(n=>n.id===t)}function Qr(e,t){return e.seats.find(n=>n.L===t)}function Xr(e){return e.seats.filter(
-t=>t.active)}function Zr(e,t){return e.seats.some(n=>n.L===t&&n.active)}function Sr(e,t){const n=Xr(e).length||e.seats.length;
-const r=Number(t);return r?Math.max(1,Math.min(n,r)):Math.max(2,Math.ceil(2*n/3))}function ei(e){return Sr(e,e.raw.escalateAt)}
-const ye=e=>(Object.entries({...Je,...Tt,...Ct,...It}).find(([,t])=>t.id===e)||[])[0];function ti(e,t,n=Infinity){return e.
-clarifications.some(r=>r.id===t&&!(Number(r.afterRound)>n))}function ni(e,t){return new Set([...t.raisedBy,...t.seconds].
-filter(n=>Zr(e,n))).size}function qt(e){if(!e.refs.length)return"";return`
+declined:[],lastRound:0,blocked:{},exhausted:{},fixStandIns:{},vendorTimes:[],spec:{ran:false,reviews:{},findings:[],applied:[],
+assumptions:[],answered:[],before:null},auditedTag:null,factory:null,build:null,milestones:null}}function Ot(e){return{turnLog:e.
+turnLog.slice(),processNotes:e.processNotes.slice(),notes:e.notes.slice(),relayFailures:e.relayFailures.slice(),vendorTimes:e.
+vendorTimes.slice(),exhausted:{...e.exhausted||{}}}}function Kr(e){return[...e.lineup,...e.panel,...e.specReviewers,...e.
+auditors,...e.ensemble?[e.ensemble.compare]:[],...e.host==="codex"?Object.values(e.roles).map(t=>M(e.host,t)):[]].filter(
+Lr)}function Ye(e){return[...new Set(Kr(e).map(At))]}function zr(e,t){return t.vendor==="openrouter"?`or${e.panel.indexOf(
+t)+1}-${Wr(t.model)}`:t.key}function Ke(e){if(e.host!=="codex"||e.raw.hostRunId===void 0||e.raw.hostRunId===null)return null;
+const t=e.raw.hostRunId;const n=e.pair?.setupAttempt||0;const r=`${t}-${e.tier||e.workflowName}${n?`-answered${n>1?`-${n}`:
+""}`:""}`;if(typeof t!=="string"||!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(t)||!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(r)){throw new Error(
+"factory: hostRunId must contain only letters, digits, dots, underscores and hyphens, starting with a letter or digit.")}
+return r}function Vr(e,t){return e.auditors.find(n=>n.id===t)}function Qr(e,t){return e.seats.find(n=>n.L===t)}function Xr(e){
+return e.seats.filter(t=>t.active)}function Zr(e,t){return e.seats.some(n=>n.L===t&&n.active)}function Sr(e,t){const n=Xr(
+e).length||e.seats.length;const r=Number(t);return r?Math.max(1,Math.min(n,r)):Math.max(2,Math.ceil(2*n/3))}function ei(e){
+return Sr(e,e.raw.escalateAt)}const ye=e=>(Object.entries({...Je,...Tt,...Ct,...It}).find(([,t])=>t.id===e)||[])[0];function ti(e,t,n=Infinity){
+return e.clarifications.some(r=>r.id===t&&!(Number(r.afterRound)>n))}function ni(e,t){return new Set([...t.raisedBy,...t.
+seconds].filter(n=>Zr(e,n))).size}function qt(e){if(!e.refs.length)return"";return`
 # Reference documents
 
 The task follows ${e.refs.length===1?"this document":"these documents"}. Read ${e.refs.length===1?"it":"them"} first, at\

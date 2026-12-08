@@ -70,6 +70,7 @@ function newState(config) {
     lastRound: 0,
     blocked: {},              // vendor -> true once its CLI is known to be stuck inside the sandbox
     exhausted: {},            // vendor -> the error, once a turn of its has hit a used-up quota
+    fixStandIns: {},          // seat letter -> the Claude stand-in that takes its fix passes (fixTurn)
     vendorTimes: [],          // {turn, vendor, seconds}: how long each Codex and Gemini turn took, for the retro
     // The specification review: each finding {id, lens, severity, kind, criterion, statement, evidence,
     // change, readings, status, note}; status is the panel's: accepted, rejected, decision, disputed or unruled.

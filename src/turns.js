@@ -137,6 +137,28 @@ async function withStandIn(members, i, what, turn) {
   return r
 }
 
+// A fix pass (the audit's, the second audit's, a repair pass) belongs to the author W, a seat, which
+// withStandIn never replaces. When W's vendor is out of quota, before the turn or because of it, a
+// Claude stand-in takes the pass instead, in W's worktree with a full prompt and a session of its
+// own, so the findings get their fix rather than standing. It keeps W's place (L, worktree, notes)
+// and takes W's later fix passes too. prompt(X) builds the turn's prompt for whoever takes it.
+async function fixTurn(W, round, prompt, schema) {
+  const standIn = () => {
+    if (W.vendor === 'claude' || !S.exhausted[W.vendor]) return null
+    if (S.fixStandIns[W.L]) return S.fixStandIns[W.L]
+    const sub = claudeStandIn(S, [W], W)
+    S.fixStandIns[W.L] = sub
+    S.notes.push(`${sub.name} stood in for ${W.name} as the author of ${W.L}'s fix passes: ${VENDOR_NAME[W.vendor]}'s quota ran out (${S.exhausted[W.vendor]}).`)
+    log(`fix pass: ${sub.name} stands in for ${W.name}`)
+    return sub
+  }
+  let X = standIn()
+  let r = await seatTurn(X || W, round, prompt(X || W), schema)
+  if (!r && !X && (X = standIn())) r = await seatTurn(X, round, prompt(X), schema)
+  if (r && X?.threadless) S.fixStandIns[W.L] = { ...X, threadless: false }
+  return r
+}
+
 const timeoutKindOf = r => r === 0 ? 'solve' : typeof r === 'number' ? 'debate' : r === 'ratify' ? 'ratify' : /^b\d/.test(r) ? 'ballot' : 'final'
 
 // An auditor's turn: a Claude agent, or a Codex or Gemini CLI run in a checkout of the version under
@@ -171,7 +193,7 @@ function seatTurn(s, round, prompt, schema) {
     return ask(prompt, { label, phase: ph, schema: NOTE_SCHEMAS.get(schema) || schema, model: s.model, effort: s.effort }, 'seat', s.name)
   }
   return externalTurn({
-    key: `${s.L}-${tag}`, threadKey: s.L, configKey: s.L, fresh: false, vendor: s.vendor, model: s.model, effort: s.effort, role: 'seat', who: s.name,
+    key: s.standIn ? `${s.L}-${tag}-${s.key}` : `${s.L}-${tag}`, threadKey: s.standIn ? `${s.L}-${s.key}` : s.L, configKey: s.L, fresh: !!s.threadless, vendor: s.vendor, model: s.model, effort: s.effort, role: 'seat', who: s.name,
     sandbox: 'workspace-write', cwd: s.wt, writable: [S.run.room,
       ...(S.tier ? [`${S.run.runDir}/jobs`, `${S.run.runDir}/logs`] : [])], timeoutKind: timeoutKindOf(round),
     ...(hostRuntime && typeof round === 'number' ? { recoveryPost: postPath(S, s.L, round) } : {}),
@@ -367,7 +389,7 @@ async function runAudit(W, o = {}) {
   audit.fixPass = true
   log(`audit: ${W.L} gets one fix pass (${[[todo.upheld, 'upheld'], [todo.disputed, 'disputed'], [todo.failing, 'failing tests'], [todo.suite ? [{ id: 'verify' }] : [], 'failing']]
     .filter(([xs]) => xs.length).map(([xs, what]) => `${what}: ${xs.map(c => c.id).join(', ')}`).join('; ')})`)
-  const fix = await seatTurn(W, 'I', auditFixPrompt(S, W, todo), o.fixSchema || SYNTH_SCHEMA)
+  const fix = await fixTurn(W, 'I', X => auditFixPrompt(S, X, todo), o.fixSchema || SYNTH_SCHEMA)
   audit.fixResult = fix
   if (fix) {
     S.pos[W.L] = { ...S.pos[W.L], summary: fix.summary || S.pos[W.L].summary, post: postPath(S, W.L, 'I') }
@@ -421,7 +443,7 @@ async function auditRefix(W, o, audit) {
   if (!standing.length && !failing.length && !suite) return
   const todo = { upheld: standing.filter(c => c.status === 'verified'), disputed: standing.filter(c => c.status === 'unresolved'), failing, suite, suggestions: [], needed: true }
   log(`audit: ${W.L} gets a second fix pass for what still stands (${[...standing, ...failing].map(c => c.id).concat(suite ? ['verify'] : []).join(', ')})`)
-  const fix = await seatTurn(W, 'L', auditRefixPrompt(S, W, todo), o.fixSchema || SYNTH_SCHEMA)
+  const fix = await fixTurn(W, 'L', X => auditRefixPrompt(S, X, todo), o.fixSchema || SYNTH_SCHEMA)
   audit.refix = { items: [...standing, ...failing].map(c => c.id).concat(suite ? ['verify'] : []), ok: !!fix }
   if (!fix) { S.notes.push(`${W.L}'s second audit fix pass failed; what stood after the first still stands.`); return }
   audit.fixResult = fix

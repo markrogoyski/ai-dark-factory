@@ -100,22 +100,22 @@ changeReviewer:n?"reviewer":"auditor",resultReviewer:i?"reviewer":"auditor",resu
 ...e,postWords:qe[e.mode],run:null,seats:[],criteria:[],verify:"",refs:[],baselineOk:true,baselineNote:"",ledger:[],byId:{},
 challenges:[],adoptions:[],votes:{},ballots:{},questions:[],pendingQ:[],pos:{},behaviour:{},testResults:{},notes:[],seatNotes:{},
 processNotes:[],turnLog:[],relayFailures:[],longPosts:[],inContention:null,dropped:[],declined:[],lastRound:0,blocked:{},
-exhausted:{},vendorTimes:[],spec:{ran:false,reviews:{},findings:[],applied:[],assumptions:[],answered:[],before:null},auditedTag:null,
-factory:null,build:null,milestones:null}}function on(e){return[...e.lineup,...e.panel,...e.specReviewers,...e.auditors,...e.
-ensemble?[e.ensemble.compare]:[],...e.host==="codex"?Object.values(e.roles).map(t=>P(e.host,t)):[]].filter(_e)}function fe(e){
-return[...new Set(on(e).map(He))]}function Ge(e){return new Set(e.map(t=>t.vendor).filter(t=>t!=="openrouter"))}function B(e,t){
-return t.vendor==="openrouter"?`or${e.panel.indexOf(t)+1}-${Zt(t.model)}`:t.key}function ge(e){if(e.host!=="codex"||e.raw.
-hostRunId===void 0||e.raw.hostRunId===null)return null;const t=e.raw.hostRunId;const n=e.pair?.setupAttempt||0;const r=`${t}\
--${e.tier||e.workflowName}${n?`-answered${n>1?`-${n}`:""}`:""}`;if(typeof t!=="string"||!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.
-test(t)||!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(r)){throw new Error("factory: hostRunId must contain only letters, digits,\
- dots, underscores and hyphens, starting with a letter or digit.")}return r}function an(e,t){return e.auditors.find(n=>n.
-id===t)}function Ve(e,t){return e.seats.find(n=>n.L===t)}function G(e){return e.seats.filter(t=>t.active)}function Je(e,t){
-return e.seats.some(n=>n.L===t&&n.active)}const ye=e=>!!e&&(e.status==="refuted"||e.status==="fabricated");function ze(e,t){
-return Je(e,t)&&(!e.inContention||e.inContention.has(t))}function dn(e){return G(e).filter(t=>ze(e,t.L))}function Xe(e,t){
-return e.dropped.find(n=>n.seat===t)}const Qe={blocker:3,major:2,minor:1};function Ze(e,t){const n=G(e).length||e.seats.
-length;const r=Number(t);return r?Math.max(1,Math.min(n,r)):Math.max(2,Math.ceil(2*n/3))}function cn(e){return Ze(e,e.raw.
-consensusAt)}function un(e){return Ze(e,e.raw.escalateAt)}function ln(e){return Ge(G(e)).size>1}function hn(e){return Ge(
-G(e)).size>2?"at least two vendors":"both vendors"}const Ye={H:"audit",I:"final3",J:"reaudit",L:"refix"};const x=e=>typeof e===
+exhausted:{},fixStandIns:{},vendorTimes:[],spec:{ran:false,reviews:{},findings:[],applied:[],assumptions:[],answered:[],
+before:null},auditedTag:null,factory:null,build:null,milestones:null}}function on(e){return[...e.lineup,...e.panel,...e.
+specReviewers,...e.auditors,...e.ensemble?[e.ensemble.compare]:[],...e.host==="codex"?Object.values(e.roles).map(t=>P(e.
+host,t)):[]].filter(_e)}function fe(e){return[...new Set(on(e).map(He))]}function Ge(e){return new Set(e.map(t=>t.vendor).
+filter(t=>t!=="openrouter"))}function B(e,t){return t.vendor==="openrouter"?`or${e.panel.indexOf(t)+1}-${Zt(t.model)}`:t.
+key}function ge(e){if(e.host!=="codex"||e.raw.hostRunId===void 0||e.raw.hostRunId===null)return null;const t=e.raw.hostRunId;
+const n=e.pair?.setupAttempt||0;const r=`${t}-${e.tier||e.workflowName}${n?`-answered${n>1?`-${n}`:""}`:""}`;if(typeof t!==
+"string"||!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(t)||!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(r)){throw new Error("factory: ho\
+stRunId must contain only letters, digits, dots, underscores and hyphens, starting with a letter or digit.")}return r}function an(e,t){
+return e.auditors.find(n=>n.id===t)}function Ve(e,t){return e.seats.find(n=>n.L===t)}function G(e){return e.seats.filter(
+t=>t.active)}function Je(e,t){return e.seats.some(n=>n.L===t&&n.active)}const ye=e=>!!e&&(e.status==="refuted"||e.status===
+"fabricated");function ze(e,t){return Je(e,t)&&(!e.inContention||e.inContention.has(t))}function dn(e){return G(e).filter(
+t=>ze(e,t.L))}function Xe(e,t){return e.dropped.find(n=>n.seat===t)}const Qe={blocker:3,major:2,minor:1};function Ze(e,t){
+const n=G(e).length||e.seats.length;const r=Number(t);return r?Math.max(1,Math.min(n,r)):Math.max(2,Math.ceil(2*n/3))}function cn(e){
+return Ze(e,e.raw.consensusAt)}function un(e){return Ze(e,e.raw.escalateAt)}function ln(e){return Ge(G(e)).size>1}function hn(e){
+return Ge(G(e)).size>2?"at least two vendors":"both vendors"}const Ye={H:"audit",I:"final3",J:"reaudit",L:"refix"};const x=e=>typeof e===
 "number"?`r${e}`:e==="F"?"final":e==="G"?"final2":Ye[e]||(A(e)?`inc${A(e)}`:e);const Z=e=>{const t=typeof e==="string"&&
 e.match(/^b(\d+)$/);return t?Number(t[1]):null};const pn=e=>typeof e==="number"?e:Z(e)!==null?Z(e):99;const Y=e=>e===0?"\
 Solve":typeof e==="number"?`Round ${e}`:Z(e)!==null?`Round ${Z(e)}`:e==="ratify"?"Ratify":Ye[e]?"Audit":A(e)?"Build":"Sy\
@@ -1383,81 +1383,81 @@ name} stood in for ${s.name} as ${n} for the rest of the run: ${le[s.vendor]}'s 
 e[t].threadless)e[t]={...e[t],threadless:false};return o}const Sr=e=>e===0?"solve":typeof e==="number"?"debate":e==="rat\
 ify"?"ratify":/^b\d/.test(e)?"ballot":"final";function ei(e,t,n,r){const i=x(t);const o=`${i}:${e.L} ${e.key}`;const s=Y(
 t);if(e.vendor==="claude"&&!k){return L(n,{label:o,phase:s,schema:Hr.get(r)||r,model:e.model,effort:e.effort},"seat",e.name)}
-return W({key:`${e.L}-${i}`,threadKey:e.L,configKey:e.L,fresh:false,vendor:e.vendor,model:e.model,effort:e.effort,role:"\
-seat",who:e.name,sandbox:"workspace-write",cwd:e.wt,writable:[a.run.room,...a.tier?[`${a.run.runDir}/jobs`,`${a.run.runDir}\
-/logs`]:[]],timeoutKind:Sr(t),...k&&typeof t==="number"?{recoveryPost:F(a,e.L,t)}:{}},n,r,o,s)}function ti(e,t){const n=On(
-a,e,t.map(i=>a.byId[i]));const r=x(e);return parallel(a.panel.map((i,o)=>()=>De(a.panel,o,"a panel member",s=>s.vendor===
-"claude"&&!k?L(n,{label:`panel ${r}: ${s.key}`,phase:Y(e),schema:kt,model:s.model,effort:s.effort},"panel",s.name):W({key:`\
-panel-${B(a,s)}-${r}`,threadKey:`panel-${B(a,s)}-${r}`,configKey:`panel-${B(a,s)}`,fresh:true,vendor:s.vendor,model:s.model,
-effort:s.effort,role:"panel",who:s.name,sandbox:"read-only",cwd:a.run.repoRoot,writable:[],timeoutKind:"panel"},n,kt,`pa\
-nel ${r}: ${s.key}`,Y(e)))))}function Lt(e,t,n,r=false){return L(Dn(a,e,t,n),{label:`check ${x(t)}:${e}${r?" (retry)":""}`,
-phase:Y(t),schema:$t,model:a.checkModel,effort:"medium"},"checker")}async function ni(e,t,n={}){const r=a.challenges.filter(
-p=>p.round===e);const i=[...new Set([...r.filter(p=>et(a.byId[p.claim])).map(p=>p.claim),...n.panel||[]])];const o=[...new Set(
-[...r.filter(p=>!et(a.byId[p.claim])).map(p=>p.claim),...n.tests||[]])];const s=t?[t]:dn(a).map(p=>p.L);const d=(Qn(a).find(
-p=>s.includes(p.seat))||{seat:s[0]}).seat;const c=p=>s.includes(p.target)?p.target:d;const u=t?[]:a.ledger.filter(p=>p.kind===
-"test"&&p.round===e&&!p.withdrawn&&!s.includes(p.author)).map(p=>p.id);const l=s.map(p=>({Y:p,items:_n(a,p,e,[...o.filter(
-m=>c(a.byId[m])===p),...p===d?u.filter(m=>!o.includes(m)):[]])}));const g=l.map(p=>()=>Lt(p.Y,e,p.items));if(i.length)g.
-push(()=>ti(e,i));if(i.length)log(`${x(e)}: ${i.length} disputed load-bearing claim(s) to the panel: ${i.join(", ")}`);const f=await parallel(
-g);const y=l.map((p,m)=>m).filter(p=>!f[p]);if(y.length){const p=await parallel(y.map(m=>()=>Lt(l[m].Y,e,l[m].items,true)));
-y.forEach((m,h)=>{if(p[h]){f[m]=p[h];a.notes.push(`The check of ${l[m].Y} in ${x(e)} failed once; a second checker compl\
-eted it.`)}})}l.forEach((p,m)=>Un(a,p.Y,e,f[m],p.items));if(i.length)Kn(a,i,f[l.length]||[]);for(const p of s)Gn(a,p,e)}
-function ri(e){const t=In(a,e);const n=`spec ${e.lens}: ${e.key}`;if(e.vendor==="claude"&&!k)return L(t,{label:n,phase:"\
-Spec",schema:xt,model:e.model,effort:e.effort},"spec",e.name);return W({key:`spec-${e.lens}`,threadKey:`spec-${e.lens}`,
-configKey:`spec-${e.lens}`,fresh:true,vendor:e.vendor,model:e.model,effort:e.effort,role:"spec",who:e.name,sandbox:"read\
--only",cwd:a.run.repoRoot,writable:[],timeoutKind:"spec"},t,xt,n,"Spec")}async function ii(){if(!a.specReviewers.length)
-return null;phase("Spec");a.spec.ran=true;const e=await parallel(a.specReviewers.map((o,s)=>()=>De(a.specReviewers,s,`th\
-e ${o.lens} spec reviewer`,ri)));a.specReviewers.forEach((o,s)=>{if(e[s])Zn(a,o,e[s]);else a.notes.push(`The spec review\
-'s ${o.lens} reviewer (${o.name}) returned nothing.`)});log(`spec: ${a.specReviewers.map(o=>`${o.lens} ${a.spec.reviews[o.
-lens]?M(a.spec.findings.filter(s=>s.lens===o.lens).length,"finding"):"failed"}`).join(", ")}`);if(!a.spec.findings.length)
-return null;const t=An(a,a.spec.findings);Yn(a,await parallel(a.panel.map((o,s)=>()=>De(a.panel,s,"a panel member",d=>d.
-vendor==="claude"&&!k?L(t,{label:`panel spec: ${d.key}`,phase:"Spec",schema:jt,model:d.model,effort:d.effort},"panel",d.
-name):W({key:`panel-${B(a,d)}-spec`,threadKey:`panel-${B(a,d)}-spec`,configKey:`panel-${B(a,d)}`,fresh:true,vendor:d.vendor,
-model:d.model,effort:d.effort,role:"panel",who:d.name,sandbox:"read-only",cwd:a.run.repoRoot,writable:[],timeoutKind:"pa\
-nel"},t,jt,`panel spec: ${d.key}`,"Spec")))));const{todo:n,open:r}=Sn(a);log(`spec: ${a.spec.findings.map(o=>`${o.id} (${o.
-lens}) ${Re(o.statement,120)}: ${o.status}`).join("; ")}`);if(a.specAsk&&r.length)return r;if(!n.length)return null;const i=await L(
-Cn(a,n),{label:"spec amend",phase:"Spec",schema:Lr,model:"opus",effort:"medium",measures:true},"spec");if(!i){a.notes.push(
-"The spec amendment failed; the criteria stand as setup wrote them.");return null}if(er(a,i,n)){log(`spec: criteria now ${a.
-criteria.map(o=>o.id).join(", ")}${a.spec.assumptions.length?`; assumed ${a.spec.assumptions.map(o=>o.id).join(", ")}`:""}`)}
-return null}async function si(){phase("Setup");const e=await L(Ln(a),{label:"setup",phase:"Setup",schema:Mr,model:"opus",
-effort:"medium"},"setup");if(e&&e.status==="needs-plan")return ir(a,e.planMissing,e.runDir);if(e&&e.status==="preflight"){
-const i=(e.preflight||[]).filter(o=>o&&!o.ok);return sr(a,i.length?i:[{vendor:"?",ok:false,error:e.error||"the preflight\
- check did not pass"}])}if(!e||e.status==="error"||!e.runDir){return Te(a,"failed",e?e.error||"setup returned no run dir\
-ectory":"the setup agent failed")}a.run={runId:e.runId,runDir:e.runDir,repoRoot:e.repoRoot,room:`${e.runDir}/room`};if(!a.
-modeGiven&&ce.includes(e.mode)&&e.mode!==a.mode){log(`setup chose mode ${e.mode} (the task's wording suggested ${a.mode}\
-)`);a.mode=e.mode;a.postWords=qe[a.mode]}if(e.status==="dirty"){return Te(a,"blocked",`the working tree has uncommitted \
-changes to tracked files (${e.dirty.slice(0,10).join(", ")}). Seats work from HEAD and would not see them. Commit or sta\
-sh first, or rerun with allowDirty: true`,{dirty:e.dirty})}a.criteria=(e.criteria||[]).filter(i=>i&&i.id&&i.text);a.refs=
-(e.refs||[]).filter(i=>i&&typeof i.path==="string"&&i.path.startsWith(`${a.run.runDir}/refs/`)).map(i=>({source:String(i.
-source||""),path:i.path,inWorktrees:!!i.inWorktrees}));if((e.refs||[]).length!==a.refs.length)a.notes.push("Setup report\
-ed reference documents outside the run's refs/ directory; they were ignored.");if(a.plan.length&&lt(a)<a.plan.length)a.notes.
-push(`${M(a.plan.length,"plan document")} given, but setup snapshotted only ${lt(a)}.`);a.verify=String(e.verify||"").trim();
-const t=qn(a,a.criteria,a.verify);if(t.length)return Te(a,"failed",`setup did not keep what was supplied: ${t.join("; ")}\
-. Rerun; if it recurs, check that the supplied criteria and verification command are usable as given`);a.baselineOk=a.mode!==
-"implement"||!a.verify||e.baselinePasses;if(!a.baselineOk)a.baselineNote=v(e.baselineNote,300)||"no reason given";const n=qt(
-a.lineup.length,Le(a.run.runId));a.seats=a.letters.map((i,o)=>({L:i,...a.lineup[n[o]],wt:`${a.run.runDir}/wt/${i}`,active:true}));
-for(const i of a.seats)a.behaviour[i.L]={turns:[],capitulations:[],ignored:[]};log(`council: mode=${a.mode}, ${a.seats.length}\
- seats, up to ${a.rounds} debate rounds, consensus at ${cn(a)}${ln(a)?` incl. ${hn(a)}`:""}, escalate at ${un(a)}`);log(
-`seats (hidden from the seats): ${a.seats.map(i=>`${i.L}=${i.name}/${i.effort}`).join(", ")}`);log(`room: ${a.run.room} \
-· criteria: ${a.criteria.map(i=>i.id).join(", ")||"none"} · verify: ${a.verify||"none"}`);if(a.refs.length)log(`refere\
-nce documents: ${a.refs.map(i=>i.source).join(", ")}`);const r=await ii();if(r)return rr(a,r);return null}return await Zr(
-async()=>a.raw.explain?pr(a,Jr()):oi());async function oi(){const e=await si();if(e)return e;for(const s of a.seats)dt(a,
-s,{summary:"Candidate pending.",claims:[],tests:[],questions:[]});const t=await parallel(a.seats.map((s,d)=>async()=>{const c=a.
-ensemble.stances[d];const u=await ei(s,0,Tr(a,s,c),Ur);if(!u){se(gt(a,s,d,c,null),"ensemble: ");return{candidate:d+1,stance:c.
-key,solution:null,reviews:[],final:{readiness:{state:"incomplete",blocked:[],incomplete:["The solver failed."]}}}}dt(a,s,
-{summary:u.approach||u.answer,claims:[],tests:[],questions:[]});await ni(0,s.L);se(gt(a,s,d,c,u),"ensemble: ");const l=await parallel(
-a.ensemble.lenses.map(y=>()=>ai(s,y,u,d)));const g=l.flatMap((y,p)=>!y||y.complete!==true||y.snapshotTree!==(a.pos[s.L].
-tree?.hash||"")?[`Missing or stale ${a.ensemble.lenses[p].lens} review.`]:[]);if(a.mode==="implement"&&!a.pos[s.L].tree)
-g.push("No measured snapshot tree.");const f=Pn(a,s.L,0,[],[],g);for(const y of l.filter(Boolean)){if(y.verdict!=="sound"||
-(y.defects||[]).some(p=>["blocker","major"].includes(p.severity)))f.blocked.push("An independent reviewer found an unres\
-olved defect.");for(const p of a.criteria){const m=(y.criteria||[]).filter(h=>h.criterion===p.id);if(m.length!==1||!m[0].
-note)f.incomplete.push(`Review did not evidence criterion ${p.id}.`);else if(m[0].status!=="met")f.blocked.push(`Review \
-did not confirm criterion ${p.id}.`)}}f.state=f.blocked.length?"blocked":f.incomplete.length?"incomplete":"ready";se(Ir(
-a,d,l,f),"ensemble: ");return{candidate:d+1,stance:c.key,solution:u,reviews:l.map((y,p)=>({lens:a.ensemble.lenses[p].lens,
-...y||{missing:true}})),runDir:a.run.runDir,mode:a.mode,task:a.task,final:{author:s.L,model:s.name,worktree:s.wt,post:F(
-a,s.L,0),snapshotRef:a.mode==="implement"?`refs/council/${a.run.runId}/${s.L}-r0`:null,snapshotTree:a.pos[s.L].tree?.hash||
-null,diff:a.mode==="implement"?`${a.run.room}/r0/${s.L}.diff`:null,suite:a.pos[s.L].suite,criteria:a.pos[s.L].criteria,readiness:f},
-delivery:{status:f.state==="ready"&&a.mode==="implement"?"pending":"not-ready"}}}));const n=t.filter(s=>s.solution);const r=a.
-ensemble.compare;const i=`${V(a,99)}
+return W({key:e.standIn?`${e.L}-${i}-${e.key}`:`${e.L}-${i}`,threadKey:e.standIn?`${e.L}-${e.key}`:e.L,configKey:e.L,fresh:!!e.
+threadless,vendor:e.vendor,model:e.model,effort:e.effort,role:"seat",who:e.name,sandbox:"workspace-write",cwd:e.wt,writable:[
+a.run.room,...a.tier?[`${a.run.runDir}/jobs`,`${a.run.runDir}/logs`]:[]],timeoutKind:Sr(t),...k&&typeof t==="number"?{recoveryPost:F(
+a,e.L,t)}:{}},n,r,o,s)}function ti(e,t){const n=On(a,e,t.map(i=>a.byId[i]));const r=x(e);return parallel(a.panel.map((i,o)=>()=>De(
+a.panel,o,"a panel member",s=>s.vendor==="claude"&&!k?L(n,{label:`panel ${r}: ${s.key}`,phase:Y(e),schema:kt,model:s.model,
+effort:s.effort},"panel",s.name):W({key:`panel-${B(a,s)}-${r}`,threadKey:`panel-${B(a,s)}-${r}`,configKey:`panel-${B(a,s)}`,
+fresh:true,vendor:s.vendor,model:s.model,effort:s.effort,role:"panel",who:s.name,sandbox:"read-only",cwd:a.run.repoRoot,
+writable:[],timeoutKind:"panel"},n,kt,`panel ${r}: ${s.key}`,Y(e)))))}function Lt(e,t,n,r=false){return L(Dn(a,e,t,n),{label:`\
+check ${x(t)}:${e}${r?" (retry)":""}`,phase:Y(t),schema:$t,model:a.checkModel,effort:"medium"},"checker")}async function ni(e,t,n={}){
+const r=a.challenges.filter(p=>p.round===e);const i=[...new Set([...r.filter(p=>et(a.byId[p.claim])).map(p=>p.claim),...n.
+panel||[]])];const o=[...new Set([...r.filter(p=>!et(a.byId[p.claim])).map(p=>p.claim),...n.tests||[]])];const s=t?[t]:dn(
+a).map(p=>p.L);const d=(Qn(a).find(p=>s.includes(p.seat))||{seat:s[0]}).seat;const c=p=>s.includes(p.target)?p.target:d;
+const u=t?[]:a.ledger.filter(p=>p.kind==="test"&&p.round===e&&!p.withdrawn&&!s.includes(p.author)).map(p=>p.id);const l=s.
+map(p=>({Y:p,items:_n(a,p,e,[...o.filter(m=>c(a.byId[m])===p),...p===d?u.filter(m=>!o.includes(m)):[]])}));const g=l.map(
+p=>()=>Lt(p.Y,e,p.items));if(i.length)g.push(()=>ti(e,i));if(i.length)log(`${x(e)}: ${i.length} disputed load-bearing cl\
+aim(s) to the panel: ${i.join(", ")}`);const f=await parallel(g);const y=l.map((p,m)=>m).filter(p=>!f[p]);if(y.length){const p=await parallel(
+y.map(m=>()=>Lt(l[m].Y,e,l[m].items,true)));y.forEach((m,h)=>{if(p[h]){f[m]=p[h];a.notes.push(`The check of ${l[m].Y} in\
+ ${x(e)} failed once; a second checker completed it.`)}})}l.forEach((p,m)=>Un(a,p.Y,e,f[m],p.items));if(i.length)Kn(a,i,
+f[l.length]||[]);for(const p of s)Gn(a,p,e)}function ri(e){const t=In(a,e);const n=`spec ${e.lens}: ${e.key}`;if(e.vendor===
+"claude"&&!k)return L(t,{label:n,phase:"Spec",schema:xt,model:e.model,effort:e.effort},"spec",e.name);return W({key:`spe\
+c-${e.lens}`,threadKey:`spec-${e.lens}`,configKey:`spec-${e.lens}`,fresh:true,vendor:e.vendor,model:e.model,effort:e.effort,
+role:"spec",who:e.name,sandbox:"read-only",cwd:a.run.repoRoot,writable:[],timeoutKind:"spec"},t,xt,n,"Spec")}async function ii(){
+if(!a.specReviewers.length)return null;phase("Spec");a.spec.ran=true;const e=await parallel(a.specReviewers.map((o,s)=>()=>De(
+a.specReviewers,s,`the ${o.lens} spec reviewer`,ri)));a.specReviewers.forEach((o,s)=>{if(e[s])Zn(a,o,e[s]);else a.notes.
+push(`The spec review's ${o.lens} reviewer (${o.name}) returned nothing.`)});log(`spec: ${a.specReviewers.map(o=>`${o.lens}\
+ ${a.spec.reviews[o.lens]?M(a.spec.findings.filter(s=>s.lens===o.lens).length,"finding"):"failed"}`).join(", ")}`);if(!a.
+spec.findings.length)return null;const t=An(a,a.spec.findings);Yn(a,await parallel(a.panel.map((o,s)=>()=>De(a.panel,s,"\
+a panel member",d=>d.vendor==="claude"&&!k?L(t,{label:`panel spec: ${d.key}`,phase:"Spec",schema:jt,model:d.model,effort:d.
+effort},"panel",d.name):W({key:`panel-${B(a,d)}-spec`,threadKey:`panel-${B(a,d)}-spec`,configKey:`panel-${B(a,d)}`,fresh:true,
+vendor:d.vendor,model:d.model,effort:d.effort,role:"panel",who:d.name,sandbox:"read-only",cwd:a.run.repoRoot,writable:[],
+timeoutKind:"panel"},t,jt,`panel spec: ${d.key}`,"Spec")))));const{todo:n,open:r}=Sn(a);log(`spec: ${a.spec.findings.map(
+o=>`${o.id} (${o.lens}) ${Re(o.statement,120)}: ${o.status}`).join("; ")}`);if(a.specAsk&&r.length)return r;if(!n.length)
+return null;const i=await L(Cn(a,n),{label:"spec amend",phase:"Spec",schema:Lr,model:"opus",effort:"medium",measures:true},
+"spec");if(!i){a.notes.push("The spec amendment failed; the criteria stand as setup wrote them.");return null}if(er(a,i,
+n)){log(`spec: criteria now ${a.criteria.map(o=>o.id).join(", ")}${a.spec.assumptions.length?`; assumed ${a.spec.assumptions.
+map(o=>o.id).join(", ")}`:""}`)}return null}async function si(){phase("Setup");const e=await L(Ln(a),{label:"setup",phase:"\
+Setup",schema:Mr,model:"opus",effort:"medium"},"setup");if(e&&e.status==="needs-plan")return ir(a,e.planMissing,e.runDir);
+if(e&&e.status==="preflight"){const i=(e.preflight||[]).filter(o=>o&&!o.ok);return sr(a,i.length?i:[{vendor:"?",ok:false,
+error:e.error||"the preflight check did not pass"}])}if(!e||e.status==="error"||!e.runDir){return Te(a,"failed",e?e.error||
+"setup returned no run directory":"the setup agent failed")}a.run={runId:e.runId,runDir:e.runDir,repoRoot:e.repoRoot,room:`${e.
+runDir}/room`};if(!a.modeGiven&&ce.includes(e.mode)&&e.mode!==a.mode){log(`setup chose mode ${e.mode} (the task's wordin\
+g suggested ${a.mode})`);a.mode=e.mode;a.postWords=qe[a.mode]}if(e.status==="dirty"){return Te(a,"blocked",`the working \
+tree has uncommitted changes to tracked files (${e.dirty.slice(0,10).join(", ")}). Seats work from HEAD and would not se\
+e them. Commit or stash first, or rerun with allowDirty: true`,{dirty:e.dirty})}a.criteria=(e.criteria||[]).filter(i=>i&&
+i.id&&i.text);a.refs=(e.refs||[]).filter(i=>i&&typeof i.path==="string"&&i.path.startsWith(`${a.run.runDir}/refs/`)).map(
+i=>({source:String(i.source||""),path:i.path,inWorktrees:!!i.inWorktrees}));if((e.refs||[]).length!==a.refs.length)a.notes.
+push("Setup reported reference documents outside the run's refs/ directory; they were ignored.");if(a.plan.length&&lt(a)<
+a.plan.length)a.notes.push(`${M(a.plan.length,"plan document")} given, but setup snapshotted only ${lt(a)}.`);a.verify=String(
+e.verify||"").trim();const t=qn(a,a.criteria,a.verify);if(t.length)return Te(a,"failed",`setup did not keep what was sup\
+plied: ${t.join("; ")}. Rerun; if it recurs, check that the supplied criteria and verification command are usable as giv\
+en`);a.baselineOk=a.mode!=="implement"||!a.verify||e.baselinePasses;if(!a.baselineOk)a.baselineNote=v(e.baselineNote,300)||
+"no reason given";const n=qt(a.lineup.length,Le(a.run.runId));a.seats=a.letters.map((i,o)=>({L:i,...a.lineup[n[o]],wt:`${a.
+run.runDir}/wt/${i}`,active:true}));for(const i of a.seats)a.behaviour[i.L]={turns:[],capitulations:[],ignored:[]};log(`\
+council: mode=${a.mode}, ${a.seats.length} seats, up to ${a.rounds} debate rounds, consensus at ${cn(a)}${ln(a)?` incl. ${hn(
+a)}`:""}, escalate at ${un(a)}`);log(`seats (hidden from the seats): ${a.seats.map(i=>`${i.L}=${i.name}/${i.effort}`).join(
+", ")}`);log(`room: ${a.run.room} · criteria: ${a.criteria.map(i=>i.id).join(", ")||"none"} · verify: ${a.verify||"non\
+e"}`);if(a.refs.length)log(`reference documents: ${a.refs.map(i=>i.source).join(", ")}`);const r=await ii();if(r)return rr(
+a,r);return null}return await Zr(async()=>a.raw.explain?pr(a,Jr()):oi());async function oi(){const e=await si();if(e)return e;
+for(const s of a.seats)dt(a,s,{summary:"Candidate pending.",claims:[],tests:[],questions:[]});const t=await parallel(a.seats.
+map((s,d)=>async()=>{const c=a.ensemble.stances[d];const u=await ei(s,0,Tr(a,s,c),Ur);if(!u){se(gt(a,s,d,c,null),"ensemb\
+le: ");return{candidate:d+1,stance:c.key,solution:null,reviews:[],final:{readiness:{state:"incomplete",blocked:[],incomplete:[
+"The solver failed."]}}}}dt(a,s,{summary:u.approach||u.answer,claims:[],tests:[],questions:[]});await ni(0,s.L);se(gt(a,
+s,d,c,u),"ensemble: ");const l=await parallel(a.ensemble.lenses.map(y=>()=>ai(s,y,u,d)));const g=l.flatMap((y,p)=>!y||y.
+complete!==true||y.snapshotTree!==(a.pos[s.L].tree?.hash||"")?[`Missing or stale ${a.ensemble.lenses[p].lens} review.`]:
+[]);if(a.mode==="implement"&&!a.pos[s.L].tree)g.push("No measured snapshot tree.");const f=Pn(a,s.L,0,[],[],g);for(const y of l.
+filter(Boolean)){if(y.verdict!=="sound"||(y.defects||[]).some(p=>["blocker","major"].includes(p.severity)))f.blocked.push(
+"An independent reviewer found an unresolved defect.");for(const p of a.criteria){const m=(y.criteria||[]).filter(h=>h.criterion===
+p.id);if(m.length!==1||!m[0].note)f.incomplete.push(`Review did not evidence criterion ${p.id}.`);else if(m[0].status!==
+"met")f.blocked.push(`Review did not confirm criterion ${p.id}.`)}}f.state=f.blocked.length?"blocked":f.incomplete.length?
+"incomplete":"ready";se(Ir(a,d,l,f),"ensemble: ");return{candidate:d+1,stance:c.key,solution:u,reviews:l.map((y,p)=>({lens:a.
+ensemble.lenses[p].lens,...y||{missing:true}})),runDir:a.run.runDir,mode:a.mode,task:a.task,final:{author:s.L,model:s.name,
+worktree:s.wt,post:F(a,s.L,0),snapshotRef:a.mode==="implement"?`refs/council/${a.run.runId}/${s.L}-r0`:null,snapshotTree:a.
+pos[s.L].tree?.hash||null,diff:a.mode==="implement"?`${a.run.room}/r0/${s.L}.diff`:null,suite:a.pos[s.L].suite,criteria:a.
+pos[s.L].criteria,readiness:f},delivery:{status:f.state==="ready"&&a.mode==="implement"?"pending":"not-ready"}}}));const n=t.
+filter(s=>s.solution);const r=a.ensemble.compare;const i=`${V(a,99)}
 Compare these independent candidates and reviews. Your ranking is advisory: do not apply or merge code. Missing reviews \
 and failed verification remain gaps. Prefer evidenced correctness, then simplicity; state disagreements and a concrete m\
 erge plan. Never describe a blocked candidate as ready.

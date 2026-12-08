@@ -122,8 +122,8 @@ council",tier:t.tier||null,simple:s,escalation:t.escalation||null,checkModel:r==
 return{...e,postWords:Ke[e.mode],run:null,seats:[],criteria:[],verify:"",refs:[],baselineOk:true,baselineNote:"",ledger:[],
 byId:{},challenges:[],adoptions:[],votes:{},ballots:{},questions:[],pendingQ:[],pos:{},behaviour:{},testResults:{},notes:[],
 seatNotes:{},processNotes:[],turnLog:[],relayFailures:[],longPosts:[],inContention:null,dropped:[],declined:[],lastRound:0,
-blocked:{},exhausted:{},vendorTimes:[],spec:{ran:false,reviews:{},findings:[],applied:[],assumptions:[],answered:[],before:null},
-auditedTag:null,factory:null,build:null,milestones:null}}function me(e){return{turnLog:e.turnLog.slice(),processNotes:e.
+blocked:{},exhausted:{},fixStandIns:{},vendorTimes:[],spec:{ran:false,reviews:{},findings:[],applied:[],assumptions:[],answered:[],
+before:null},auditedTag:null,factory:null,build:null,milestones:null}}function me(e){return{turnLog:e.turnLog.slice(),processNotes:e.
 processNotes.slice(),notes:e.notes.slice(),relayFailures:e.relayFailures.slice(),vendorTimes:e.vendorTimes.slice(),exhausted:{
 ...e.exhausted||{}}}}function lt(e){return[...e.lineup,...e.panel,...e.specReviewers,...e.auditors,...e.ensemble?[e.ensemble.
 compare]:[],...e.host==="codex"?Object.values(e.roles).map(t=>E(e.host,t)):[]].filter(Ze)}function ge(e){return[...new Set(

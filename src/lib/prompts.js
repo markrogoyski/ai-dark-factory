@@ -1111,7 +1111,7 @@ Change nothing else: ${last ? 'this is the last pass, and ' : ''}${simple ? 'the
 }
 
 function auditFixPrompt(S, W, todo) {
-  if (external(W)) return `${resumedPreamble(S, W, 'I')}\n${auditFixBody(S, W, todo)}`
+  if (external(W) && !W.threadless) return `${resumedPreamble(S, W, 'I')}\n${auditFixBody(S, W, todo)}`
   return `${tierProfile(S).simple ? simpleIntro(S) : tierProfile(S).feature ? buildIntro(S) : protocol(S, W.L)}\n${taskBlock(S, 'I')}\n${workspaceBlock(S, W, 'I')}${notesBlock(S, W)}\n${auditFixBody(S, W, todo)}`
 }
 
@@ -1119,7 +1119,7 @@ function auditFixPrompt(S, W, todo) {
 // neutral check of exactly those items, with no further review.
 function auditRefixPrompt(S, W, todo) {
   const P = tierProfile(S)
-  const head = external(W) ? resumedPreamble(S, W, 'L')
+  const head = external(W) && !W.threadless ? resumedPreamble(S, W, 'L')
     : `${P.simple ? simpleIntro(S) : P.feature ? buildIntro(S) : protocol(S, W.L)}\n${taskBlock(S, 'L')}\n${workspaceBlock(S, W, 'L')}${notesBlock(S, W)}`
   return `${head}
 # Second audit fix pass

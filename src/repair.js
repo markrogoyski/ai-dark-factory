@@ -67,7 +67,7 @@ async function boundedAudit(W, o) {
     }
     previous = signature
     const tag = `repair${pass + 1}`
-    const fix = await seatTurn(W, tag, boundedRepairPrompt(S, W, todo, tag, pass + 1, policy.maxPasses), o.fixSchema || SYNTH_SCHEMA)
+    const fix = await fixTurn(W, tag, X => boundedRepairPrompt(S, X, todo, tag, pass + 1, policy.maxPasses), o.fixSchema || SYNTH_SCHEMA)
     audit.fixPass = true; audit.fixResult = fix
     if (!fix) { audit.gaps.push('The repair turn failed.'); milestone(`${W.name}'s repair pass ${pass + 1} failed.`, 'audit: '); return audit }
     S.pos[W.L] = { ...S.pos[W.L], summary: fix.summary || S.pos[W.L].summary, post: postPath(S, W.L, tag) }
