@@ -1371,6 +1371,14 @@ describe('the factory', () => {
     // A criterion the user rewrote or dropped through a Pair decision is not setup's loss.
     S.pair = { decisions: [{ id: 'Q1', about: 'C2', kind: 'criterion', drop: true }] }
     assert.deepEqual(L.setupLosses(S, [kept[0]], 'make test && make lint'), [])
+    // A live run: the criteria were supplied with their labels, and a setup question that named C1
+    // and C2 was answered by dropping C2. Setup kept C1 and C3 without the labels.
+    const live = simpleState({ criteria: ['C1: slugify always returns lowercase output.', 'C2: slugify keeps acronyms.', 'C3: npm test passes.'] })
+    const back = [{ id: 'C1', text: 'slugify always returns lowercase output. (Per Q1, acronyms too.)' }, { id: 'C3', text: 'npm test passes.' }]
+    live.S.pair = { decisions: [{ id: 'Q1', about: 'none', kind: 'setup', question: 'C1 and C2 conflict. Which one wins?', answer: 'Always lowercase: drop C2.' }] }
+    assert.deepEqual(L.setupLosses(live.S, back, ''), [])
+    live.S.pair = { decisions: [] }
+    assert.deepEqual(L.setupLosses(live.S, back, ''), ['supplied criterion 2 ("C2: slugify keeps acronyms.")'])
   })
 
   test('the brief snapshot is recognised by its refs/ path when setup misquotes its source', () => {

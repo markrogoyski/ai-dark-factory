@@ -3343,7 +3343,7 @@ test('the user\'s answer to a question the panel answered at the stop being resu
   assert.deepEqual(earlier.unknown, ['Q1 (answered by the panel at an earlier stop; only a new run can change it)'])
 })
 
-test('natively, a resume that overrules an earlier stop\'s panel answer is refused at the stop being resumed, with the replay unchanged', async () => {
+test('natively, an overrule replays at its own stop on a later resume; one added only later changes that stop\'s answer hash', async () => {
   // Stop 1: the panel answers Q1 and leaves Q2. Stop 2: the author asks Q3 in the first code turn.
   const answer = (v, call) => /-propose:/.test(call.label)
     ? { ...v, answers: [{ id: 'Q1', answer: 'Keep the flag.', criterion: '', drop: false, confidence: 'high', reason: 'The task says so.' },
@@ -3351,16 +3351,38 @@ test('natively, a resume that overrules an earlier stop\'s panel answer is refus
     : { ...v, checks: [{ id: 'Q1', agree: true, reason: 'Agreed.' }, { id: 'Q2', agree: false, reason: 'Unclear.' }] }
   const author = (a, call) => call.label === 'pair-design-1' ? { ...a, status: 'needs-user', summary: 'Choices.', questions: ['Keep the flag?', 'Rename it?'] }
     : /^pair-code/.test(call.label) && !/answered/.test(call.label) ? { ...a, status: 'needs-user', summary: 'A choice.', questions: ['Split it?'] } : a
-  const second = await run({ native: true, author, arbiter: answer, args: { clarifications: [{ id: 'Q2', answer: 'No.' }] } })
-  assert.equal(second.result.status, 'needs-user')
-  assert.deepEqual(second.result.questions.map(q => q.id), ['Q3'])
-  const { result } = await run({ native: true, author, arbiter: answer, args: { clarifications: [{ id: 'Q1', answer: 'Drop the flag.' }, { id: 'Q2', answer: 'No.' }, { id: 'Q3', answer: 'Yes.' }] } })
-  assert.equal(result.status, 'needs-user')
-  assert.deepEqual(result.questions.map(q => q.id), ['Q3'])
-  assert.match(result.stopReason, /Unknown: Q1 \(answered by the panel at an earlier stop; only a new run can change it\)/)
-  // The replay of stop 1 kept the panel's answer, so its resume check matched.
-  assert.deepEqual(result.decisions.map(d => [d.id, d.by, d.answer]), [['Q1', 'panel', 'Keep the flag.'], ['Q2', undefined, 'No.']])
-  assert.equal(result.arbitrations[0].overruled, undefined)
+  const go = clarifications => run({ native: true, author, arbiter: answer, args: { clarifications } })
+  // Stop 1 is keyed by the question it left for the user, Q2.
+  const hashAt = (r, id) => { const h = r.calls.find(c => c.label === `resume-check ${id}`)?.prompt.match(/--answers '([^']+)'/)?.[1]; assert.ok(h, `no resume check at ${id}`); return h }
+  const Q1 = { id: 'Q1', answer: 'Drop the flag.' }, Q2 = { id: 'Q2', answer: 'No.' }, Q3 = { id: 'Q3', answer: 'Yes.' }
+  // The overrule given at stop 1 replays there on the resume past stop 2, with the same answer hash.
+  const first = await go([Q1, Q2])
+  assert.deepEqual([first.result.status, first.result.questions.map(q => q.id)], ['needs-user', ['Q3']])
+  const both = await go([Q1, Q2, Q3])
+  assert.equal(both.result.status, 'done')
+  assert.equal(hashAt(both, 'Q2'), hashAt(first, 'Q2'))
+  assert.deepEqual(both.result.decisions.map(d => [d.id, d.by, d.answer, d.overrules?.answer]),
+    [['Q1', undefined, 'Drop the flag.', 'Keep the flag.'], ['Q2', undefined, 'No.', undefined], ['Q3', undefined, 'Yes.', undefined]])
+  // Added only at stop 2, it changes stop 1's answer hash, which the resume check refuses.
+  const plain = await go([Q2])
+  const late = await go([Q1, Q2, Q3])
+  assert.notEqual(hashAt(late, 'Q2'), hashAt(plain, 'Q2'))
+})
+
+// A panel answer given without a stop can only be changed by a new run: a later stop refuses it.
+test('an answer to a question the panel settled without a stop is refused at a later stop', async () => {
+  const author = (a, call) => call.label === 'pair-design-1' ? { ...a, status: 'needs-user', summary: 'A choice.', questions: ['Keep the flag?'] }
+    : /^pair-code/.test(call.label) && !/answered/.test(call.label) ? { ...a, status: 'needs-user', summary: 'A choice.', questions: ['Split it?'] } : a
+  const arbiter = (v, call) => /Q1-propose:/.test(call.label) ? { ...v, answers: [{ id: 'Q1', answer: 'Keep the flag.', criterion: '', drop: false, confidence: 'high', reason: 'Yes.' }] }
+    : /Q1-check:/.test(call.label) ? { ...v, checks: [{ id: 'Q1', agree: true, reason: 'Agreed.' }] }
+    : /-propose:/.test(call.label) ? { ...v, answers: [] } : { ...v, checks: [] }
+  for (const native of [false, true]) {
+    const { result } = await run({ native, author, arbiter, args: { clarifications: [{ id: 'Q1', answer: 'Drop the flag.' }, { id: 'Q2', answer: 'Yes.' }] } })
+    assert.equal(result.status, 'needs-user')
+    assert.deepEqual(result.questions.map(q => q.id), ['Q2'])
+    assert.match(result.stopReason, /Unknown: Q1 \(answered by the panel at an earlier stop; only a new run can change it\)/)
+    assert.deepEqual(result.decisions.map(d => [d.id, d.by]), [['Q1', 'panel']])
+  }
 })
 
 test('when the panel drops every supplied criterion, the stop says the panel did', async () => {

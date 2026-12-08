@@ -1615,49 +1615,50 @@ ication review from ${$.join(", ")}`);c.push(...o);const x=l.length?"blocked":c.
 blocked:l,incomplete:c}}function Pi(e,t,n){const i=[];if(Ne(e)&&!e.refs.some(u=>$n(e,u)))i.push("the goal brief snapshot");
 const s=String(e.raw.verify||"").trim();const o=String(n||"").trim();if(s&&o!==s)i.push(`the verification command \`${y(
 s,200)}\` (setup returned ${o?`\`${y(o,200)}\``:"none"})`);const r=Array.isArray(e.raw.criteria)?e.raw.criteria:[];const d=u=>String(
-u||"").toLowerCase().replace(/\s+/g," ").trim().replace(/[.;:,!]+$/,"");const l=new Set((e.pair?.decisions||[]).filter(u=>u.
-kind==="criterion").map(u=>u.about));const c=new Set;r.forEach((u,h)=>{const p=d(u);if(!p||l.has(`C${h+1}`))return;const w=(t||
-[]).findIndex((g,f)=>!c.has(f)&&g&&d(g.text).includes(p));if(w>=0)c.add(w);else i.push(`supplied criterion ${h+1} ("${y(
-u,200)}")`)});return i}const Ze=e=>e.state==="ready"?"ready: the final version was checked and nothing known stands agai\
-nst it":`${e.state}: ${[...e.blocked,...e.incomplete].join("; ")}`;function go(e,t,n,i){const s=new Map;const o=r=>{if(!s.
-has(r.id))s.set(r.id,{c:r,validity:false,fixed:false,test:false,challenges:[]});return s.get(r.id)};for(const r of e.ledger){
-if(r.withdrawn)continue;if(r.author===t&&r.round===n&&(r.kind==="fact"||r.kind==="verification"))o(r).validity=true;if(r.
-author===t&&r.round===n&&r.kind==="test")o(r).test=true;if(r.kind==="finding"&&!r.judgment&&r.target===t&&r.round===n){const d=o(
-r);d.validity=true;d.fixed=true}if(q(e,r)&&r.target===t&&r.round!==n)o(r).fixed=true}for(const r of i){const d=e.byId[r];
-const l=o(d);if(d.kind==="test")l.test=true;else l.validity=true;l.challenges=e.challenges.filter(c=>c.claim===r&&c.round===
-n)}return[...s.values()]}function we(e,t,n,i){const s=new Set(e.criteria.map(l=>l.id));const o=(i||[]).filter(l=>l&&l.statement);
-const r=l=>(String(l.criterion||"").match(/C\d+/g)||[]).some(c=>s.has(c));const d=o.filter(l=>l.kind==="verification"||!s.
-size||r(l));if(d.length<o.length)e.notes.push(`${t} made ${k(o.length-d.length,"fact claim")} in ${j(n)} that named no a\
-cceptance criterion; not recorded.`);if(d.length>mt)e.notes.push(`${t} made ${d.length} claims in ${j(n)}; only the firs\
-t ${mt} were recorded.`);for(const l of d.slice(0,mt)){Oe(e,{round:n,author:t,kind:l.kind==="verification"?"verification":
-"fact",target:t,statement:l.statement,evidence:l.evidence,criterion:String(l.criterion||"").trim()})}}function Ni(e,t,n,i){
-if(e.mode!=="implement")return;const s=new RegExp(`^T${n}${t}\\d+$`);for(const o of(i||[]).slice(0,10)){if(!o||!o.id)continue;
-if(!s.test(o.id)||e.byId[o.id]){e.notes.push(`Ignored test '${o.id}' from ${t}: bad or duplicate ID.`);continue}Oe(e,{id:o.
-id,round:n,author:t,kind:"test",target:t,statement:o.purpose,evidence:o.command})}}function Fi(e,t,n,i){for(const s of(i||
-[]).slice(0,5)){if(s&&s.question)e.pendingQ.push({round:n,L:t,question:s.question,assumption:s.assumption||""})}}function je(e,t,n,i){
-if(!J(t)&&i&&i.notes)e.seatNotes[t.L]={round:n,text:N(String(i.notes).trim(),fr)}}function Se(e,t,n){for(const i of(n.declined||
-[]).slice(0,12))if(i&&i.ref)e.declined.push({round:t,ref:String(i.ref),why:i.why||""})}function Bi(e,t,n){e.pos[t.L]={round:0,
-summary:n.summary||"",opening:n.summary||"",post:A(e,t.L,0),confidence:n.confidence,stats:null,diffPath:null,statPath:null,
-delta:null,deltaPath:null,deltaRound:null,postWords:null,suite:null,criteria:null,gated:false,gateReasons:[]};je(e,t,0,n);
-we(e,t.L,0,n.claims);Ni(e,t.L,0,n.tests);Fi(e,t.L,0,n.questions)}function yo(e,t,n,i){const s=t.L;const o=!z(e,s);if(!o)
-e.pos[s]={...e.pos[s],round:n,summary:i.summary||e.pos[s].summary,post:A(e,s,n)};je(e,t,n,i);for(const c of(i.findings||
-[]).slice(0,15)){if(!c||!c.statement||!z(e,c.target)||c.target===s)continue;Oe(e,{round:n,author:s,kind:"finding",target:c.
-target,severity:Q[c.severity]?c.severity:"minor",judgment:c.kind==="judgment",statement:c.statement,evidence:c.evidence})}
-const r=[];for(const c of(i.challenges||[]).slice(0,15)){const u=c&&e.byId[P(c.claim)];if(!u||u.author===s||u.judgment||
-u.round===n||r.includes(u.id))continue;e.challenges.push({round:n,by:s,claim:u.id,reason:c.reason||"",evidence:c.evidence||
-""});r.push(u.id)}const d=[];for(const c of(i.concessions||[]).map(P)){const u=e.byId[c];if(u&&u.kind==="finding"&&u.target===
-s){if(!u.conceded)u.concededIn=n;u.conceded=true;d.push(c)}}for(const c of(i.withdrawals||[]).map(P)){const u=e.byId[c];
-if(u&&u.author===s)u.withdrawn=true}const l=o?[]:(i.adopted||[]).filter(c=>c&&ge(e,c.from)&&c.from!==s&&c.idea).slice(0,
-10);for(const c of l)e.adoptions.push({round:n,by:s,from:c.from,idea:c.idea});if(!o)we(e,s,n,i.claims);Ni(e,s,n,i.tests);
-Fi(e,s,n,i.questions);for(const c of(i.seconds||[]).map(P)){const u=e.questions.find(h=>h.id===c);if(u&&!u.raisedBy.includes(
-s)&&!u.seconds.includes(s))u.seconds.push(s)}qi(e,e.votes,n,s,i.vote);e.behaviour[s].turns.push({round:n,reviewing:o,changed:!o&&
-!!i.changed,note:i.changeNote||"",adopted:l.length,basis:o?[]:(i.changeBasis||[]).map(P).filter(c=>e.byId[c]),conceded:d,
-challenged:r})}function qi(e,t,n,i,s){s=s||{};t[n]=t[n]||{};if(z(e,s.ship)){t[n][i]={ship:s.ship,amendments:(s.amendments||
-[]).slice(0,8),reason:s.reason||""};if(e.approval){t[n][i].acceptable=at((s.acceptable||[]).filter(o=>o&&z(e,o.seat)&&o.
-seat!==s.ship),o=>o.seat).map(o=>({seat:o.seat,amendments:(o.amendments||[]).slice(0,8)}))}}else if(ge(e,s.ship)){e.notes.
-push(`${i} voted for ${s.ship} in ${t===e.ballots?`the ballot after round ${n}`:`round ${n}`}, which is out of contentio\
-n; the vote was not counted.`)}}const an={verified:"verified",refuted:"refuted",fabricated:"fabricated",unverifiable:"un\
-resolved"};function wo(e,t,n,i,s){const o=e.pos[t];if(!i){o.assessment={round:n,checked:false,measured:false,missingCriteria:e.
+u||"").toLowerCase().replace(/\s+/g," ").trim().replace(/^c\d+\s*[:.)\]-]\s*/,"").replace(/[.;:,!]+$/,"");const l=new Set(
+(e.pair?.decisions||[]).flatMap(u=>u.kind==="criterion"?[u.about]:u.kind==="setup"||u.kind==="spec"?[u.about,...`${u.question}\
+ ${u.answer}`.match(/\bC\d+\b/g)||[]]:[]));const c=new Set;r.forEach((u,h)=>{const p=d(u);if(!p||l.has(`C${h+1}`))return;
+const w=(t||[]).findIndex((g,f)=>!c.has(f)&&g&&d(g.text).includes(p));if(w>=0)c.add(w);else i.push(`supplied criterion ${h+
+1} ("${y(u,200)}")`)});return i}const Ze=e=>e.state==="ready"?"ready: the final version was checked and nothing known st\
+ands against it":`${e.state}: ${[...e.blocked,...e.incomplete].join("; ")}`;function go(e,t,n,i){const s=new Map;const o=r=>{
+if(!s.has(r.id))s.set(r.id,{c:r,validity:false,fixed:false,test:false,challenges:[]});return s.get(r.id)};for(const r of e.
+ledger){if(r.withdrawn)continue;if(r.author===t&&r.round===n&&(r.kind==="fact"||r.kind==="verification"))o(r).validity=true;
+if(r.author===t&&r.round===n&&r.kind==="test")o(r).test=true;if(r.kind==="finding"&&!r.judgment&&r.target===t&&r.round===
+n){const d=o(r);d.validity=true;d.fixed=true}if(q(e,r)&&r.target===t&&r.round!==n)o(r).fixed=true}for(const r of i){const d=e.
+byId[r];const l=o(d);if(d.kind==="test")l.test=true;else l.validity=true;l.challenges=e.challenges.filter(c=>c.claim===r&&
+c.round===n)}return[...s.values()]}function we(e,t,n,i){const s=new Set(e.criteria.map(l=>l.id));const o=(i||[]).filter(
+l=>l&&l.statement);const r=l=>(String(l.criterion||"").match(/C\d+/g)||[]).some(c=>s.has(c));const d=o.filter(l=>l.kind===
+"verification"||!s.size||r(l));if(d.length<o.length)e.notes.push(`${t} made ${k(o.length-d.length,"fact claim")} in ${j(
+n)} that named no acceptance criterion; not recorded.`);if(d.length>mt)e.notes.push(`${t} made ${d.length} claims in ${j(
+n)}; only the first ${mt} were recorded.`);for(const l of d.slice(0,mt)){Oe(e,{round:n,author:t,kind:l.kind==="verificat\
+ion"?"verification":"fact",target:t,statement:l.statement,evidence:l.evidence,criterion:String(l.criterion||"").trim()})}}
+function Ni(e,t,n,i){if(e.mode!=="implement")return;const s=new RegExp(`^T${n}${t}\\d+$`);for(const o of(i||[]).slice(0,
+10)){if(!o||!o.id)continue;if(!s.test(o.id)||e.byId[o.id]){e.notes.push(`Ignored test '${o.id}' from ${t}: bad or duplic\
+ate ID.`);continue}Oe(e,{id:o.id,round:n,author:t,kind:"test",target:t,statement:o.purpose,evidence:o.command})}}function Fi(e,t,n,i){
+for(const s of(i||[]).slice(0,5)){if(s&&s.question)e.pendingQ.push({round:n,L:t,question:s.question,assumption:s.assumption||
+""})}}function je(e,t,n,i){if(!J(t)&&i&&i.notes)e.seatNotes[t.L]={round:n,text:N(String(i.notes).trim(),fr)}}function Se(e,t,n){
+for(const i of(n.declined||[]).slice(0,12))if(i&&i.ref)e.declined.push({round:t,ref:String(i.ref),why:i.why||""})}function Bi(e,t,n){
+e.pos[t.L]={round:0,summary:n.summary||"",opening:n.summary||"",post:A(e,t.L,0),confidence:n.confidence,stats:null,diffPath:null,
+statPath:null,delta:null,deltaPath:null,deltaRound:null,postWords:null,suite:null,criteria:null,gated:false,gateReasons:[]};
+je(e,t,0,n);we(e,t.L,0,n.claims);Ni(e,t.L,0,n.tests);Fi(e,t.L,0,n.questions)}function yo(e,t,n,i){const s=t.L;const o=!z(
+e,s);if(!o)e.pos[s]={...e.pos[s],round:n,summary:i.summary||e.pos[s].summary,post:A(e,s,n)};je(e,t,n,i);for(const c of(i.
+findings||[]).slice(0,15)){if(!c||!c.statement||!z(e,c.target)||c.target===s)continue;Oe(e,{round:n,author:s,kind:"findi\
+ng",target:c.target,severity:Q[c.severity]?c.severity:"minor",judgment:c.kind==="judgment",statement:c.statement,evidence:c.
+evidence})}const r=[];for(const c of(i.challenges||[]).slice(0,15)){const u=c&&e.byId[P(c.claim)];if(!u||u.author===s||u.
+judgment||u.round===n||r.includes(u.id))continue;e.challenges.push({round:n,by:s,claim:u.id,reason:c.reason||"",evidence:c.
+evidence||""});r.push(u.id)}const d=[];for(const c of(i.concessions||[]).map(P)){const u=e.byId[c];if(u&&u.kind==="findi\
+ng"&&u.target===s){if(!u.conceded)u.concededIn=n;u.conceded=true;d.push(c)}}for(const c of(i.withdrawals||[]).map(P)){const u=e.
+byId[c];if(u&&u.author===s)u.withdrawn=true}const l=o?[]:(i.adopted||[]).filter(c=>c&&ge(e,c.from)&&c.from!==s&&c.idea).
+slice(0,10);for(const c of l)e.adoptions.push({round:n,by:s,from:c.from,idea:c.idea});if(!o)we(e,s,n,i.claims);Ni(e,s,n,
+i.tests);Fi(e,s,n,i.questions);for(const c of(i.seconds||[]).map(P)){const u=e.questions.find(h=>h.id===c);if(u&&!u.raisedBy.
+includes(s)&&!u.seconds.includes(s))u.seconds.push(s)}qi(e,e.votes,n,s,i.vote);e.behaviour[s].turns.push({round:n,reviewing:o,
+changed:!o&&!!i.changed,note:i.changeNote||"",adopted:l.length,basis:o?[]:(i.changeBasis||[]).map(P).filter(c=>e.byId[c]),
+conceded:d,challenged:r})}function qi(e,t,n,i,s){s=s||{};t[n]=t[n]||{};if(z(e,s.ship)){t[n][i]={ship:s.ship,amendments:(s.
+amendments||[]).slice(0,8),reason:s.reason||""};if(e.approval){t[n][i].acceptable=at((s.acceptable||[]).filter(o=>o&&z(e,
+o.seat)&&o.seat!==s.ship),o=>o.seat).map(o=>({seat:o.seat,amendments:(o.amendments||[]).slice(0,8)}))}}else if(ge(e,s.ship)){
+e.notes.push(`${i} voted for ${s.ship} in ${t===e.ballots?`the ballot after round ${n}`:`round ${n}`}, which is out of c\
+ontention; the vote was not counted.`)}}const an={verified:"verified",refuted:"refuted",fabricated:"fabricated",unverifiable:"\
+unresolved"};function wo(e,t,n,i,s){const o=e.pos[t];if(!i){o.assessment={round:n,checked:false,measured:false,missingCriteria:e.
 criteria.map(u=>u.id),missingItems:s.map(u=>u.c.id)};e.notes.push(`The check of ${t} in ${j(n)} failed; its claims stay \
 unchecked.`);return}const r=new Set((i.rulings||[]).map(u=>P(u.claim)));const d=new Set((i.criteria||[]).map(u=>u.criterion));
 o.assessment={round:n,checked:true,measured:!!(i.measured&&i.suite&&i.suite.ran),missingCriteria:e.criteria.map(u=>u.id).
@@ -1847,16 +1848,16 @@ ${e.story.map((t,n)=>`${n+1}. ${t}`).join("\n")}`:""}function tt(e){if(!e.notes.
 
 ${e.notes.slice(0,12).map(t=>`- ${y(t,300)}`).join("\n")}`+(e.notes.length>12?`
 - … ${e.notes.length-12} more in \`notes\``:"")}function Xi(e,t,n,i){const s=e.declined.filter(d=>(d.round==="I"||d.round===
-"L")&&P(d.ref)===t.id).at(-1);const o=(i.addressed||[]).find(d=>P(d.ref)===t.id);const r=[];if(t.kind==="test"){const d=i.
-testsAtAudit[t.id],l=(e.testResults[t.id]||{})[n];r.push(t.status==="open"?"not ruled on":t.status==="verified"?"a valid\
- test":kt(t,e.host==="codex"?"the independent panel":void 0));if(d)r.push(`${d} on the audited version${i.fixPass&&l?`, ${l}\
- after the fix`:""}`)}else if(t.judgment){r.push(t.ruledBy.startsWith("panel")?`the panel split, so it stays a judgment \
-call: ${y(t.note,200)}`:"a suggestion to the author, not adjudicated");if(o)r.push(`taken: ${y(o.how,160)}`)}else if(t.status===
-"open"){r.push(t.round==="J"?"not adjudicated (minor, raised after the last fix)":"not ruled on")}else{r.push(kt(t,e.host===
-"codex"?"the independent panel":void 0));if(t.fixed)r.push(L(e).architecture?`fixed in the ${t.fixedIn==="L"?"second ":""}\
-revision`:`fixed in the ${t.fixedIn==="L"?"second ":""}audit fix pass`);else if(q(e,t))r.push("still stands against the \
-final version")}if(s)r.push(`declined by the author: ${y(s.why,200)||"no reason given"}`);return r.join("; ")}function Lt(e,t,n){
-if(!n||!n.ran)return"";if(n.cycles)return`
+"L")&&P(d.ref)===t.id&&!(d.round==="I"&&t.fixed&&t.fixedIn==="L")).at(-1);const o=(i.addressed||[]).find(d=>P(d.ref)===t.
+id);const r=[];if(t.kind==="test"){const d=i.testsAtAudit[t.id],l=(e.testResults[t.id]||{})[n];r.push(t.status==="open"?
+"not ruled on":t.status==="verified"?"a valid test":kt(t,e.host==="codex"?"the independent panel":void 0));if(d)r.push(`${d}\
+ on the audited version${i.fixPass&&l?`, ${l} after the fix`:""}`)}else if(t.judgment){r.push(t.ruledBy.startsWith("pane\
+l")?`the panel split, so it stays a judgment call: ${y(t.note,200)}`:"a suggestion to the author, not adjudicated");if(o)
+r.push(`taken: ${y(o.how,160)}`)}else if(t.status==="open"){r.push(t.round==="J"?"not adjudicated (minor, raised after t\
+he last fix)":"not ruled on")}else{r.push(kt(t,e.host==="codex"?"the independent panel":void 0));if(t.fixed)r.push(L(e).
+architecture?`fixed in the ${t.fixedIn==="L"?"second ":""}revision`:`fixed in the ${t.fixedIn==="L"?"second ":""}audit f\
+ix pass`);else if(q(e,t))r.push("still stands against the final version")}if(s)r.push(`declined by the author: ${y(s.why,
+200)||"no reason given"}`);return r.join("; ")}function Lt(e,t,n){if(!n||!n.ran)return"";if(n.cycles)return`
 
 ### Independent review
 

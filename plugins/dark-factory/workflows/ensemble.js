@@ -780,8 +780,9 @@ map(w=>w.L);if(T.length)u.push(`no ratification review from ${T.join(", ")}`);u.
 length?"incomplete":"ready";return{state:I,blocked:c,incomplete:u}}function qn(e,t,n){const r=[];if(z(e)&&!e.refs.some(l=>ut(
 e,l)))r.push("the goal brief snapshot");const i=String(e.raw.verify||"").trim();const o=String(n||"").trim();if(i&&o!==i)
 r.push(`the verification command \`${v(i,200)}\` (setup returned ${o?`\`${v(o,200)}\``:"none"})`);const s=Array.isArray(
-e.raw.criteria)?e.raw.criteria:[];const d=l=>String(l||"").toLowerCase().replace(/\s+/g," ").trim().replace(/[.;:,!]+$/,
-"");const c=new Set((e.pair?.decisions||[]).filter(l=>l.kind==="criterion").map(l=>l.about));const u=new Set;s.forEach((l,g)=>{
+e.raw.criteria)?e.raw.criteria:[];const d=l=>String(l||"").toLowerCase().replace(/\s+/g," ").trim().replace(/^c\d+\s*[:.)\]-]\s*/,
+"").replace(/[.;:,!]+$/,"");const c=new Set((e.pair?.decisions||[]).flatMap(l=>l.kind==="criterion"?[l.about]:l.kind==="\
+setup"||l.kind==="spec"?[l.about,...`${l.question} ${l.answer}`.match(/\bC\d+\b/g)||[]]:[]));const u=new Set;s.forEach((l,g)=>{
 const f=d(l);if(!f||c.has(`C${g+1}`))return;const y=(t||[]).findIndex((p,m)=>!u.has(m)&&p&&d(p.text).includes(f));if(y>=
 0)u.add(y);else r.push(`supplied criterion ${g+1} ("${v(l,200)}")`)});return r}function _n(e,t,n,r){const i=new Map;const o=s=>{
 if(!i.has(s.id))i.set(s.id,{c:s,validity:false,fixed:false,test:false,challenges:[]});return i.get(s.id)};for(const s of e.

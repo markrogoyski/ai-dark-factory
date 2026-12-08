@@ -647,8 +647,9 @@ function pairResumeAnswerCheck(prior, clarifications) {
 
 // The engine's check at a stop. answered: every question at it has a valid answer; incomplete: an
 // unknown or invalid ID, or some of the questions answered; unanswered: nothing for this stop.
-// earlier: the IDs the panel answered at earlier stops. An answer to one is refused, as the
-// standalone runner refuses it (pairResumeAnswerCheck): only this stop's panel answers can be overruled.
+// earlier: the IDs the panel still holds from earlier stops (answered without a stop, or not
+// overruled at one). An answer to one is refused, as the standalone runner refuses it
+// (pairResumeAnswerCheck): only this stop's panel answers can be overruled.
 function pairTakeAnswers(S, earlier = []) {
   const p = S.pair
   const check = pairAnswerCheck(S.pairOptions.answers || [], p.asked.map(q => q.id), p.questions, true)
@@ -693,9 +694,9 @@ function pairApplyDecisions(S, answered, by = '') {
 // user has read the panel's decision in the report: the user's answer replaces the panel's, which
 // the decision keeps under overrules. One the run cannot apply is noted, and the panel's stands.
 function pairOverrule(S, questions, answered) {
-  // Not when the resume carries answers to later stops' questions (held): then this stop is being
-  // replayed, not resumed, and overruling here would change the replay before the stop resumed.
-  if (pairAnswerCheck(S.pairOptions.answers || [], S.pair.asked.map(q => q.id), [], true).held.length) return { user: [], panel: answered }
+  // A replay of an earlier stop applies the overrules its resume applied, since clarifications carry
+  // every earlier answer unchanged; one added only at a later resume changes that stop's answer hash,
+  // and the native resume check refuses it.
   const qs = questions.filter(q => answered.some(a => a.id === q.id))
   const check = pairAnswerCheck(S.pairOptions.answers || [], S.pair.asked.map(q => q.id), qs, true)
   for (const x of check.invalid) S.notes.push(`${x}: the user's answer to a question the panel answered cannot be applied, so the panel's answer stands.`)

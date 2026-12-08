@@ -2176,8 +2176,10 @@ function readiness(S, L, finalRound, raters, reviews, gaps = []) {
 // which the setup prompt says to use exactly. Readiness judges only what setup returned, so a
 // dropped one would never be run or judged. A kept criterion may gain a bracketed note on what a
 // verifier can check instead, so a supplied criterion is kept when some returned criterion
-// contains its text (case, spacing and closing punctuation aside). One the user has since
-// rewritten or dropped through a Pair decision is theirs to change. [] when everything was kept.
+// contains its text (case, spacing, a leading "C1:" label and closing punctuation aside). One the
+// user has since rewritten or dropped through a Pair decision is theirs to change: a criterion
+// question's, or one a setup or spec question names, since setup reruns with that answer.
+// [] when everything was kept.
 function setupLosses(S, criteria, verify) {
   const lost = []
   if (goalFile(S) && !S.refs.some(r => isBriefRef(S, r))) lost.push('the goal brief snapshot')
@@ -2185,8 +2187,9 @@ function setupLosses(S, criteria, verify) {
   const got = String(verify || '').trim()
   if (want && got !== want) lost.push(`the verification command \`${oneLine(want, 200)}\` (setup returned ${got ? `\`${oneLine(got, 200)}\`` : 'none'})`)
   const supplied = Array.isArray(S.raw.criteria) ? S.raw.criteria : []
-  const norm = s => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim().replace(/[.;:,!]+$/, '')
-  const decided = new Set((S.pair?.decisions || []).filter(d => d.kind === 'criterion').map(d => d.about))
+  const norm = s => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim().replace(/^c\d+\s*[:.)\]-]\s*/, '').replace(/[.;:,!]+$/, '')
+  const decided = new Set((S.pair?.decisions || []).flatMap(d => d.kind === 'criterion' ? [d.about]
+    : d.kind === 'setup' || d.kind === 'spec' ? [d.about, ...`${d.question} ${d.answer}`.match(/\bC\d+\b/g) || []] : []))
   const used = new Set()
   supplied.forEach((c, i) => {
     const text = norm(c)
@@ -2997,7 +3000,8 @@ function problemsSection(S) {
 // How an audit finding or test ended, in a few words.
 function auditOutcome(S, c, W, audit) {
   // The latest decline: the second audit fix pass (L) can decline again what the first (I) did.
-  const declined = S.declined.filter(d => (d.round === 'I' || d.round === 'L') && idOf(d.ref) === c.id).at(-1)
+  // A first-pass decline of an item the second pass then fixed no longer applies.
+  const declined = S.declined.filter(d => (d.round === 'I' || d.round === 'L') && idOf(d.ref) === c.id && !(d.round === 'I' && c.fixed && c.fixedIn === 'L')).at(-1)
   const taken = (audit.addressed || []).find(d => idOf(d.ref) === c.id)
   const bits = []
   if (c.kind === 'test') {
@@ -5517,8 +5521,9 @@ function pairResumeAnswerCheck(prior, clarifications) {
 
 // The engine's check at a stop. answered: every question at it has a valid answer; incomplete: an
 // unknown or invalid ID, or some of the questions answered; unanswered: nothing for this stop.
-// earlier: the IDs the panel answered at earlier stops. An answer to one is refused, as the
-// standalone runner refuses it (pairResumeAnswerCheck): only this stop's panel answers can be overruled.
+// earlier: the IDs the panel still holds from earlier stops (answered without a stop, or not
+// overruled at one). An answer to one is refused, as the standalone runner refuses it
+// (pairResumeAnswerCheck): only this stop's panel answers can be overruled.
 function pairTakeAnswers(S, earlier = []) {
   const p = S.pair
   const check = pairAnswerCheck(S.pairOptions.answers || [], p.asked.map(q => q.id), p.questions, true)
@@ -5563,9 +5568,9 @@ function pairApplyDecisions(S, answered, by = '') {
 // user has read the panel's decision in the report: the user's answer replaces the panel's, which
 // the decision keeps under overrules. One the run cannot apply is noted, and the panel's stands.
 function pairOverrule(S, questions, answered) {
-  // Not when the resume carries answers to later stops' questions (held): then this stop is being
-  // replayed, not resumed, and overruling here would change the replay before the stop resumed.
-  if (pairAnswerCheck(S.pairOptions.answers || [], S.pair.asked.map(q => q.id), [], true).held.length) return { user: [], panel: answered }
+  // A replay of an earlier stop applies the overrules its resume applied, since clarifications carry
+  // every earlier answer unchanged; one added only at a later resume changes that stop's answer hash,
+  // and the native resume check refuses it.
   const qs = questions.filter(q => answered.some(a => a.id === q.id))
   const check = pairAnswerCheck(S.pairOptions.answers || [], S.pair.asked.map(q => q.id), qs, true)
   for (const x of check.invalid) S.notes.push(`${x}: the user's answer to a question the panel answered cannot be applied, so the panel's answer stands.`)

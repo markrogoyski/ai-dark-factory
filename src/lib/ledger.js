@@ -73,8 +73,10 @@ function readiness(S, L, finalRound, raters, reviews, gaps = []) {
 // which the setup prompt says to use exactly. Readiness judges only what setup returned, so a
 // dropped one would never be run or judged. A kept criterion may gain a bracketed note on what a
 // verifier can check instead, so a supplied criterion is kept when some returned criterion
-// contains its text (case, spacing and closing punctuation aside). One the user has since
-// rewritten or dropped through a Pair decision is theirs to change. [] when everything was kept.
+// contains its text (case, spacing, a leading "C1:" label and closing punctuation aside). One the
+// user has since rewritten or dropped through a Pair decision is theirs to change: a criterion
+// question's, or one a setup or spec question names, since setup reruns with that answer.
+// [] when everything was kept.
 function setupLosses(S, criteria, verify) {
   const lost = []
   if (goalFile(S) && !S.refs.some(r => isBriefRef(S, r))) lost.push('the goal brief snapshot')
@@ -82,8 +84,9 @@ function setupLosses(S, criteria, verify) {
   const got = String(verify || '').trim()
   if (want && got !== want) lost.push(`the verification command \`${oneLine(want, 200)}\` (setup returned ${got ? `\`${oneLine(got, 200)}\`` : 'none'})`)
   const supplied = Array.isArray(S.raw.criteria) ? S.raw.criteria : []
-  const norm = s => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim().replace(/[.;:,!]+$/, '')
-  const decided = new Set((S.pair?.decisions || []).filter(d => d.kind === 'criterion').map(d => d.about))
+  const norm = s => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim().replace(/^c\d+\s*[:.)\]-]\s*/, '').replace(/[.;:,!]+$/, '')
+  const decided = new Set((S.pair?.decisions || []).flatMap(d => d.kind === 'criterion' ? [d.about]
+    : d.kind === 'setup' || d.kind === 'spec' ? [d.about, ...`${d.question} ${d.answer}`.match(/\bC\d+\b/g) || []] : []))
   const used = new Set()
   supplied.forEach((c, i) => {
     const text = norm(c)

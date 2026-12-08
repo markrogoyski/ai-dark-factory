@@ -150,7 +150,8 @@ function problemsSection(S) {
 // How an audit finding or test ended, in a few words.
 function auditOutcome(S, c, W, audit) {
   // The latest decline: the second audit fix pass (L) can decline again what the first (I) did.
-  const declined = S.declined.filter(d => (d.round === 'I' || d.round === 'L') && idOf(d.ref) === c.id).at(-1)
+  // A first-pass decline of an item the second pass then fixed no longer applies.
+  const declined = S.declined.filter(d => (d.round === 'I' || d.round === 'L') && idOf(d.ref) === c.id && !(d.round === 'I' && c.fixed && c.fixedIn === 'L')).at(-1)
   const taken = (audit.addressed || []).find(d => idOf(d.ref) === c.id)
   const bits = []
   if (c.kind === 'test') {
