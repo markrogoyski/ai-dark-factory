@@ -3281,6 +3281,8 @@ test('at a stop, the panel answers what it is confident of and a second judge ag
     assert.ok(!next.prompt.includes('# Explicit user decisions'), 'a panel answer is not the user\'s')
     assert.match(result.report.markdown, /- Q1 \(about none; asked in pair-design-1\): Keep the flag\? Panel's answer: Keep the flag\. Why: The task says "keep the existing flags"\. Check: The task says so\./)
     assert.doesNotMatch(result.report.markdown, /User decisions:/)
+    // The story says who asked, since no stop line does when the panel settles every question.
+    assert.match(result.report.markdown, /\d+\. (Claude|Codex) \w+ asked Q1; the panel answered Q1 \(Keep the flag\); the run continues\./)
     // The checker sees the proposal; the proposer sees none.
     const [propose, check] = calls.filter(c => c.kind === 'arbiter')
     assert.ok(!propose.prompt.includes('Another judge proposed') && check.prompt.includes('Another judge proposed these answers'))

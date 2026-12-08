@@ -434,7 +434,7 @@ async function pairStop(kind, items, label) {
   // user. Not at setup, before the run exists, nor at the design allowance, which it settles by
   // ruling on the findings (pairArbitrate).
   if (kind !== 'design' && kind !== 'setup' && pairArbiterDue(S, 'questions')) {
-    questions = await pairSettle(questions, label)
+    questions = await pairSettle(questions, label, kind)
     if (!questions.length) return null
   }
   pairMilestone(pairQuestionsLine(S, kind, questions))
@@ -496,7 +496,7 @@ async function pairArbitrate(kind, label) {
 
 // The panel answers a stop's questions: the first judge proposes, the second checks. Applies the
 // answers it settles as decisions (pairArbiterAnswers) and returns the questions left for the user.
-async function pairSettle(questions, label) {
+async function pairSettle(questions, label, kind) {
   const p = S.pair, [proposer, checker] = S.panel, key = questions[0].id, stop = p.stop
   phase('Panel')
   const proposal = await pairArbiterTurn(proposer, `${key}-propose`, { questions })
@@ -513,7 +513,8 @@ async function pairSettle(questions, label) {
   if (user.length) pairApplyDecisions(S, user)
   p.questions = questions.filter(q => left.some(l => l.id === q.id))
   if (p.questions.length) p.stop = stop
-  pairMilestone(`The panel ${answered.length ? `answered ${answered.map(a => `${a.id} (${pairBrief(a.answer, 160)})`).join('; ')}` : 'settled none of the questions'}` +
+  // Who asked comes first: when the panel settles them all, no other line says they were asked.
+  pairMilestone(`${pairAsker(S, kind)} asked ${questions.map(q => q.id).join(', ')}; the panel ${answered.length ? `answered ${answered.map(a => `${a.id} (${pairBrief(a.answer, 160)})`).join('; ')}` : 'settled none of the questions'}` +
     `${left.length ? `${answered.length ? '; it left' : ', leaving'} ${left.map(q => q.id).join(', ')} for the user` : '; the run continues'}` +
     `${user.length ? `; the user's own answer overrules it on ${user.map(a => a.id).join(', ')}` : ''}.`)
   return p.questions

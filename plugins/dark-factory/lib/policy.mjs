@@ -6246,9 +6246,14 @@ function pairReviewLine(S, review, before) {
   return out.join(' ')
 }
 
+// Who asked a stop's questions, as the run story names them.
+function pairAsker(S, kind) {
+  return kind === 'reviewer' ? S.pairOptions.reviewer.name : kind === 'author' ? S.pairOptions.author.name : kind === 'spec' ? 'The spec review' : 'Setup'
+}
+
 function pairQuestionsLine(S, kind, questions) {
   if (kind === 'design') return `${pairDesignStopReason(S)} The run asked the user ${questions.map(q => q.id).join(', ')}: continue the design with a scope decision, start the implementation with the open design findings, or stop.`
-  const who = kind === 'reviewer' ? S.pairOptions.reviewer.name : kind === 'author' ? S.pairOptions.author.name : kind === 'spec' ? 'The spec review' : 'Setup'
+  const who = pairAsker(S, kind)
   return `${who} asked the user ${questions.length === 1 ? 'a question' : `${questions.length} questions`}: ${questions.map(q => `${q.id}${q.about !== 'none' ? ` (about ${q.about})` : ''} ${pairBrief(q.question.split(' Requirements as written:')[0], 200)}`).join('; ')}`.replace(/[^.!?…]$/, '$&.')
 }
 
