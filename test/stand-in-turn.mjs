@@ -1,10 +1,15 @@
 // The shared quota stand-in mechanism (standInTurn) that the audit, the panel, the spec reviewers,
 // the fix passes and Pair's reviewer-side roles run their turns through: when a member's vendor is
 // out of quota, before its turn or because of it, the stand-in its caller picks takes the turn, and
-// the turn runs again at most once. No models; src/lib alone.
+// the turn runs again at most once; then what each caller in src/turns.js keeps and records around
+// it. No models.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { loadLib } from './lib.mjs'
+import { readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { LIB, HANDOFF_LIB } from '../tools/sources.mjs'
 
 const { standInTurn } = loadLib()
 const LIMIT = "You've hit your usage limit."
@@ -41,8 +46,7 @@ test('vendor out before the turn: the stand-in takes it and the member never run
     assert.deepEqual(r.picked, ['astra'], keep)
     assert.deepEqual(out.res, { by: 'sonnet' }, keep)
     assert.equal(out.seat, r.sub, keep)
-    assert.equal(r.group[0], keep === 'slot' ? r.sub : r.group[0], keep)
-    if (keep === 'kept') assert.equal(r.group[0].key, 'astra', 'a stand-in kept elsewhere leaves the group as it was')
+    assert.equal(r.group[0].key, keep === 'slot' ? 'sonnet' : 'astra', keep === 'slot' ? 'the stand-in takes the slot' : 'a stand-in kept elsewhere leaves the group as it was')
   }
 })
 
@@ -110,4 +114,73 @@ test('pick is given the member in the slot when it is asked', async () => {
   const other = { key: 'hydrogen', vendor: 'gemini', name: 'Gemini Hydrogen' }
   await standInTurn(S, group, 0, m => { seen.push(m.key); return null }, async s => { group[0] = other; S.exhausted.gemini = LIMIT; return null })
   assert.deepEqual(seen, ['hydrogen'])
+})
+
+// The callers: what each keeps and records around the shared mechanism. withStandIn and fixTurn
+// from src/turns.js, loaded as the council bundles them, with seatTurn replaced by a fake.
+function turns() {
+  const root = join(dirname(fileURLToPath(import.meta.url)), '..')
+  const source = [...LIB, ...HANDOFF_LIB, 'src/boot.js', 'src/schemas.js', 'src/turns-core.js', 'src/turns.js'].map(f => readFileSync(join(root, f), 'utf8')).join('\n')
+  const logs = []
+  const load = new Function('factoryRuntime', 'agent', 'parallel', 'log', 'phase', 'args', source +
+    '\nreturn { S, withStandIn, fixTurn, fake: f => { seatTurn = f } };')
+  const h = load(undefined, () => { throw new Error('unexpected Claude runtime call') }, jobs => Promise.all(jobs.map(f => f())), l => logs.push(l), () => {}, { task: 'Fix the parser' })
+  return { ...h, logs }
+}
+
+test('withStandIn: the stand-in takes the slot, is noted and logged once, and loses threadless after a turn that succeeds', async () => {
+  const h = turns()
+  h.S.exhausted.codex = LIMIT
+  const members = [astra()]
+  const seen = []
+  const r = await h.withStandIn(members, 0, 'the correctness auditor', async m => { seen.push({ ...m }); return { ok: true } })
+  assert.deepEqual(r, { ok: true })
+  assert.equal(seen.length, 1)
+  assert.equal(seen[0].threadless, true, 'the first turn is told it has no thread')
+  assert.equal(members[0].vendor, 'claude')
+  assert.equal(members[0].threadless, false, 'a later turn may continue its thread')
+  assert.deepEqual(h.S.notes.filter(n => /stood in for Codex Astra/.test(n)), [`${members[0].name} stood in for Codex Astra as the correctness auditor for the rest of the run: Codex's quota ran out (${LIMIT}).`])
+  assert.deepEqual(h.logs.filter(l => /stands in/.test(l)), [`the correctness auditor: ${members[0].name} stands in for Codex Astra`])
+  // A failed turn leaves threadless set.
+  const g = turns()
+  g.S.exhausted.codex = LIMIT
+  const failed = [astra()]
+  assert.equal(await g.withStandIn(failed, 0, 'a panel member', async () => null), null)
+  assert.equal(failed[0].threadless, true)
+})
+
+test('fixTurn: one stand-in per seat, kept in S.fixStandIns and reused, with threadless cleared after a turn that succeeds', async () => {
+  const h = turns()
+  const W = { ...astra(), L: 'C' }
+  const runs = []
+  h.fake(async (X, round, prompt) => {
+    runs.push({ key: X.key, threadless: !!X.threadless, prompt })
+    if (X.vendor === 'codex') { h.S.exhausted.codex = LIMIT; return null }
+    return { fixed: round }
+  })
+  const prompt = X => `fix for ${X.key}`
+  assert.deepEqual(await h.fixTurn(W, 'final3', prompt, {}), { fixed: 'final3' })
+  const sub = h.S.fixStandIns.C
+  assert.equal(sub.vendor, 'claude')
+  assert.equal(sub.threadless, false, 'the kept stand-in continues its thread next time')
+  assert.deepEqual(await h.fixTurn(W, 'final4', prompt, {}), { fixed: 'final4' })
+  assert.deepEqual(runs.map(r => [r.key, r.threadless, r.prompt]), [['astra', false, 'fix for astra'], [sub.key, true, `fix for ${sub.key}`], [sub.key, false, `fix for ${sub.key}`]])
+  assert.equal(h.S.fixStandIns.C.key, sub.key, 'the second pass reused the kept stand-in')
+  assert.equal(h.S.notes.filter(n => n.includes("as the author of C's fix passes")).length, 1, 'noted once')
+  assert.deepEqual(h.logs.filter(l => /stands in/.test(l)), [`fix pass: ${sub.name} stands in for Codex Astra`])
+})
+
+test('fixTurn: a stand-in whose first pass fails is still kept, and takes the next pass without a second note', async () => {
+  const h = turns()
+  h.S.exhausted.codex = LIMIT
+  const W = { ...astra(), L: 'C' }
+  const runs = []
+  let n = 0
+  h.fake(async X => { runs.push([X.key, !!X.threadless]); return n++ === 0 ? null : { fixed: true } })
+  assert.equal(await h.fixTurn(W, 'final3', X => X.key, {}), null)
+  const sub = h.S.fixStandIns.C
+  assert.equal(sub?.vendor, 'claude', 'kept although its pass failed')
+  assert.deepEqual(await h.fixTurn(W, 'final4', X => X.key, {}), { fixed: true })
+  assert.deepEqual(runs, [[sub.key, true], [sub.key, true]], 'the same stand-in, still without a thread')
+  assert.equal(h.S.notes.filter(n => n.includes("as the author of C's fix passes")).length, 1)
 })

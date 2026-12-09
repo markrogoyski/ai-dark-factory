@@ -208,6 +208,7 @@ test('with no Claude model left, the spec review is skipped and the reviewer sto
   assert.ok(r.result.notes.includes(none('the spec reviewer')))
   assert.ok(r.result.notes.includes('The spec review (spec, Codex Astra) returned nothing; the criteria stand as setup wrote them.'))
   assert.ok(r.result.notes.includes(none('the reviewer')))
+  for (const role of ['the spec reviewer', 'the reviewer']) assert.equal(r.result.notes.filter(n => n === none(role)).length, 1, `${role}: noted once`)
   assert.deepEqual(relays(r.calls), ['spec (relay)'])
   assert.equal(r.result.status, 'failed')
   assert.match(r.result.stopReason, /^The reviewer did not complete a review of the current version\. Codex's quota ran out \(You've hit your usage limit\. Try again later\.\), and no Claude model could stand in for Codex Astra: /)
