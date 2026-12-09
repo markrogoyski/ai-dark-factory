@@ -635,24 +635,21 @@ const pairStandInSuffix = a => a.standIn ? `-${a.key}` : ''
 // no budget, so the stand-in takes the review that failed and every later one. `from` names that
 // turn for the notes, the run story and the report.
 async function pairStandInTurn(group, i, role, from, turn) {
-  const replace = () => {
-    const m = group[i], r = pairStandIn(S, m, !!hostRuntime)
-    if (!r) return false
+  const { res } = await standInTurn(S, group, i, m => {
+    const r = pairStandIn(S, m, !!hostRuntime)
+    if (!r) return null
     if (r.why) {
       const note = `No Claude model could stand in for ${m.name} as ${role} after ${VENDOR_NAME[m.vendor]}'s quota ran out: ${r.why}.`
       if (!S.notes.includes(note)) S.notes.push(note)
-      return false
+      return null
     }
     group[i] = r.seat
     const x = { role, replaced: m.name, by: r.seat.name, from, vendor: VENDOR_NAME[m.vendor], reason: S.exhausted[m.vendor] }
     ;(S.pair.standIns ||= []).push(x)
     S.notes.push(pairStandInLine(S, x))
     pairMilestone(pairStandInLine(S, x))
-    return true
-  }
-  replace()
-  let res = await turn(group[i])
-  if (!res && replace()) res = await turn(group[i])
+    return r.seat
+  }, turn)
   return res
 }
 

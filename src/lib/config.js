@@ -116,6 +116,20 @@ function claudeStandIn(S, group, m) {
   return hostSeat(S.host, { ...role, ...parseSeat(pick, CLAUDE_EFFORTS.includes(effort) ? effort : 'max'), standIn: true, threadless: true })
 }
 
+// Runs turn(seat) for group[i] when its vendor may be out of quota (S.exhausted), before the turn or
+// because of it. While it is, pick(m) is asked for the Claude stand-in that takes the turn instead of
+// m: the caller keeps and records it and returns it, or returns null when none is admissible. A
+// Claude member is never replaced. The turn runs on the stand-in, else on group[i]; when it fails
+// there and the vendor is out now, pick is asked once more and the turn runs again on its stand-in.
+// Returns the turn's result and the stand-in that took it (null when group[i] did).
+async function standInTurn(S, group, i, pick, turn) {
+  const out = m => !!m && m.vendor !== 'claude' && !!S.exhausted?.[m.vendor]
+  let seat = out(group[i]) ? pick(group[i]) : null
+  let res = await turn(seat || group[i])
+  if (!res && !seat && out(group[i]) && (seat = pick(group[i]))) res = await turn(seat)
+  return { res, seat }
+}
+
 // errorClass 'quota' from the helper; failing that (a relay that left the field empty), the same
 // reading of the error text as jobs.py's error_class.
 function quotaError(r) {

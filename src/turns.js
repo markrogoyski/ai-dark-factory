@@ -120,21 +120,16 @@ function exhaust(vendor, r) {
 // member's place in its group for the rest of the run, and the turn runs on it. A seat keeps its
 // own thread and worktree, so a seat is never replaced; its turns are skipped instead.
 async function withStandIn(members, i, what, turn) {
-  const replace = () => {
-    const m = members[i]
-    if (m.vendor === 'claude' || !S.exhausted[m.vendor]) return false
+  const { res } = await standInTurn(S, members, i, m => {
     const sub = claudeStandIn(S, members, m)
-    if (!sub) { S.notes.push(`No Claude model was left to stand in for ${m.name} as ${what}: the group already has Opus, Sonnet and Fable.`); return false }
+    if (!sub) { S.notes.push(`No Claude model was left to stand in for ${m.name} as ${what}: the group already has Opus, Sonnet and Fable.`); return null }
     members[i] = sub
     S.notes.push(`${members[i].name} stood in for ${m.name} as ${what} for the rest of the run: ${VENDOR_NAME[m.vendor]}'s quota ran out (${S.exhausted[m.vendor]}).`)
     log(`${what}: ${members[i].name} stands in for ${m.name}`)
-    return true
-  }
-  replace()
-  let r = await turn(members[i])
-  if (!r && replace()) r = await turn(members[i])
-  if (r && members[i].threadless) members[i] = { ...members[i], threadless: false }
-  return r
+    return sub
+  }, turn)
+  if (res && members[i].threadless) members[i] = { ...members[i], threadless: false }
+  return res
 }
 
 // A fix pass (the audit's, the second audit's, a repair pass) belongs to the author W, a seat, which
@@ -143,20 +138,16 @@ async function withStandIn(members, i, what, turn) {
 // own, so the findings get their fix rather than standing. It keeps W's place (L, worktree, notes)
 // and takes W's later fix passes too. prompt(X) builds the turn's prompt for whoever takes it.
 async function fixTurn(W, round, prompt, schema) {
-  const standIn = () => {
-    if (W.vendor === 'claude' || !S.exhausted[W.vendor]) return null
+  const { res, seat: X } = await standInTurn(S, [W], 0, () => {
     if (S.fixStandIns[W.L]) return S.fixStandIns[W.L]
     const sub = claudeStandIn(S, [W], W)
     S.fixStandIns[W.L] = sub
     S.notes.push(`${sub.name} stood in for ${W.name} as the author of ${W.L}'s fix passes: ${VENDOR_NAME[W.vendor]}'s quota ran out (${S.exhausted[W.vendor]}).`)
     log(`fix pass: ${sub.name} stands in for ${W.name}`)
     return sub
-  }
-  let X = standIn()
-  let r = await seatTurn(X || W, round, prompt(X || W), schema)
-  if (!r && !X && (X = standIn())) r = await seatTurn(X, round, prompt(X), schema)
-  if (r && X?.threadless) S.fixStandIns[W.L] = { ...X, threadless: false }
-  return r
+  }, X => seatTurn(X, round, prompt(X), schema))
+  if (res && X?.threadless) S.fixStandIns[W.L] = { ...X, threadless: false }
+  return res
 }
 
 const timeoutKindOf = r => r === 0 ? 'solve' : typeof r === 'number' ? 'debate' : r === 'ratify' ? 'ratify' : /^b\d/.test(r) ? 'ballot' : 'final'
