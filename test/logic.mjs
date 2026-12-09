@@ -1481,6 +1481,10 @@ describe('the factory', () => {
       L.needsTier(S, { asked: 'simple', recommended: 'feature' }, { reasons: 'API change' }).forTheOrchestrator,
       L.needsPlan(S, 'the plan', null).forTheOrchestrator, L.auditPrompt(S, S.auditors[0], W, 'H'), res.forTheOrchestrator]) assert.ok(isText(t))
     assert.ok(L.setupPrompt(S).includes('Write 1 to 3 acceptance criteria') && L.needsPlan(S, 'x').forTheOrchestrator.includes('name: "dark-factory:factory"'))
+    const planStop = L.needsPlan(S, 'x')
+    assert.ok(planStop.reason.includes('the run couldn\'t find') && planStop.forTheOrchestrator.startsWith('The run stopped before any work started') && !/council/.test(planStop.reason))
+    assert.ok(L.needsPlan({ ...S, workflowName: 'council' }, 'x').forTheOrchestrator.startsWith('The council stopped before any seat started'))
+    assert.ok(L.briefInputs(S).includes('otherwise planMissing is ""') && L.briefInputs(S).includes('never there'))
     const fix = L.auditFixPrompt(S, W, { upheld: [], disputed: [], failing: [], suggestions: [], suite: 'FAIL x', needed: true })
     assert.ok(fix.startsWith('# How this works') && fix.includes('# Fix pass') && fix.includes('The verification command fails on your version'))
     S.factory.escalation = { from: 'simple', to: 'fix', trigger: 'verify-failed', why: 'it fails', runDir: '/r' }

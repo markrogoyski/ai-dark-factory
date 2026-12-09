@@ -327,7 +327,7 @@ function briefInputs(S) {
 Context: ${S.context || '(none)'}
 Documents: ${JSON.stringify(S.plan)}
 Explicit constraints: ${JSON.stringify({ mode: S.raw.mode, criteria: S.raw.criteria, verify: S.raw.verify })}
-Inspect the repository${S.raw.repo ? ' at ' + S.raw.repo : ''} and the documents relevant to this request. Read only, apart from saving the requested brief. Preserve the user's wording and decisions. If a required document cannot be found, name it in planMissing where provided. Include "testing", "implementation" and "internal design" in delegated. Keep the brief short.`
+Inspect the repository${S.raw.repo ? ' at ' + S.raw.repo : ''} and the documents relevant to this request. Read only, apart from saving the requested brief. Preserve the user's wording and decisions. If a document the task depends on cannot be found, name it in planMissing where provided; otherwise planMissing is "". A planMissing stops the run, so put assumptions and open points in the brief, never there. Include "testing", "implementation" and "internal design" in delegated. Keep the brief short.`
 }
 
 function nonemptyBriefText(value) {

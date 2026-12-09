@@ -569,11 +569,12 @@ function deliveryNote(S, label, W, what) {
 
 // Setup (or the factory's intake) found that the task depends on a document it can't see.
 function needsPlan(S, missing, runDir) {
+  const who = S.workflowName === 'council' ? 'council' : 'run'
   return {
-    status: 'needs-plan', reason: `the task depends on a document the council couldn't find: ${missing || 'unspecified'}`,
+    status: 'needs-plan', reason: `the task depends on a document the ${who} couldn't find: ${missing || 'unspecified'}`,
     mode: S.mode, task: S.task, runDir: runDir || null, notes: S.notes,
     forTheOrchestrator:
-      `The council stopped before any seat started: the task depends on a plan or document it couldn't find (${oneLine(missing, 300) || 'unspecified'}). ` +
+      `The ${who} stopped before ${who === 'council' ? 'any seat' : 'any work'} started: the task depends on a plan or document it couldn't find (${oneLine(missing, 300) || 'unspecified'}). ` +
       'Seats work in worktrees checked out from HEAD and can\'t see uncommitted files, so the document has to be passed in. Find it yourself: ' +
       (S.host === 'codex'
         ? 'look in the repository and the documents named in this conversation. Then rerun the runner with the original args and the document\'s absolute path in plan. '

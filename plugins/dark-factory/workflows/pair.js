@@ -537,70 +537,71 @@ t valuable first:
 ${r.map((o,s)=>`${s+1}. **${E(ke(o.change,300))}** ${E(ke(o.why,400))}${o.evidence?` Evidence: ${i(o.evidence)}.`:""}`).
 join("\n")}`:"No changes suggested.",e.saved?`Saved to \`${e.saved}\`, with the run's process notes and facts.`:`Not sav\
 ed${e.error?` (${v(e.error,200)})`:""}; the notes are in retro.notes.`].filter(Boolean).join("\n\n")}function Re(e,t,n){
-return{status:"needs-plan",reason:`the task depends on a document the council couldn't find: ${t||"unspecified"}`,mode:e.
-mode,task:e.task,runDir:n||null,notes:e.notes,forTheOrchestrator:`The council stopped before any seat started: the task \
-depends on a plan or document it couldn't find (${v(t,300)||"unspecified"}). Seats work in worktrees checked out from HE\
-AD and can't see uncommitted files, so the document has to be passed in. Find it yourself: `+(e.host==="codex"?"look in \
-the repository and the documents named in this conversation. Then rerun the runner with the original args and the docume\
-nt's absolute path in plan. ":`a plan made in this conversation is under ~/.claude/plans/; otherwise look in the reposit\
-ory for the file the user named. Then rerun with object args and its absolute path: Workflow({name: "${Ct(e.workflowName)}\
-", args: {task: <the task, saying which part to do>, plan: ["/abs/path"], …the other args}}). `)+"Don't paste the docu\
-ment into the task. If you can't tell which document is meant, ask the user."+(n?` Remove the partial run with \`${e.cli}\
- cleanup --run-dir ${Ue(n)} --all\`.`:"")}}function Z(e,t,n,r){return{status:t,reason:n,mode:e.mode,task:e.task,runDir:e.
-run?e.run.runDir:null,notes:e.notes,...r||{},forTheOrchestrator:`The council stopped early (${t}): ${n}. Tell the user p\
-lainly; nothing was applied to their tree.`+(e.run?` Clean up with \`${e.cli} cleanup --run-dir ${Ue(e.run.runDir)} --al\
-l\` unless they want to inspect it.`:"")}}function Oi(e,t){const n=t.map(u=>`${u.vendor}: ${v(u.error,300)||"failed"}`);
-const r=t.find(u=>u.vendor==="claude-settings");if(r)return qi(e,t,n,r);const i=t.map(u=>u.vendor);const o=u=>i.includes(
-u.vendor)||i.includes(qt(u));const s=e.lineup.filter(o).map(u=>u.key);const a=e.panel.filter(o).map(u=>u.key);const c=ie(
-e).factory?e.auditors.filter(o).map(u=>u.lens):[];return{status:"blocked",reason:`a vendor CLI can't run from this sessi\
-on (${n.join("; ")})`,mode:e.mode,task:e.task,runDir:null,preflight:t,notes:e.notes,forTheOrchestrator:e.host==="codex"?
-`The factory stopped before creating worktrees because the CLI preflight failed: ${n.join("; ")}. Report the exact error\
-. Fix the named CLI's installation, authentication or permissions, or explicitly replace every use of that vendor in sea\
-ts, panel, spec, audit, simple and roles before rerunning. Do not change the lineup silently.`:`The council stopped befo\
-re creating anything: the preflight check found that ${n.join("; ")}. Tell the user plainly, and offer the fix that fits\
-: if the error says the command ran inside a sandbox, the user adds "Bash(${e.cli}:*)" to permissions.allow in ~/.claude\
-/settings.json (or approves running it outside the sandbox when asked); if a CLI is missing or its settings are wrong, t\
-hey install or fix it as the error says. Or rerun without that vendor: swap ${s.length?`the seat(s) ${s.join(", ")}`:"no\
-thing in the lineup"}${a.length?` and the panel member(s) ${a.join(", ")} (${e.workflowName==="pair"?'args.arbiter, e.g.\
- {judges: ["opus", "sonnet"]}':'args.panel, e.g. ["opus", "sonnet"]'})`:""}${c.length?` and the auditor(s) ${c.join(", ")}\
- (args.audit, e.g. {${c[0]}: "sonnet"})`:""} for models from vendors that work, e.g. args.seats ["opus", "sonnet", "astr\
-a", "sol"] when Gemini is the problem.`}}function qi(e,t,n,r){const i=n.filter((o,s)=>t[s]!==r);return{status:"blocked",
-reason:`Claude Code's settings don't let the run call ${e.cli} (${n.join("; ")})`,mode:e.mode,task:e.task,runDir:null,preflight:t,
-notes:e.notes,forTheOrchestrator:`The run stopped before creating anything: the preflight check found that ${v(r.error,400)}\
-. Tell the user plainly, and give the fix: add "Bash(${e.cli}:*)" to permissions.allow in ~/.claude/settings.json (a plu\
-gin can't grant it), then rerun. Don't add the rule yourself unless the user asks.`+(i.length?` The same check also foun\
-d: ${i.join("; ")}; once the rule is in place, a rerun reports whether those remain.`:"")}}function Ni(e,t){const n=t.final||
-{};const r=n.snapshotRef?.match(/\/([A-Z])-([^/]+)$/);return{artifactType:"dark-factory-summary",artifactVersion:1,status:t.
-status,workflow:t.workflow||e.workflowName,...t.provenance?{provenance:Ri(e,t.provenance)}:{},runDir:t.runDir,stopReason:t.
-stopReason||t.error||"",final:{readiness:n.readiness,snapshotRef:n.snapshotRef||null,snapshotTree:n.snapshotTree||null,post:n.
-post||null,diff:n.diff||null,worktree:n.worktree||null,suite:n.suite?{ran:n.suite.ran,passed:n.suite.passed,command:n.suite.
-command||e.verify,log:n.suite.log||null,...n.suite.failureKind?{failureKind:n.suite.failureKind}:{},...n.suite.overrides?
-{overrides:n.suite.overrides}:{}}:null},findings:(t.findings||[]).filter(i=>i.status==="open").map(i=>({id:i.id,severity:i.
-severity,statement:i.statement})),questions:t.questions||[],delivery:t.delivery||null,artifacts:{room:t.room||e.run?.room||
-null,verification:t.runDir?`${t.runDir}/verification.json`:null,measurement:r?`${t.runDir}/jobs/measure-${r[1]}-${r[2]}/\
-status.json`:null},cleanupAfterDelivery:`dark-factory cleanup --run-dir ${k(t.runDir)}`}}const je=["simple","fix","featu\
-re","architecture"];const Pi={fix:["opus","astra"],feature:["opus","astra"],architecture:["opus","astra","sonnet"]};const Mi={
-fix:["opus","astra","sol"],feature:["opus","astra","sol"],architecture:["opus","astra","sol"]};const Ae={implementer:"so\
-nnet",reviewer:"astra",maxLines:200,maxFiles:8};const Li={...Ae,implementer:"astra"};const Fi=50;function _i(e){const t=e.
-tier===void 0||e.tier===null||e.tier===""?null:String(e.tier).toLowerCase();if(t&&!je.includes(t))throw new Error(`facto\
-ry: unknown tier '${e.tier}'. Known: ${je.join(", ")}.`);const n=e.simple&&typeof e.simple==="object"?e.simple:{};const r=e.
-host==="codex"?Li:Ae;const i=(o,s)=>Number.isInteger(Number(o))&&Number(o)>0?Number(o):s;return{tier:t,tierConfirmed:e.tierConfirmed===
-true,noSplit:e.noSplit===true,simple:{implementer:String(n.implementer||r.implementer),reviewer:String(n.reviewer||r.reviewer),
-maxLines:i(n.maxLines,Ae.maxLines),maxFiles:i(n.maxFiles,Ae.maxFiles)}}}function Wi(e){const t=i=>i!==void 0&&i!==false&&
-i!==""&&!(Array.isArray(i)&&!i.length);const n=t(e.lenses),r=t(e.pair?.lenses);if(!n&&!r)return;if(e.lenses!==void 0&&e.
-pair?.lenses!==void 0)throw new Error("factory: give lenses once, as lenses or as pair: {lenses}, not both.");if(e.strategy!==
-"pair")throw new Error(`factory: lenses are Pair's focused reviews and run only with strategy: "pair" (--strategy pair),\
- where Factory runs Pair, or in /dark-factory:pair. Factory's simple, fix, feature and architecture tiers review through\
- their own auditors and take no lenses.`);Ot(n?e.lenses:e.pair.lenses,{key:"astra"})}function Bi(e){const t=e.rethink,n=e.
-pair?.rethink;if([t,n].some(r=>r!==void 0&&typeof r!=="boolean"))throw new Error("factory: rethink must be true or false\
- (--rethink in a string task).");if(t!==true&&n!==true)return;if(t!==void 0&&n!==void 0)throw new Error("factory: give r\
-ethink once, as rethink or as pair: {rethink}, not both.");if(e.strategy!=="pair")throw new Error(`factory: rethink is P\
-air's implementation retro and runs only with strategy: "pair" (--strategy pair), where Factory runs Pair, or in /dark-f\
-actory:pair. Factory's simple, fix, feature and architecture tiers take no rethink.`)}function Hi(e,t,n){const r={...e};
-delete r.tier;delete r.tierConfirmed;delete r.noSplit;delete r.simple;if(t==="simple"&&e.simple)r.simple=e.simple;if(!r.
-mode&&n&&ue.includes(n.mode))r.mode=n.mode;if(t==="architecture")r.mode="design";if(t==="simple"||t==="feature")r.mode="\
-implement";const i=e.host==="codex"?Mi:Pi;if(i[t]&&!he(r.seats).length)r.seats=i[t];return r}function Gi(e){const t=e.escalation;
-if(!t)return"";if(t.from==="feature"){return`
+const r=e.workflowName==="council"?"council":"run";return{status:"needs-plan",reason:`the task depends on a document the\
+ ${r} couldn't find: ${t||"unspecified"}`,mode:e.mode,task:e.task,runDir:n||null,notes:e.notes,forTheOrchestrator:`The ${r}\
+ stopped before ${r==="council"?"any seat":"any work"} started: the task depends on a plan or document it couldn't find \
+(${v(t,300)||"unspecified"}). Seats work in worktrees checked out from HEAD and can't see uncommitted files, so the docu\
+ment has to be passed in. Find it yourself: `+(e.host==="codex"?"look in the repository and the documents named in this \
+conversation. Then rerun the runner with the original args and the document's absolute path in plan. ":`a plan made in t\
+his conversation is under ~/.claude/plans/; otherwise look in the repository for the file the user named. Then rerun wit\
+h object args and its absolute path: Workflow({name: "${Ct(e.workflowName)}", args: {task: <the task, saying which part \
+to do>, plan: ["/abs/path"], …the other args}}). `)+"Don't paste the document into the task. If you can't tell which d\
+ocument is meant, ask the user."+(n?` Remove the partial run with \`${e.cli} cleanup --run-dir ${Ue(n)} --all\`.`:"")}}function Z(e,t,n,r){
+return{status:t,reason:n,mode:e.mode,task:e.task,runDir:e.run?e.run.runDir:null,notes:e.notes,...r||{},forTheOrchestrator:`\
+The council stopped early (${t}): ${n}. Tell the user plainly; nothing was applied to their tree.`+(e.run?` Clean up wit\
+h \`${e.cli} cleanup --run-dir ${Ue(e.run.runDir)} --all\` unless they want to inspect it.`:"")}}function Oi(e,t){const n=t.
+map(u=>`${u.vendor}: ${v(u.error,300)||"failed"}`);const r=t.find(u=>u.vendor==="claude-settings");if(r)return qi(e,t,n,
+r);const i=t.map(u=>u.vendor);const o=u=>i.includes(u.vendor)||i.includes(qt(u));const s=e.lineup.filter(o).map(u=>u.key);
+const a=e.panel.filter(o).map(u=>u.key);const c=ie(e).factory?e.auditors.filter(o).map(u=>u.lens):[];return{status:"bloc\
+ked",reason:`a vendor CLI can't run from this session (${n.join("; ")})`,mode:e.mode,task:e.task,runDir:null,preflight:t,
+notes:e.notes,forTheOrchestrator:e.host==="codex"?`The factory stopped before creating worktrees because the CLI preflig\
+ht failed: ${n.join("; ")}. Report the exact error. Fix the named CLI's installation, authentication or permissions, or \
+explicitly replace every use of that vendor in seats, panel, spec, audit, simple and roles before rerunning. Do not chan\
+ge the lineup silently.`:`The council stopped before creating anything: the preflight check found that ${n.join("; ")}. \
+Tell the user plainly, and offer the fix that fits: if the error says the command ran inside a sandbox, the user adds "B\
+ash(${e.cli}:*)" to permissions.allow in ~/.claude/settings.json (or approves running it outside the sandbox when asked)\
+; if a CLI is missing or its settings are wrong, they install or fix it as the error says. Or rerun without that vendor:\
+ swap ${s.length?`the seat(s) ${s.join(", ")}`:"nothing in the lineup"}${a.length?` and the panel member(s) ${a.join(", ")}\
+ (${e.workflowName==="pair"?'args.arbiter, e.g. {judges: ["opus", "sonnet"]}':'args.panel, e.g. ["opus", "sonnet"]'})`:""}${c.
+length?` and the auditor(s) ${c.join(", ")} (args.audit, e.g. {${c[0]}: "sonnet"})`:""} for models from vendors that wor\
+k, e.g. args.seats ["opus", "sonnet", "astra", "sol"] when Gemini is the problem.`}}function qi(e,t,n,r){const i=n.filter(
+(o,s)=>t[s]!==r);return{status:"blocked",reason:`Claude Code's settings don't let the run call ${e.cli} (${n.join("; ")}\
+)`,mode:e.mode,task:e.task,runDir:null,preflight:t,notes:e.notes,forTheOrchestrator:`The run stopped before creating any\
+thing: the preflight check found that ${v(r.error,400)}. Tell the user plainly, and give the fix: add "Bash(${e.cli}:*)"\
+ to permissions.allow in ~/.claude/settings.json (a plugin can't grant it), then rerun. Don't add the rule yourself unle\
+ss the user asks.`+(i.length?` The same check also found: ${i.join("; ")}; once the rule is in place, a rerun reports wh\
+ether those remain.`:"")}}function Ni(e,t){const n=t.final||{};const r=n.snapshotRef?.match(/\/([A-Z])-([^/]+)$/);return{
+artifactType:"dark-factory-summary",artifactVersion:1,status:t.status,workflow:t.workflow||e.workflowName,...t.provenance?
+{provenance:Ri(e,t.provenance)}:{},runDir:t.runDir,stopReason:t.stopReason||t.error||"",final:{readiness:n.readiness,snapshotRef:n.
+snapshotRef||null,snapshotTree:n.snapshotTree||null,post:n.post||null,diff:n.diff||null,worktree:n.worktree||null,suite:n.
+suite?{ran:n.suite.ran,passed:n.suite.passed,command:n.suite.command||e.verify,log:n.suite.log||null,...n.suite.failureKind?
+{failureKind:n.suite.failureKind}:{},...n.suite.overrides?{overrides:n.suite.overrides}:{}}:null},findings:(t.findings||
+[]).filter(i=>i.status==="open").map(i=>({id:i.id,severity:i.severity,statement:i.statement})),questions:t.questions||[],
+delivery:t.delivery||null,artifacts:{room:t.room||e.run?.room||null,verification:t.runDir?`${t.runDir}/verification.json`:
+null,measurement:r?`${t.runDir}/jobs/measure-${r[1]}-${r[2]}/status.json`:null},cleanupAfterDelivery:`dark-factory clean\
+up --run-dir ${k(t.runDir)}`}}const je=["simple","fix","feature","architecture"];const Pi={fix:["opus","astra"],feature:[
+"opus","astra"],architecture:["opus","astra","sonnet"]};const Mi={fix:["opus","astra","sol"],feature:["opus","astra","so\
+l"],architecture:["opus","astra","sol"]};const Ae={implementer:"sonnet",reviewer:"astra",maxLines:200,maxFiles:8};const Li={
+...Ae,implementer:"astra"};const Fi=50;function _i(e){const t=e.tier===void 0||e.tier===null||e.tier===""?null:String(e.
+tier).toLowerCase();if(t&&!je.includes(t))throw new Error(`factory: unknown tier '${e.tier}'. Known: ${je.join(", ")}.`);
+const n=e.simple&&typeof e.simple==="object"?e.simple:{};const r=e.host==="codex"?Li:Ae;const i=(o,s)=>Number.isInteger(
+Number(o))&&Number(o)>0?Number(o):s;return{tier:t,tierConfirmed:e.tierConfirmed===true,noSplit:e.noSplit===true,simple:{
+implementer:String(n.implementer||r.implementer),reviewer:String(n.reviewer||r.reviewer),maxLines:i(n.maxLines,Ae.maxLines),
+maxFiles:i(n.maxFiles,Ae.maxFiles)}}}function Wi(e){const t=i=>i!==void 0&&i!==false&&i!==""&&!(Array.isArray(i)&&!i.length);
+const n=t(e.lenses),r=t(e.pair?.lenses);if(!n&&!r)return;if(e.lenses!==void 0&&e.pair?.lenses!==void 0)throw new Error("\
+factory: give lenses once, as lenses or as pair: {lenses}, not both.");if(e.strategy!=="pair")throw new Error(`factory: \
+lenses are Pair's focused reviews and run only with strategy: "pair" (--strategy pair), where Factory runs Pair, or in /\
+dark-factory:pair. Factory's simple, fix, feature and architecture tiers review through their own auditors and take no l\
+enses.`);Ot(n?e.lenses:e.pair.lenses,{key:"astra"})}function Bi(e){const t=e.rethink,n=e.pair?.rethink;if([t,n].some(r=>r!==
+void 0&&typeof r!=="boolean"))throw new Error("factory: rethink must be true or false (--rethink in a string task).");if(t!==
+true&&n!==true)return;if(t!==void 0&&n!==void 0)throw new Error("factory: give rethink once, as rethink or as pair: {ret\
+hink}, not both.");if(e.strategy!=="pair")throw new Error(`factory: rethink is Pair's implementation retro and runs only\
+ with strategy: "pair" (--strategy pair), where Factory runs Pair, or in /dark-factory:pair. Factory's simple, fix, feat\
+ure and architecture tiers take no rethink.`)}function Hi(e,t,n){const r={...e};delete r.tier;delete r.tierConfirmed;delete r.
+noSplit;delete r.simple;if(t==="simple"&&e.simple)r.simple=e.simple;if(!r.mode&&n&&ue.includes(n.mode))r.mode=n.mode;if(t===
+"architecture")r.mode="design";if(t==="simple"||t==="feature")r.mode="implement";const i=e.host==="codex"?Mi:Pi;if(i[t]&&
+!he(r.seats).length)r.seats=i[t];return r}function Gi(e){const t=e.escalation;if(!t)return"";if(t.from==="feature"){return`\
+
 # An earlier attempt
 
 This task was first planned as one feature, and was handed up because ${t.why}. You are not shown that plan, on purpose:\
@@ -654,31 +655,32 @@ Context: ${e.context||"(none)"}
 Documents: ${JSON.stringify(e.plan)}
 Explicit constraints: ${JSON.stringify({mode:e.raw.mode,criteria:e.raw.criteria,verify:e.raw.verify})}
 Inspect the repository${e.raw.repo?" at "+e.raw.repo:""} and the documents relevant to this request. Read only, apart fr\
-om saving the requested brief. Preserve the user's wording and decisions. If a required document cannot be found, name i\
-t in planMissing where provided. Include "testing", "implementation" and "internal design" in delegated. Keep the brief \
-short.`}function H(e){return typeof e==="string"&&!!e.trim()}function fe(e){return e&&["outcome","purpose","scope","nonG\
-oals","verification"].every(t=>H(e[t]))&&Array.isArray(e.acceptanceExamples)&&e.acceptanceExamples.length&&e.acceptanceExamples.
-every(H)&&Array.isArray(e.delegated)&&e.delegated.every(H)}function tt(e,t){return e?.version===1&&e.state===t&&Array.isArray(
-e.decisions)&&e.decisions.every(n=>n&&[n.id,n.question,n.answer].every(H))&&!!fe(e.brief)}function Te(e,t=false){const n=it(
-e);if(!n)return"";const r=n.brief;const i=[`Outcome: ${r.outcome}`,`Purpose: ${r.purpose}`];if(t)i.push(`Scope: ${r.scope}`,
-`Non-goals: ${r.nonGoals}`,"Acceptance examples:",...r.acceptanceExamples.map(o=>"- "+o),`Verification: ${r.verification}`,
-`Delegated decisions: ${r.delegated.join(", ")}.`,...n.decisions.map(o=>`User decision ${o.id} (${o.question}): ${o.answer}`));
-return"\n# Goal brief\n\n"+i.join("\n")+"\n"}function nt(e,t){const n=se(e);if(!n||!t)return false;return t.source===n||
-!!e.run?.runDir&&t.path===`${e.run.runDir}/refs/${n.slice(n.lastIndexOf("/")+1)}`}function Qi(e){return se(e)?e.refs.filter(
-t=>!nt(e,t)).length:e.refs.length}function Ut(e,t){const n=it(e);if(!n)return t;const r=e.refs.find(l=>nt(e,l));const i=r?.
-path||se(e);const o=(G(e).droppedDecisions||[]).map(l=>`Earlier decision ${l.id} no longer applies (${l.status}): ${v(l.
-reason,300)}`);const s=Te(e,true).replace("\n# Goal brief\n\n","").trimEnd()+(o.length?"\n"+o.join("\n"):"")+"\nBrief fil\
-e: "+i;let a=t.report?.markdown||"";const c=/^(?:### )?How the run went:?$/m;a=c.test(a)?a.replace(c,l=>l+"\n\n"+s):"###\
- How the run went\n\n"+s+(a?"\n\n"+a:"");const u=G(e).ticketTitle;return{...t,brief:n,briefFile:i,...u?{ticket:ts(u,n)}:
-{},report:{...t.report,markdown:a}}}const Yt="Groomed by dark-factory";const rt=[{field:"outcome",heading:"Outcome"},{field:"\
-purpose",heading:"Why"},{field:"scope",heading:"Scope"},{field:"nonGoals",heading:"Out of scope"},{field:"acceptanceExam\
-ples",heading:"Acceptance examples",list:true},{field:"verification",heading:"How we'll know it's done"},{field:"delegat\
-ed",heading:"Left to the implementers",list:true},{field:"decisions",heading:"Decisions",list:true,optional:true}];function Xi(e){
-const t=e.trim().replace(/^#{1,6}\s+/,"").replace(/^h[1-6]\.\s+/i,"").replace(/^[*_]+|[*_]+$/g,"").replace(/:$/,"").trim().
-replace(/[‘’]/g,"'").toLowerCase();return rt.find(n=>n.heading.toLowerCase()===t)||null}function Zi(e){return e.trim().
-replace(/^[*_]+|[*_]+$/g,"").toLowerCase().startsWith(Yt.toLowerCase())}const Kt=/^\s*(?:[-*•]|#|\d+[.)])\s+/;function Vt(e){
-const t=[];for(const n of e){if(!n.trim())continue;if(Kt.test(n))t.push(n.replace(Kt,"").trim());else if(t.length)t[t.length-
-1]+=" "+n.trim();else t.push(n.trim())}return t}function Si(e){const t=/^([A-Z][1-9][0-9]*)\s*[:.]\s*(.+?)\s+(?:→|->)\s+(.+)$/.
+om saving the requested brief. Preserve the user's wording and decisions. If a document the task depends on cannot be fo\
+und, name it in planMissing where provided; otherwise planMissing is "". A planMissing stops the run, so put assumptions\
+ and open points in the brief, never there. Include "testing", "implementation" and "internal design" in delegated. Keep\
+ the brief short.`}function H(e){return typeof e==="string"&&!!e.trim()}function fe(e){return e&&["outcome","purpose","s\
+cope","nonGoals","verification"].every(t=>H(e[t]))&&Array.isArray(e.acceptanceExamples)&&e.acceptanceExamples.length&&e.
+acceptanceExamples.every(H)&&Array.isArray(e.delegated)&&e.delegated.every(H)}function tt(e,t){return e?.version===1&&e.
+state===t&&Array.isArray(e.decisions)&&e.decisions.every(n=>n&&[n.id,n.question,n.answer].every(H))&&!!fe(e.brief)}function Te(e,t=false){
+const n=it(e);if(!n)return"";const r=n.brief;const i=[`Outcome: ${r.outcome}`,`Purpose: ${r.purpose}`];if(t)i.push(`Scop\
+e: ${r.scope}`,`Non-goals: ${r.nonGoals}`,"Acceptance examples:",...r.acceptanceExamples.map(o=>"- "+o),`Verification: ${r.
+verification}`,`Delegated decisions: ${r.delegated.join(", ")}.`,...n.decisions.map(o=>`User decision ${o.id} (${o.question}\
+): ${o.answer}`));return"\n# Goal brief\n\n"+i.join("\n")+"\n"}function nt(e,t){const n=se(e);if(!n||!t)return false;return t.
+source===n||!!e.run?.runDir&&t.path===`${e.run.runDir}/refs/${n.slice(n.lastIndexOf("/")+1)}`}function Qi(e){return se(e)?
+e.refs.filter(t=>!nt(e,t)).length:e.refs.length}function Ut(e,t){const n=it(e);if(!n)return t;const r=e.refs.find(l=>nt(
+e,l));const i=r?.path||se(e);const o=(G(e).droppedDecisions||[]).map(l=>`Earlier decision ${l.id} no longer applies (${l.
+status}): ${v(l.reason,300)}`);const s=Te(e,true).replace("\n# Goal brief\n\n","").trimEnd()+(o.length?"\n"+o.join("\n"):
+"")+"\nBrief file: "+i;let a=t.report?.markdown||"";const c=/^(?:### )?How the run went:?$/m;a=c.test(a)?a.replace(c,l=>l+
+"\n\n"+s):"### How the run went\n\n"+s+(a?"\n\n"+a:"");const u=G(e).ticketTitle;return{...t,brief:n,briefFile:i,...u?{ticket:ts(
+u,n)}:{},report:{...t.report,markdown:a}}}const Yt="Groomed by dark-factory";const rt=[{field:"outcome",heading:"Outcome"},
+{field:"purpose",heading:"Why"},{field:"scope",heading:"Scope"},{field:"nonGoals",heading:"Out of scope"},{field:"accept\
+anceExamples",heading:"Acceptance examples",list:true},{field:"verification",heading:"How we'll know it's done"},{field:"\
+delegated",heading:"Left to the implementers",list:true},{field:"decisions",heading:"Decisions",list:true,optional:true}];
+function Xi(e){const t=e.trim().replace(/^#{1,6}\s+/,"").replace(/^h[1-6]\.\s+/i,"").replace(/^[*_]+|[*_]+$/g,"").replace(
+/:$/,"").trim().replace(/[‘’]/g,"'").toLowerCase();return rt.find(n=>n.heading.toLowerCase()===t)||null}function Zi(e){
+return e.trim().replace(/^[*_]+|[*_]+$/g,"").toLowerCase().startsWith(Yt.toLowerCase())}const Kt=/^\s*(?:[-*•]|#|\d+[.)])\s+/;
+function Vt(e){const t=[];for(const n of e){if(!n.trim())continue;if(Kt.test(n))t.push(n.replace(Kt,"").trim());else if(t.
+length)t[t.length-1]+=" "+n.trim();else t.push(n.trim())}return t}function Si(e){const t=/^([A-Z][1-9][0-9]*)\s*[:.]\s*(.+?)\s+(?:→|->)\s+(.+)$/.
 exec(e);return t?{id:t[1],question:t[2].trim(),answer:t[3].trim()}:null}function es(e){const t=String(e||"").replace(/\r\n?/g,
 "\n").split("\n");const n=t.findIndex(Zi);if(n<0)return null;const r={},i=[];let o=null;for(const c of t.slice(0,n)){if(/^\s*-{3,}\s*$/.
 test(c))continue;const u=Xi(c);if(u){if(r[u.field])return null;o=u;r[u.field]=[];continue}if(o)r[o.field].push(c);else if(c.
@@ -2739,22 +2741,23 @@ payloadFile:`${d.run.runDir}/retro-data.md`}):await agent(r,i)}catch(r){if(r?.co
 d.turnLog.push({turn:"record",role:"record",vendor:$?d.roles.record.vendor:"claude",ok:!!n});return{recorded:true,saved:n&&
 n.saved||"",error:n?n.error||"":"the record agent failed",notes:d.processNotes,markdown:""}}const A={type:"string"};const qa=[
 "testing","implementation","internal design"];const xt={type:"object",properties:{outcome:A,purpose:A,scope:A,nonGoals:A,
-acceptanceExamples:{type:"array",items:A},verification:A,delegated:{type:"array",items:A}}};const Be={brief:xt,planMissing:A};
-const kr={type:"object",properties:{id:A,question:A,answer:A}};const Na={type:"object",properties:{version:{type:"intege\
-r"},state:A,brief:xt,decisions:{type:"array",items:kr}}};const Rt={type:"object",properties:{question:A,wording:A,outcomeA:A,
-outcomeB:A,evidence:A,recommendation:A,changes:A}};const Pa={type:"object",properties:{id:A,status:{type:"string",enum:zt},
-reason:A}};const xr={type:"array",items:{type:"object",properties:{title:A,task:A}}};const Rr="For each, give the compet\
-ing outcomes, evidence considered, a recommended answer and what the answer changes. Write the question, both outcomes, \
-the recommendation and what changes for the user who asked, in their terms: what they would see, receive or be able to d\
-o. Name internal components, roles or mechanisms only where the user's own wording does. Do not ask about testing, imple\
-mentation, internal design, preferences or speculative cases. There is no completeness checklist.";function He(){return d.
-workflowName==="brief"}function Ma(){return d.roles?.intake||!d.roles?.setup?"intake":"setup"}function Ge(e,t,n){return L(
-t+"\n\n"+zi(d),{label:e,phase:"Brief",model:"opus",effort:"medium",schema:x({type:"object",properties:n})},Ma())}function jt(e,t=false){
-if($)return"Return briefFile as an empty string. The runner saves the file.";const n=t?"STATE":"settled";const r=e==="he\
-ld";return`Write the object you return in brief as UTF-8 JSON to a temporary file with the file tool. Save it by running\
- this helper, substituting the quoted temporary file path for FILE${t?" and provisional for STATE if questions survive, \
-otherwise settled":""}${r?", and for DECISIONS the quoted JSON array of the carried decisions you mark holds, unchanged \
-and in their order":""}:
+acceptanceExamples:{type:"array",items:A},verification:A,delegated:{type:"array",items:A}}};const Be={brief:xt,planMissing:{
+type:"string",description:'Only when a document the task depends on cannot be found: that document. Otherwise "": assump\
+tions and open points belong in the brief.'}};const kr={type:"object",properties:{id:A,question:A,answer:A}};const Na={type:"\
+object",properties:{version:{type:"integer"},state:A,brief:xt,decisions:{type:"array",items:kr}}};const Rt={type:"object",
+properties:{question:A,wording:A,outcomeA:A,outcomeB:A,evidence:A,recommendation:A,changes:A}};const Pa={type:"object",properties:{
+id:A,status:{type:"string",enum:zt},reason:A}};const xr={type:"array",items:{type:"object",properties:{title:A,task:A}}};
+const Rr="For each, give the competing outcomes, evidence considered, a recommended answer and what the answer changes. \
+Write the question, both outcomes, the recommendation and what changes for the user who asked, in their terms: what they\
+ would see, receive or be able to do. Name internal components, roles or mechanisms only where the user's own wording do\
+es. Do not ask about testing, implementation, internal design, preferences or speculative cases. There is no completenes\
+s checklist.";function He(){return d.workflowName==="brief"}function Ma(){return d.roles?.intake||!d.roles?.setup?"intak\
+e":"setup"}function Ge(e,t,n){return L(t+"\n\n"+zi(d),{label:e,phase:"Brief",model:"opus",effort:"medium",schema:x({type:"\
+object",properties:n})},Ma())}function jt(e,t=false){if($)return"Return briefFile as an empty string. The runner saves t\
+he file.";const n=t?"STATE":"settled";const r=e==="held";return`Write the object you return in brief as UTF-8 JSON to a \
+temporary file with the file tool. Save it by running this helper, substituting the quoted temporary file path for FILE${t?
+" and provisional for STATE if questions survive, otherwise settled":""}${r?", and for DECISIONS the quoted JSON array o\
+f the carried decisions you mark holds, unchanged and in their order":""}:
 ${d.cli} brief --repo ${d.raw.repo?k(d.raw.repo):'"$PWD"'} --content FILE --state ${n} --decisions ${r?"DECISIONS":k(JSON.
 stringify(e))}
 Copy the printed briefFile and document.brief exactly. On helper failure leave briefFile empty.`}async function jr(e,t,n,r){

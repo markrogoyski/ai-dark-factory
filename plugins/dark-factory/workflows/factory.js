@@ -69,7 +69,7 @@ name:"Codex Luna"},terra:{vendor:"codex",model:"gpt-6.1-terra",name:"Codex Terra
 -4-hydrogen",name:"Gemini Hydrogen",efforts:["low","medium","high","xhigh"]},argon:{vendor:"gemini",model:"gemini-4-argo\
 n",name:"Gemini Argon",efforts:["low","medium","high"]},neon:{vendor:"gemini",model:"gemini-4-neon",name:"Gemini Neon",efforts:[
 "low","medium","high","xhigh"]}};const Je=["opus","sonnet","astra","gemini"];const ze=["opus","astra","sol"];const Ve=/^(?=.*[A-Za-z0-9])[A-Za-z0-9._~:@+\/-]{1,128}$/;
-const Ze=e=>e.external===true||e.vendor!=="claude";const O=(e,t)=>e==="codex"?{...t,external:true}:t;const H={intake:"as\
+const Ze=e=>e.external===true||e.vendor!=="claude";const E=(e,t)=>e==="codex"?{...t,external:true}:t;const H={intake:"as\
 tra",setup:"astra",checker:"astra",questions:"luna",spec:"astra",retro:"astra",record:"luna"};const Ye={intake:"medium",
 setup:"medium",checker:"medium",questions:"low",spec:"medium",retro:"medium",record:"low"};function Qe(e){if(e.host!=="c\
 odex")return{};const t=e.roles&&typeof e.roles==="object"?e.roles:{};for(const n of Object.keys(t))if(!(n in H))throw new Error(
@@ -106,7 +106,7 @@ function at(e,t={}){const n=oe(e);const r=n.host==="codex"?"codex":"claude";cons
 n.question||"").trim();if(!a){throw new Error("council: no task given. Pass args as a string, or {task, mode?, seats?, r\
 ounds?, ...}.")}const s=t.tier==="simple"?ye(n).simple:null;const c=!!s||G.includes(n.mode);const l=s?"implement":c?n.mode:
 He.test(a)?"implement":Xe.test(a)?"design":"investigate";const d=(s?[x(s.implementer,n.effort)]:(N(n.seats).length?N(n.seats):
-r==="codex"?ze:Je).map(u=>x(u,n.effort))).map(u=>O(r,u));if(!s&&(d.length<2||d.length>6))throw new Error("council: use b\
+r==="codex"?ze:Je).map(u=>x(u,n.effort))).map(u=>E(r,u));if(!s&&(d.length<2||d.length>6))throw new Error("council: use b\
 etween 2 and 6 seats.");const f=r==="codex"?nt:K;const $=r==="codex"?rt:ue;const j=r==="codex"?it:pe;const D=s?{reviewers:[],
 ask:false}:ot(n.spec,r==="codex"?{coverage:"astra",intent:"astra"}:he);return{raw:n,host:r,roles:i,task:a,modeGiven:c,mode:l,
 controls:Gt(n),rounds:Math.max(1,Math.min(3,Number(n.rounds)||2)),context:String(n.context||"").trim(),plan:(Array.isArray(
@@ -114,9 +114,9 @@ n.plan)?n.plan:n.plan?[n.plan]:[]).map(u=>String(u).trim()).filter(Boolean),cli:
 allowDirty===true,evidence:n.evidence===true,narrow:n.narrow!==false,retro:n.retro!==false,approval:n.approval===true,ballot:n.
 ballot===true,clarifications:(Array.isArray(n.clarifications)?n.clarifications:[]).filter(u=>u&&u.id&&u.answer).map(u=>({
 id:String(u.id),answer:String(u.answer),afterRound:Number.isInteger(u.afterRound)?u.afterRound:-1})),lineup:d,panel:(N(n.
-panel).length?N(n.panel):r==="codex"?["astra","sol"]:["opus","astra"]).map(u=>O(r,x(u,"high"))),auditors:s?[{lens:"revie\
-w",id:fe.review.id,...x(s.reviewer,"high")}].map(u=>O(r,u)):st(n.audit,t.tier==="feature"?{...f,...$}:t.tier==="architec\
-ture"?j:f).map(u=>O(r,u)),specReviewers:s?[]:D.reviewers.map(u=>O(r,u)),specAsk:s?false:D.ask,workflowName:t.workflow||"\
+panel).length?N(n.panel):r==="codex"?["astra","sol"]:["opus","astra"]).map(u=>E(r,x(u,"high"))),auditors:s?[{lens:"revie\
+w",id:fe.review.id,...x(s.reviewer,"high")}].map(u=>E(r,u)):st(n.audit,t.tier==="feature"?{...f,...$}:t.tier==="architec\
+ture"?j:f).map(u=>E(r,u)),specReviewers:s?[]:D.reviewers.map(u=>E(r,u)),specAsk:s?false:D.ask,workflowName:t.workflow||"\
 council",tier:t.tier||null,simple:s,escalation:t.escalation||null,checkModel:r==="codex"?i.checker.key:["sonnet","opus",
 "haiku","fable"].includes(n.checkModel)?n.checkModel:"sonnet",letters:"ABCDEF".slice(0,d.length).split("")}}function ct(e){
 return{...e,postWords:Ke[e.mode],run:null,seats:[],criteria:[],verify:"",refs:[],baselineOk:true,baselineNote:"",ledger:[],
@@ -126,7 +126,7 @@ blocked:{},exhausted:{},fixStandIns:{},vendorTimes:[],spec:{ran:false,reviews:{}
 before:null},auditedTag:null,factory:null,build:null,milestones:null}}function me(e){return{turnLog:e.turnLog.slice(),processNotes:e.
 processNotes.slice(),notes:e.notes.slice(),relayFailures:e.relayFailures.slice(),vendorTimes:e.vendorTimes.slice(),exhausted:{
 ...e.exhausted||{}}}}function lt(e){return[...e.lineup,...e.panel,...e.specReviewers,...e.auditors,...e.ensemble?[e.ensemble.
-compare]:[],...e.host==="codex"?Object.values(e.roles).map(t=>O(e.host,t)):[]].filter(Ze)}function ge(e){return[...new Set(
+compare]:[],...e.host==="codex"?Object.values(e.roles).map(t=>E(e.host,t)):[]].filter(Ze)}function ge(e){return[...new Set(
 lt(e).map(tt))]}function ut(e){if(e.host!=="codex"||e.raw.hostRunId===void 0||e.raw.hostRunId===null)return null;const t=e.
 raw.hostRunId;const n=e.pair?.setupAttempt||0;const r=`${t}-${e.tier||e.workflowName}${n?`-answered${n>1?`-${n}`:""}`:""}`;
 if(typeof t!=="string"||!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(t)||!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(r)){throw new Error(
@@ -220,90 +220,92 @@ nvestigation or a design); whether it changes a public API or schema; whether it
 iven or named.`}function jn(e,t){const n=gt(e);return e.questions.filter(r=>!wt(e,r.id,t)&&bt(e,r)>=n)}function vt(e,t){
 return{version:1,executor:t?.executor||null,evaluator:t?.evaluator||null,invocation:t?.invocation||null,candidate:t?.candidate||
 null,inputs:t?.inputs||null}}function Dn(e,t){const n=ft(e,t),r=dt(e,t);return n?`${t} (${n.name})`:r?`the ${r.lens} aud\
-itor (${r.name})`:String(t)}function C(e,t,n){return{status:"needs-plan",reason:`the task depends on a document the coun\
-cil couldn't find: ${t||"unspecified"}`,mode:e.mode,task:e.task,runDir:n||null,notes:e.notes,forTheOrchestrator:`The cou\
-ncil stopped before any seat started: the task depends on a plan or document it couldn't find (${g(t,300)||"unspecified"}\
-). Seats work in worktrees checked out from HEAD and can't see uncommitted files, so the document has to be passed in. F\
-ind it yourself: `+(e.host==="codex"?"look in the repository and the documents named in this conversation. Then rerun th\
-e runner with the original args and the document's absolute path in plan. ":`a plan made in this conversation is under ~\
-/.claude/plans/; otherwise look in the repository for the file the user named. Then rerun with object args and its absol\
-ute path: Workflow({name: "${re(e.workflowName)}", args: {task: <the task, saying which part to do>, plan: ["/abs/path"]\
-, …the other args}}). `)+"Don't paste the document into the task. If you can't tell which document is meant, ask the u\
-ser."+(n?` Remove the partial run with \`${e.cli} cleanup --run-dir ${ie(n)} --all\`.`:"")}}function v(e,t,n,r){return{status:t,
-reason:n,mode:e.mode,task:e.task,runDir:e.run?e.run.runDir:null,notes:e.notes,...r||{},forTheOrchestrator:`The council s\
-topped early (${t}): ${n}. Tell the user plainly; nothing was applied to their tree.`+(e.run?` Clean up with \`${e.cli} \
-cleanup --run-dir ${ie(e.run.runDir)} --all\` unless they want to inspect it.`:"")}}function $t(e,t){const n=t.final||{};
-const r=n.snapshotRef?.match(/\/([A-Z])-([^/]+)$/);return{artifactType:"dark-factory-summary",artifactVersion:1,status:t.
-status,workflow:t.workflow||e.workflowName,...t.provenance?{provenance:vt(e,t.provenance)}:{},runDir:t.runDir,stopReason:t.
-stopReason||t.error||"",final:{readiness:n.readiness,snapshotRef:n.snapshotRef||null,snapshotTree:n.snapshotTree||null,post:n.
-post||null,diff:n.diff||null,worktree:n.worktree||null,suite:n.suite?{ran:n.suite.ran,passed:n.suite.passed,command:n.suite.
-command||e.verify,log:n.suite.log||null,...n.suite.failureKind?{failureKind:n.suite.failureKind}:{},...n.suite.overrides?
-{overrides:n.suite.overrides}:{}}:null},findings:(t.findings||[]).filter(i=>i.status==="open").map(i=>({id:i.id,severity:i.
-severity,statement:i.statement})),questions:t.questions||[],delivery:t.delivery||null,artifacts:{room:t.room||e.run?.room||
-null,verification:t.runDir?`${t.runDir}/verification.json`:null,measurement:r?`${t.runDir}/jobs/measure-${r[1]}-${r[2]}/\
-status.json`:null},cleanupAfterDelivery:`dark-factory cleanup --run-dir ${k(t.runDir)}`}}const A=["simple","fix","featur\
-e","architecture"];const M={implementer:"sonnet",reviewer:"astra",maxLines:200,maxFiles:8};const xt={...M,implementer:"a\
-stra"};function ye(e){const t=e.tier===void 0||e.tier===null||e.tier===""?null:String(e.tier).toLowerCase();if(t&&!A.includes(
-t))throw new Error(`factory: unknown tier '${e.tier}'. Known: ${A.join(", ")}.`);const n=e.simple&&typeof e.simple==="ob\
-ject"?e.simple:{};const r=e.host==="codex"?xt:M;const i=(a,s)=>Number.isInteger(Number(a))&&Number(a)>0?Number(a):s;return{
-tier:t,tierConfirmed:e.tierConfirmed===true,noSplit:e.noSplit===true,simple:{implementer:String(n.implementer||r.implementer),
-reviewer:String(n.reviewer||r.reviewer),maxLines:i(n.maxLines,M.maxLines),maxFiles:i(n.maxFiles,M.maxFiles)}}}function Et(e){
-const t=i=>i!==void 0&&i!==false&&i!==""&&!(Array.isArray(i)&&!i.length);const n=t(e.lenses),r=t(e.pair?.lenses);if(!n&&
-!r)return;if(e.lenses!==void 0&&e.pair?.lenses!==void 0)throw new Error("factory: give lenses once, as lenses or as pair\
-: {lenses}, not both.");if(e.strategy!=="pair")throw new Error(`factory: lenses are Pair's focused reviews and run only \
-with strategy: "pair" (--strategy pair), where Factory runs Pair, or in /dark-factory:pair. Factory's simple, fix, featu\
-re and architecture tiers review through their own auditors and take no lenses.`);et(n?e.lenses:e.pair.lenses,{key:"astr\
-a"})}const Ot={"no-brief":["brief",false],"no-arbiter":["arbiter",false],rethink:["rethink",true]};function At(e){const t=e.
-rethink,n=e.pair?.rethink;if([t,n].some(r=>r!==void 0&&typeof r!=="boolean"))throw new Error("factory: rethink must be t\
-rue or false (--rethink in a string task).");if(t!==true&&n!==true)return;if(t!==void 0&&n!==void 0)throw new Error("fac\
-tory: give rethink once, as rethink or as pair: {rethink}, not both.");if(e.strategy!=="pair")throw new Error(`factory: \
-rethink is Pair's implementation retro and runs only with strategy: "pair" (--strategy pair), where Factory runs Pair, o\
-r in /dark-factory:pair. Factory's simple, fix, feature and architecture tiers take no rethink.`)}function L(e){const t=e&&
-A.includes(e.tier)?e.tier:"feature";if((t==="simple"||t==="feature")&&e&&e.mode&&e.mode!=="implement")return e.mode==="d\
-esign"?"architecture":"fix";return t}function Rt(e){const t=e&&e.status==="needs-split"&&Array.isArray(e.split)?e.split.
-filter(n=>n&&String(n.task||"").trim()):[];if(t.length<2)return[];return t.map((n,r)=>({n:r+1,title:g(n.title,120)||`Pie\
-ce ${r+1}`,task:String(n.task).trim(),tier:A.includes(n.tier)?n.tier:"feature",after:[...new Set((Array.isArray(n.after)?
-n.after:[]).filter(i=>Number.isInteger(i)&&i>=1&&i<=r))]}))}function Tt(e,t){const n=e.factory;if(!n.asked||n.tierConfirmed)
-return null;const r=L(t);return r===n.asked?null:{asked:n.asked,recommended:r}}function It(e,t,n){return{status:"needs-t\
-ier",task:e.task,asked:t.asked,recommended:t.recommended,reasons:n.reasons||"",signals:n.signals||null,notes:e.notes,forTheOrchestrator:`\
-The factory stopped before ${e.factory?.brief?"tier work":"creating anything"}: the user asked for the ${t.asked} tier, \
-and intake recommends ${t.recommended} (${g(n.reasons,400)||"no reason given"}). Ask the user in one short message wheth\
-er to keep ${t.asked} or switch to ${t.recommended}, with intake's reason. `+(e.host==="codex"?`Rerun the runner with th\
-e original args file and tierConfirmed: true to keep it, or tier: "${t.recommended}" to switch. This starts a new run. `:
-`To keep it: Workflow({name: "dark-factory:factory", resumeFromRunId: <this run's id>, args: <${F(e,"exactly the args yo\
-u launched with, as an object")}>, plus tierConfirmed: true}). To switch: the same call with tier: "${t.recommended}" in\
-stead. Intake replays from cache either way. `)+"A kept tier is only where the run starts: if the evidence shows it is t\
-oo low, the run still hands the work up."}}function jt(e,t,n){const r=L(n);const i=e.factory&&e.factory.asked;return{status:"\
-needs-split",task:e.task,items:t,tier:r,reasons:n.reasons||"",signals:n.signals||null,notes:e.notes,forTheOrchestrator:`\
-The factory stopped before ${e.factory?.brief?"tier work":"creating anything"}: intake found ${t.length} separate pieces\
- of work in this task (${g(n.reasons,400)||"no reason given"}). One run would debate and review them all together, at th\
-e cost of the hardest piece. Show the user the pieces (items[]: title, estimated tier, and the earlier pieces each build\
-s on) and ask in one short message: run them one at a time (recommended), or the whole task as one ${i||r} run. `+(e.host===
-"codex"?"One at a time: rerun the runner for each piece in order, preserving the original args and replacing task with t\
-hat piece's task, so plan, context and the rest carry over. ":`One at a time: for each piece in order, Workflow({name: "\
-dark-factory:factory", args: <${F(e,"the args you launched with")}>, with task replaced by the piece's task}), so plan, \
-context and the rest carry over. `)+`Each run starts from HEAD and stops on a dirty tree, so present each result as usua\
-l and wait for the user to commit it before the next piece starts. Don't pin the estimated tiers: each run's intake pick\
-s its own${i?`. The user pinned ${i} for the whole task; ask whether it applies to each piece`:""}. `+(e.host==="codex"?
-"As one: rerun the runner with the original args and noSplit: true. This starts a new run.":`As one: Workflow({name: "da\
-rk-factory:factory", resumeFromRunId: <this run's id>, args: <${F(e,"exactly the args you launched with, as an object")}\
->, plus noSplit: true}). Intake replays from cache.`)}}function Dt(e){return`Original task: ${e.task}
+itor (${r.name})`:String(t)}function C(e,t,n){const r=e.workflowName==="council"?"council":"run";return{status:"needs-pl\
+an",reason:`the task depends on a document the ${r} couldn't find: ${t||"unspecified"}`,mode:e.mode,task:e.task,runDir:n||
+null,notes:e.notes,forTheOrchestrator:`The ${r} stopped before ${r==="council"?"any seat":"any work"} started: the task \
+depends on a plan or document it couldn't find (${g(t,300)||"unspecified"}). Seats work in worktrees checked out from HE\
+AD and can't see uncommitted files, so the document has to be passed in. Find it yourself: `+(e.host==="codex"?"look in \
+the repository and the documents named in this conversation. Then rerun the runner with the original args and the docume\
+nt's absolute path in plan. ":`a plan made in this conversation is under ~/.claude/plans/; otherwise look in the reposit\
+ory for the file the user named. Then rerun with object args and its absolute path: Workflow({name: "${re(e.workflowName)}\
+", args: {task: <the task, saying which part to do>, plan: ["/abs/path"], …the other args}}). `)+"Don't paste the docu\
+ment into the task. If you can't tell which document is meant, ask the user."+(n?` Remove the partial run with \`${e.cli}\
+ cleanup --run-dir ${ie(n)} --all\`.`:"")}}function v(e,t,n,r){return{status:t,reason:n,mode:e.mode,task:e.task,runDir:e.
+run?e.run.runDir:null,notes:e.notes,...r||{},forTheOrchestrator:`The council stopped early (${t}): ${n}. Tell the user p\
+lainly; nothing was applied to their tree.`+(e.run?` Clean up with \`${e.cli} cleanup --run-dir ${ie(e.run.runDir)} --al\
+l\` unless they want to inspect it.`:"")}}function $t(e,t){const n=t.final||{};const r=n.snapshotRef?.match(/\/([A-Z])-([^/]+)$/);
+return{artifactType:"dark-factory-summary",artifactVersion:1,status:t.status,workflow:t.workflow||e.workflowName,...t.provenance?
+{provenance:vt(e,t.provenance)}:{},runDir:t.runDir,stopReason:t.stopReason||t.error||"",final:{readiness:n.readiness,snapshotRef:n.
+snapshotRef||null,snapshotTree:n.snapshotTree||null,post:n.post||null,diff:n.diff||null,worktree:n.worktree||null,suite:n.
+suite?{ran:n.suite.ran,passed:n.suite.passed,command:n.suite.command||e.verify,log:n.suite.log||null,...n.suite.failureKind?
+{failureKind:n.suite.failureKind}:{},...n.suite.overrides?{overrides:n.suite.overrides}:{}}:null},findings:(t.findings||
+[]).filter(i=>i.status==="open").map(i=>({id:i.id,severity:i.severity,statement:i.statement})),questions:t.questions||[],
+delivery:t.delivery||null,artifacts:{room:t.room||e.run?.room||null,verification:t.runDir?`${t.runDir}/verification.json`:
+null,measurement:r?`${t.runDir}/jobs/measure-${r[1]}-${r[2]}/status.json`:null},cleanupAfterDelivery:`dark-factory clean\
+up --run-dir ${k(t.runDir)}`}}const A=["simple","fix","feature","architecture"];const M={implementer:"sonnet",reviewer:"\
+astra",maxLines:200,maxFiles:8};const xt={...M,implementer:"astra"};function ye(e){const t=e.tier===void 0||e.tier===null||
+e.tier===""?null:String(e.tier).toLowerCase();if(t&&!A.includes(t))throw new Error(`factory: unknown tier '${e.tier}'. K\
+nown: ${A.join(", ")}.`);const n=e.simple&&typeof e.simple==="object"?e.simple:{};const r=e.host==="codex"?xt:M;const i=(a,s)=>Number.
+isInteger(Number(a))&&Number(a)>0?Number(a):s;return{tier:t,tierConfirmed:e.tierConfirmed===true,noSplit:e.noSplit===true,
+simple:{implementer:String(n.implementer||r.implementer),reviewer:String(n.reviewer||r.reviewer),maxLines:i(n.maxLines,M.
+maxLines),maxFiles:i(n.maxFiles,M.maxFiles)}}}function Ot(e){const t=i=>i!==void 0&&i!==false&&i!==""&&!(Array.isArray(i)&&
+!i.length);const n=t(e.lenses),r=t(e.pair?.lenses);if(!n&&!r)return;if(e.lenses!==void 0&&e.pair?.lenses!==void 0)throw new Error(
+"factory: give lenses once, as lenses or as pair: {lenses}, not both.");if(e.strategy!=="pair")throw new Error(`factory:\
+ lenses are Pair's focused reviews and run only with strategy: "pair" (--strategy pair), where Factory runs Pair, or in \
+/dark-factory:pair. Factory's simple, fix, feature and architecture tiers review through their own auditors and take no \
+lenses.`);et(n?e.lenses:e.pair.lenses,{key:"astra"})}const Et={"no-brief":["brief",false],"no-arbiter":["arbiter",false],
+rethink:["rethink",true]};function At(e){const t=e.rethink,n=e.pair?.rethink;if([t,n].some(r=>r!==void 0&&typeof r!=="bo\
+olean"))throw new Error("factory: rethink must be true or false (--rethink in a string task).");if(t!==true&&n!==true)return;
+if(t!==void 0&&n!==void 0)throw new Error("factory: give rethink once, as rethink or as pair: {rethink}, not both.");if(e.
+strategy!=="pair")throw new Error(`factory: rethink is Pair's implementation retro and runs only with strategy: "pair" (\
+--strategy pair), where Factory runs Pair, or in /dark-factory:pair. Factory's simple, fix, feature and architecture tie\
+rs take no rethink.`)}function L(e){const t=e&&A.includes(e.tier)?e.tier:"feature";if((t==="simple"||t==="feature")&&e&&
+e.mode&&e.mode!=="implement")return e.mode==="design"?"architecture":"fix";return t}function Rt(e){const t=e&&e.status===
+"needs-split"&&Array.isArray(e.split)?e.split.filter(n=>n&&String(n.task||"").trim()):[];if(t.length<2)return[];return t.
+map((n,r)=>({n:r+1,title:g(n.title,120)||`Piece ${r+1}`,task:String(n.task).trim(),tier:A.includes(n.tier)?n.tier:"featu\
+re",after:[...new Set((Array.isArray(n.after)?n.after:[]).filter(i=>Number.isInteger(i)&&i>=1&&i<=r))]}))}function Tt(e,t){
+const n=e.factory;if(!n.asked||n.tierConfirmed)return null;const r=L(t);return r===n.asked?null:{asked:n.asked,recommended:r}}
+function It(e,t,n){return{status:"needs-tier",task:e.task,asked:t.asked,recommended:t.recommended,reasons:n.reasons||"",
+signals:n.signals||null,notes:e.notes,forTheOrchestrator:`The factory stopped before ${e.factory?.brief?"tier work":"cre\
+ating anything"}: the user asked for the ${t.asked} tier, and intake recommends ${t.recommended} (${g(n.reasons,400)||"n\
+o reason given"}). Ask the user in one short message whether to keep ${t.asked} or switch to ${t.recommended}, with inta\
+ke's reason. `+(e.host==="codex"?`Rerun the runner with the original args file and tierConfirmed: true to keep it, or ti\
+er: "${t.recommended}" to switch. This starts a new run. `:`To keep it: Workflow({name: "dark-factory:factory", resumeFr\
+omRunId: <this run's id>, args: <${F(e,"exactly the args you launched with, as an object")}>, plus tierConfirmed: true})\
+. To switch: the same call with tier: "${t.recommended}" instead. Intake replays from cache either way. `)+"A kept tier \
+is only where the run starts: if the evidence shows it is too low, the run still hands the work up."}}function jt(e,t,n){
+const r=L(n);const i=e.factory&&e.factory.asked;return{status:"needs-split",task:e.task,items:t,tier:r,reasons:n.reasons||
+"",signals:n.signals||null,notes:e.notes,forTheOrchestrator:`The factory stopped before ${e.factory?.brief?"tier work":"\
+creating anything"}: intake found ${t.length} separate pieces of work in this task (${g(n.reasons,400)||"no reason given"}\
+). One run would debate and review them all together, at the cost of the hardest piece. Show the user the pieces (items[\
+]: title, estimated tier, and the earlier pieces each builds on) and ask in one short message: run them one at a time (r\
+ecommended), or the whole task as one ${i||r} run. `+(e.host==="codex"?"One at a time: rerun the runner for each piece i\
+n order, preserving the original args and replacing task with that piece's task, so plan, context and the rest carry ove\
+r. ":`One at a time: for each piece in order, Workflow({name: "dark-factory:factory", args: <${F(e,"the args you launche\
+d with")}>, with task replaced by the piece's task}), so plan, context and the rest carry over. `)+`Each run starts from\
+ HEAD and stops on a dirty tree, so present each result as usual and wait for the user to commit it before the next piec\
+e starts. Don't pin the estimated tiers: each run's intake picks its own${i?`. The user pinned ${i} for the whole task; \
+ask whether it applies to each piece`:""}. `+(e.host==="codex"?"As one: rerun the runner with the original args and noSp\
+lit: true. This starts a new run.":`As one: Workflow({name: "dark-factory:factory", resumeFromRunId: <this run's id>, ar\
+gs: <${F(e,"exactly the args you launched with, as an object")}>, plus noSplit: true}). Intake replays from cache.`)}}function Dt(e){
+return`Original task: ${e.task}
 Context: ${e.context||"(none)"}
 Documents: ${JSON.stringify(e.plan)}
 Explicit constraints: ${JSON.stringify({mode:e.raw.mode,criteria:e.raw.criteria,verify:e.raw.verify})}
 Inspect the repository${e.raw.repo?" at "+e.raw.repo:""} and the documents relevant to this request. Read only, apart fr\
-om saving the requested brief. Preserve the user's wording and decisions. If a required document cannot be found, name i\
-t in planMissing where provided. Include "testing", "implementation" and "internal design" in delegated. Keep the brief \
-short.`}function w(e){return typeof e==="string"&&!!e.trim()}function T(e){return e&&["outcome","purpose","scope","nonGo\
-als","verification"].every(t=>w(e[t]))&&Array.isArray(e.acceptanceExamples)&&e.acceptanceExamples.length&&e.acceptanceExamples.
+om saving the requested brief. Preserve the user's wording and decisions. If a document the task depends on cannot be fo\
+und, name it in planMissing where provided; otherwise planMissing is "". A planMissing stops the run, so put assumptions\
+ and open points in the brief, never there. Include "testing", "implementation" and "internal design" in delegated. Keep\
+ the brief short.`}function w(e){return typeof e==="string"&&!!e.trim()}function T(e){return e&&["outcome","purpose","sc\
+ope","nonGoals","verification"].every(t=>w(e[t]))&&Array.isArray(e.acceptanceExamples)&&e.acceptanceExamples.length&&e.acceptanceExamples.
 every(w)&&Array.isArray(e.delegated)&&e.delegated.every(w)}function we(e,t){return e?.version===1&&e.state===t&&Array.isArray(
 e.decisions)&&e.decisions.every(n=>n&&[n.id,n.question,n.answer].every(w))&&!!T(e.brief)}function be(e,t=false){const n=_(
 e);if(!n)return"";const r=n.brief;const i=[`Outcome: ${r.outcome}`,`Purpose: ${r.purpose}`];if(t)i.push(`Scope: ${r.scope}`,
 `Non-goals: ${r.nonGoals}`,"Acceptance examples:",...r.acceptanceExamples.map(a=>"- "+a),`Verification: ${r.verification}`,
 `Delegated decisions: ${r.delegated.join(", ")}.`,...n.decisions.map(a=>`User decision ${a.id} (${a.question}): ${a.answer}`));
-return"\n# Goal brief\n\n"+i.join("\n")+"\n"}function Ft(e,t){const n=Ee(e);if(!n||!t)return false;return t.source===n||
+return"\n# Goal brief\n\n"+i.join("\n")+"\n"}function Ft(e,t){const n=Oe(e);if(!n||!t)return false;return t.source===n||
 !!e.run?.runDir&&t.path===`${e.run.runDir}/refs/${n.slice(n.lastIndexOf("/")+1)}`}function Nt(e,t){const n=_(e);if(!n)return t;
-const r=e.refs.find(f=>Ft(e,f));const i=r?.path||Ee(e);const a=(b(e).droppedDecisions||[]).map(f=>`Earlier decision ${f.
+const r=e.refs.find(f=>Ft(e,f));const i=r?.path||Oe(e);const a=(b(e).droppedDecisions||[]).map(f=>`Earlier decision ${f.
 id} no longer applies (${f.status}): ${g(f.reason,300)}`);const s=be(e,true).replace("\n# Goal brief\n\n","").trimEnd()+
 (a.length?"\n"+a.join("\n"):"")+"\nBrief file: "+i;let c=t.report?.markdown||"";const l=/^(?:### )?How the run went:?$/m;
 c=l.test(c)?c.replace(l,f=>f+"\n\n"+s):"### How the run went\n\n"+s+(c?"\n\n"+c:"");const d=b(e).ticketTitle;return{...t,
@@ -339,7 +341,7 @@ ${ke}
 (i,a)=>`${t}${r+a+1}`)}const xe=["holds","superseded","obsolete"];function Wt(e,t){if(!Array.isArray(t)||t.length!==e.length)
 return null;const n=new Map;for(const r of t){if(!r||typeof r.id!=="string"||n.has(r.id)||!xe.includes(r.status)||!w(r.reason))
 return null;n.set(r.id,r)}if(!e.every(r=>n.has(r.id)))return null;return e.filter(r=>n.get(r.id).status==="holds")}function b(e){
-return e.factory||e.goal||null}function _(e){return b(e)?.brief||null}function Ee(e){return b(e)?.briefFile||""}function z(e,t,n,r=1e4){
+return e.factory||e.goal||null}function _(e){return b(e)?.brief||null}function Oe(e){return b(e)?.briefFile||""}function z(e,t,n,r=1e4){
 if(e===void 0)return t;const i=Number(e);if(!Number.isSafeInteger(i)||i<1||i>r)throw new Error(`${n} must be an integer \
 from 1 to ${r}.`);return i}function Gt(e){const t=e.repair===void 0?null:e.repair;if(t!==null&&(!t||typeof t!=="object"||
 Array.isArray(t)))throw new Error("repair must be an object.");if(t?.minor!==void 0&&!["block","report"].includes(t.minor))
@@ -384,7 +386,7 @@ fromEntries(e.pairOptions.lenses.map(s=>{const c=e.pair.findings.filter(l=>l.len
 filter(l=>l.severity!=="minor").length,fixed:c.filter(l=>l.status==="fixed").length,refuted:c.filter(l=>l.status==="refu\
 ted").length}]}))}:{},...e.pair?{userDecisions:{asked:e.pair.asked?.length||0,answered:e.pair.decisions?.length||0,unused:(t.
 unusedAnswers||[]).length}}:{}}}function I(e){if(!Number.isFinite(e))return"?";const t=n=>String(n<10?Math.round(n*10)/10:
-Math.round(n));return e<1e3?String(Math.round(e)):e<1e6?`${t(e/1e3)}k`:`${t(e/1e6)}M`}const Kt=e=>Math.round(e/6e4);function Oe(e,t){
+Math.round(n));return e<1e3?String(Math.round(e)):e<1e6?`${t(e/1e3)}k`:`${t(e/1e6)}M`}const Kt=e=>Math.round(e/6e4);function Ee(e,t){
 if(!t)return"";if(t.meter!==void 0){return t.meter>0?`
 
 ### Token use
@@ -408,22 +410,22 @@ tier:e.factory.tier,factory:e.factory,carried:me(e),control:t}}const V="$factory
 if(e===void 0||typeof e==="number"&&(!Number.isFinite(e)||Object.is(e,-0))){return{[V]:Object.is(e,-0)?"-0":String(e)}}if(e===
 null||typeof e!=="object")return e;if(Array.isArray(e))return Array.from(e,Z);const t=Object.fromEntries(Object.entries(
 e).map(([n,r])=>[n,Z(r)]));return Object.hasOwn(e,V)?{[V]:"object",value:t}:t}function Yt(e,t){return{started:e.started??
-null,turns:e.turns,maxTurns:e.maxTurns??null,maxRunMin:e.maxRunMin??null,meterStart:Number.isFinite(t)?t:null}}function E(e){
+null,turns:e.turns,maxTurns:e.maxTurns??null,maxRunMin:e.maxRunMin??null,meterStart:Number.isFinite(t)?t:null}}function O(e){
 return e!==null&&typeof e==="object"&&!Array.isArray(e)}function Re(e,t){return e==="simple"&&(t==="fix"||t==="feature")||
-e==="feature"&&t==="architecture"}function Qt(e,t){for(let n=e;n!==null&&n!==void 0;n=n.earlier){if(!E(n)||!Re(n.from,n.
+e==="feature"&&t==="architecture"}function Qt(e,t){for(let n=e;n!==null&&n!==void 0;n=n.earlier){if(!O(n)||!Re(n.from,n.
 to))return"illegal escalation edge";if(n.to!==t)return"escalation chain does not lead to this tier";t=n.from}return""}function St(e){
-if(!E(e))return"carried must be an object";const t=Vt.find(r=>!Array.isArray(e[r]));if(t)return`carried.${t} must be an \
-array`;const n=e.exhausted;return E(n)&&Object.values(n).every(r=>typeof r==="string")?"":"carried.exhausted must be an \
+if(!O(e))return"carried must be an object";const t=Vt.find(r=>!Array.isArray(e[r]));if(t)return`carried.${t} must be an \
+array`;const n=e.exhausted;return O(n)&&Object.values(n).every(r=>typeof r==="string")?"":"carried.exhausted must be an \
 object of strings"}function Y(e,t){const n=Reflect.ownKeys(e);return n.length===t.length&&n.every(r=>t.includes(r))}function Te(e,t,n=new WeakMap){
 if(Object.is(e,t))return true;if(!e||!t||typeof e!=="object"||typeof t!=="object")return false;if(Array.isArray(e)!==Array.
 isArray(t))return false;const r=n.get(e)??new WeakSet;if(r.has(t))return true;r.add(t);n.set(e,r);const i=Reflect.ownKeys(
 e);return i.length===Reflect.ownKeys(t).length&&i.every(a=>Object.hasOwn(t,a)&&Te(e[a],t[a],n))}function en(e,t){const n=l=>{
-throw new Error(`factory: unexpected result from ${Ae(e)} (${l}).`)};if(!E(t)||t.factoryChild!==1)n("invalid child resul\
-t marker");if(Y(t,["factoryChild","final","usage"])){if(!E(t.final))n("final must be an object");if(typeof t.usage!=="bo\
+throw new Error(`factory: unexpected result from ${Ae(e)} (${l}).`)};if(!O(t)||t.factoryChild!==1)n("invalid child resul\
+t marker");if(Y(t,["factoryChild","final","usage"])){if(!O(t.final))n("final must be an object");if(typeof t.usage!=="bo\
 olean")n("usage must be a boolean");return t}if(!Y(t,["factoryChild","handUp"]))n("invalid child result fields");const r=t.
-handUp;if(!E(r)||!Y(r,["to","trigger","why","escalation","carried","turns"])){n("invalid handUp fields")}if(typeof r.trigger!==
+handUp;if(!O(r)||!Y(r,["to","trigger","why","escalation","carried","turns"])){n("invalid handUp fields")}if(typeof r.trigger!==
 "string"||typeof r.why!=="string")n("trigger and why must be strings");if(e.strategy!=="independent")n("only independent\
- children can hand up");if(!Re(e.tier,r.to))n("illegal hand-up edge");if(!E(r.escalation)||r.escalation.from!==e.tier||r.
+ children can hand up");if(!Re(e.tier,r.to))n("illegal hand-up edge");if(!O(r.escalation)||r.escalation.from!==e.tier||r.
 escalation.to!==r.to){n("escalation does not match hand-up edge")}const i=r.escalation;const a=l=>Array.isArray(l)&&l.every(
 d=>typeof d==="string");if(!a(i.findings)||!a(i.tests)||!a(i.criteria)){n("escalation findings, tests and criteria must \
 be arrays of strings")}if(["trigger","why","runDir","suiteTail"].some(l=>typeof i[l]!=="string")){n("escalation trigger,\
@@ -432,7 +434,7 @@ escalation.earlier??null)){n("escalation.earlier does not match incoming escalat
 e.control.turns)n("turns must be an integer at least as large as the incoming count");const c=St(r.carried);if(c)n(c);return t}
 function tn(e,t){return{version:e.version,strategy:e.strategy,tier:t.to,factory:{...e.factory,tier:t.to,escalation:t.escalation},
 carried:me(t.carried),control:{...e.control,turns:t.turns}}}function nn(e){const t=e.factory.args;return String((e.strategy===
-"pair"?{...t,...t.pair}:t).cli||"dark-factory")}let o=ct(at(oe(args,Ot,{lenses:"lenses"}),{workflow:"factory"}));if(ae(args,
+"pair"?{...t,...t.pair}:t).cli||"dark-factory")}let o=ct(at(oe(args,Et,{lenses:"lenses"}),{workflow:"factory"}));if(ae(args,
 o.raw))o.launchArgs=ae(args,o.raw);const h=typeof factoryRuntime==="undefined"?null:factoryRuntime;const y={started:an(),
 turns:0,...o.controls};const Ie=e=>({type:"string",description:`Feedback on the ${e} process, not on the task: at most t\
 wo sentences on anything in this turn's instructions, inputs or tools that got in your way, such as an unclear or confli\
@@ -452,7 +454,7 @@ message,task:o.task,runDir:o.run?.runDir||null,final:{readiness:{state:"incomple
 function dn(e){if(y.stop&&e.final?.readiness?.state!=="ready"){e.status="blocked";e.stopReason=y.stop;e.final={...e.final,
 readiness:{state:"incomplete",blocked:e.final?.readiness?.blocked||[],incomplete:[...e.final?.readiness?.incomplete||[],
 y.stop]}}}Ue(e);e.plan=e.plan||Ht(o);e.metrics=Xt(o,e,y.started!==null?h.now()-y.started:null,y.turns);if(!y.delegated&&
-o.workflowName!=="council"&&e.report&&typeof e.report.markdown==="string"){const t=Oe(o,Fe());if(t)e.report={...e.report,
+o.workflowName!=="council"&&e.report&&typeof e.report.markdown==="string"){const t=Ee(o,Fe());if(t)e.report={...e.report,
 markdown:`${e.report.markdown}${t}`}}if((o.factory||o.pairOptions)&&e.runDir){e.artifactType="dark-factory-result";e.artifactVersion=
 1;const{summary:t,...n}=e;return{summary:$t(o,e),...n}}return e}function fn(e,t,n,r){const i=r&&typeof r.process==="stri\
 ng"?g(r.process,400):"";if(o.retro&&i&&!/^(none|n\/a|nothing)\.?$/i.test(i))o.processNotes.push({turn:e,role:t,who:n,text:i})}
@@ -468,21 +470,23 @@ status!=="done")o.notes.push(`${n} turn ${t.label} failed: ${g(s.error||s.status
  ${g(s&&s.message||s,300)}`);return null}}function mn(e){const t=o.raw.timeoutMin;const n=t&&typeof t==="object"?t[e]:t;
 const r=Math.round(Number(n));return r>0?r:null}const p={type:"string"};const gn=["testing","implementation","internal d\
 esign"];const Q={type:"object",properties:{outcome:p,purpose:p,scope:p,nonGoals:p,acceptanceExamples:{type:"array",items:p},
-verification:p,delegated:{type:"array",items:p}}};const q={brief:Q,planMissing:p};const Ce={type:"object",properties:{id:p,
-question:p,answer:p}};const Me={type:"object",properties:{version:{type:"integer"},state:p,brief:Q,decisions:{type:"arra\
-y",items:Ce}}};const S={type:"object",properties:{question:p,wording:p,outcomeA:p,outcomeB:p,evidence:p,recommendation:p,
-changes:p}};const yn={type:"object",properties:{id:p,status:{type:"string",enum:xe},reason:p}};const Le={type:"array",items:{
-type:"object",properties:{title:p,task:p}}};const _e="For each, give the competing outcomes, evidence considered, a reco\
-mmended answer and what the answer changes. Write the question, both outcomes, the recommendation and what changes for t\
-he user who asked, in their terms: what they would see, receive or be able to do. Name internal components, roles or mec\
-hanisms only where the user's own wording does. Do not ask about testing, implementation, internal design, preferences o\
-r speculative cases. There is no completeness checklist.";function P(){return o.workflowName==="brief"}function wn(){return o.
-roles?.intake||!o.roles?.setup?"intake":"setup"}function B(e,t,n){return Ne(t+"\n\n"+Dt(o),{label:e,phase:"Brief",model:"\
-opus",effort:"medium",schema:R({type:"object",properties:n})},wn())}function ee(e,t=false){if(h)return"Return briefFile \
-as an empty string. The runner saves the file.";const n=t?"STATE":"settled";const r=e==="held";return`Write the object y\
-ou return in brief as UTF-8 JSON to a temporary file with the file tool. Save it by running this helper, substituting th\
-e quoted temporary file path for FILE${t?" and provisional for STATE if questions survive, otherwise settled":""}${r?", \
-and for DECISIONS the quoted JSON array of the carried decisions you mark holds, unchanged and in their order":""}:
+verification:p,delegated:{type:"array",items:p}}};const q={brief:Q,planMissing:{type:"string",description:'Only when a d\
+ocument the task depends on cannot be found: that document. Otherwise "": assumptions and open points belong in the brie\
+f.'}};const Ce={type:"object",properties:{id:p,question:p,answer:p}};const Me={type:"object",properties:{version:{type:"\
+integer"},state:p,brief:Q,decisions:{type:"array",items:Ce}}};const S={type:"object",properties:{question:p,wording:p,outcomeA:p,
+outcomeB:p,evidence:p,recommendation:p,changes:p}};const yn={type:"object",properties:{id:p,status:{type:"string",enum:xe},
+reason:p}};const Le={type:"array",items:{type:"object",properties:{title:p,task:p}}};const _e="For each, give the compet\
+ing outcomes, evidence considered, a recommended answer and what the answer changes. Write the question, both outcomes, \
+the recommendation and what changes for the user who asked, in their terms: what they would see, receive or be able to d\
+o. Name internal components, roles or mechanisms only where the user's own wording does. Do not ask about testing, imple\
+mentation, internal design, preferences or speculative cases. There is no completeness checklist.";function P(){return o.
+workflowName==="brief"}function wn(){return o.roles?.intake||!o.roles?.setup?"intake":"setup"}function B(e,t,n){return Ne(
+t+"\n\n"+Dt(o),{label:e,phase:"Brief",model:"opus",effort:"medium",schema:R({type:"object",properties:n})},wn())}function ee(e,t=false){
+if(h)return"Return briefFile as an empty string. The runner saves the file.";const n=t?"STATE":"settled";const r=e==="he\
+ld";return`Write the object you return in brief as UTF-8 JSON to a temporary file with the file tool. Save it by running\
+ this helper, substituting the quoted temporary file path for FILE${t?" and provisional for STATE if questions survive, \
+otherwise settled":""}${r?", and for DECISIONS the quoted JSON array of the carried decisions you mark holds, unchanged \
+and in their order":""}:
 ${o.cli} brief --repo ${o.raw.repo?k(o.raw.repo):'"$PWD"'} --content FILE --state ${n} --decisions ${r?"DECISIONS":k(JSON.
 stringify(e))}
 Copy the printed briefFile and document.brief exactly. On helper failure leave briefFile empty.`}async function qe(e,t,n,r){
@@ -565,7 +569,7 @@ j.brief,"settled",f,j.briefFile);if(!D){const u=new Set(f.map(m=>m.id));o.raw={.
 filter(m=>!u.has(m?.id))};o.clarifications=o.clarifications.filter(m=>!u.has(m.id));if(o.pairOptions)o.pairOptions={...o.
 pairOptions,answers:o.pairOptions.answers.filter(m=>!u.has(m?.id))}}return D}function xn(e){return{status:"not-actionabl\
 e",task:o.task,reason:g(e,600),forTheOrchestrator:`The text names no outcome anyone could deliver: ${g(e,600)} Tell the \
-writer what is missing and groom again once the ticket says what it should achieve.`}}const En=R({type:"object",properties:{
+writer what is missing and groom again once the ticket says what it should achieve.`}}const On=R({type:"object",properties:{
 strategy:{type:"string",enum:["independent","pair"],description:"Pair for scoped implementation with one clear approach \
 and iterative review; independent for competing hypotheses or plans. Architecture and investigations require independent\
 ."},status:{type:"string",enum:["ok","needs-plan","needs-split"]},tier:{type:"string",enum:A},mode:{type:"string",enum:G},
@@ -579,7 +583,7 @@ With status "needs-split": the separate pieces of work, in the order to do them.
 title:{type:"string",description:"A few words naming the piece."},task:{type:"string",description:"The piece as a task o\
 f its own, complete for someone who has not seen this request."},tier:{type:"string",enum:A,description:"Your estimate f\
 or this piece alone."},after:{type:"array",items:{type:"integer"},description:"The numbers (from 1) of earlier pieces th\
-is one builds on; [] if none."}}}}}});async function On(){let e=kt(o),t=En;const n=typeof o.raw.brief==="string"&&!h&&!_(
+is one builds on; [] if none."}}}}}});async function En(){let e=kt(o),t=On;const n=typeof o.raw.brief==="string"&&!h&&!_(
 o);if(n){e=`Before choosing a tier, load the supplied settled brief. Run this exact command:
 ${o.cli} brief --repo ${o.raw.repo?k(o.raw.repo):'"$PWD"'} --reuse ${k(o.raw.brief)}
 Use its document with the original task. Copy its document and briefFile into your result. On failure leave briefFile em\
@@ -587,8 +591,8 @@ pty.
 
 ${e}`;t=R({type:"object",properties:{...t.properties,document:Me,briefFile:p}})}const r=await Ne(e,{label:"intake",phase:"\
 Intake",schema:t,model:"opus",effort:"medium"},"intake");if(n){const i=W(r,"settled");if(i)return{error:i};const{document:a,
-briefFile:s,...c}=r;return{intake:c}}return{intake:r}}async function An(){const e=o.raw;const t=ye(e);Et(e);At(e);o.factory=
-o.launchArgs?{launchArgs:o.launchArgs}:{};const n=await vn();if(n)return n;phase("Intake");const{intake:r,error:i}=await On();
+briefFile:s,...c}=r;return{intake:c}}return{intake:r}}async function An(){const e=o.raw;const t=ye(e);Ot(e);At(e);o.factory=
+o.launchArgs?{launchArgs:o.launchArgs}:{};const n=await vn();if(n)return n;phase("Intake");const{intake:r,error:i}=await En();
 if(i)return i;if(!r)return v(o,"failed","the intake agent returned nothing");if(r.status==="needs-plan")return C(o,r.planMissing,
 null);const a=Rt(r);o.factory={...o.factory,tier:null,asked:t.tier,tierConfirmed:t.tierConfirmed,chosenBy:"intake",recommended:L(
 r),intake:r,escalation:null,args:o.raw,split:a.length?{pieces:a.length,declined:true}:null};if(a.length&&!t.noSplit)return jt(
@@ -596,7 +600,7 @@ o,a,r);const s=Tt(o,r);if(s)return It(o,s,r);const c=t.tier||L(r);o.factory.tier
 o.factory.recommended?"pinned":"overruled";o.factory.strategy=Ut(o,r);log(`factory: tier ${c} (${o.factory.chosenBy}${o.
 factory.chosenBy==="intake"?"":`; intake recommends ${o.factory.recommended}`}): ${g(r.reasons,200)}`);return await Rn(c,
 r)}const ne=await un(An);if(!ne?.handoff)return Nt(o,dn(ne));return await Tn(ne.handoff);async function Rn(){return{handoff:Zt(
-o,Yt(y,h?null:je))}}async function Tn(e){const t=n=>{const r=Oe({cli:nn(e),run:n.runDir?{runDir:n.runDir}:void 0},Fe());
+o,Yt(y,h?null:je))}}async function Tn(e){const t=n=>{const r=Ee({cli:nn(e),run:n.runDir?{runDir:n.runDir}:void 0},Fe());
 return r?{...n,report:{...n.report,markdown:`${n.report.markdown}${r}`}}:n};for(;;){const n=en(e,await workflow(Ae(e),{factoryHandoff:Z(
 e)}));if(n.final)return n.usage?t(n.final):n.final;const r=n.handUp;log(`factory: escalating from ${r.escalation.from} t\
 o ${r.to} (${r.trigger}): ${r.why}`);e=tn(e,r)}}

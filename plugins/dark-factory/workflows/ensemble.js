@@ -903,56 +903,56 @@ e replaying completed operations. If validation fails, start a new run with the 
 orkflow({name: "${Ne(e.workflowName)}", resumeFromRunId: <this run's id>, args: <${Ht(e,"exactly the args you launched w\
 ith, as an object; if you passed a plain string, use {task: <that string>}")}>, plus clarifications: [<any earlier clari\
 fications, unchanged>, {id, answer}, …]}). The review replays from cache, the criteria are amended to the answers, and t\
-he council starts. Workspaces persist on disk, so this works only from this session.`}}function sr(e,t,n){return{status:"\
-needs-plan",reason:`the task depends on a document the council couldn't find: ${t||"unspecified"}`,mode:e.mode,task:e.task,
-runDir:n||null,notes:e.notes,forTheOrchestrator:`The council stopped before any seat started: the task depends on a plan\
- or document it couldn't find (${v(t,300)||"unspecified"}). Seats work in worktrees checked out from HEAD and can't see \
-uncommitted files, so the document has to be passed in. Find it yourself: `+(e.host==="codex"?"look in the repository an\
-d the documents named in this conversation. Then rerun the runner with the original args and the document's absolute pat\
-h in plan. ":`a plan made in this conversation is under ~/.claude/plans/; otherwise look in the repository for the file \
-the user named. Then rerun with object args and its absolute path: Workflow({name: "${Ne(e.workflowName)}", args: {task:\
- <the task, saying which part to do>, plan: ["/abs/path"], …the other args}}). `)+"Don't paste the document into the t\
-ask. If you can't tell which document is meant, ask the user."+(n?` Remove the partial run with \`${e.cli} cleanup --run\
--dir ${q(n)} --all\`.`:"")}}function Te(e,t,n,r){return{status:t,reason:n,mode:e.mode,task:e.task,runDir:e.run?e.run.runDir:
-null,notes:e.notes,...r||{},forTheOrchestrator:`The council stopped early (${t}): ${n}. Tell the user plainly; nothing w\
-as applied to their tree.`+(e.run?` Clean up with \`${e.cli} cleanup --run-dir ${q(e.run.runDir)} --all\` unless they wan\
-t to inspect it.`:"")}}function or(e,t){const n=t.map(u=>`${u.vendor}: ${v(u.error,300)||"failed"}`);const r=t.find(u=>u.
-vendor==="claude-settings");if(r)return ar(e,t,n,r);const i=t.map(u=>u.vendor);const o=u=>i.includes(u.vendor)||i.includes(
-He(u));const s=e.lineup.filter(o).map(u=>u.key);const d=e.panel.filter(o).map(u=>u.key);const c=j(e).factory?e.auditors.
-filter(o).map(u=>u.lens):[];return{status:"blocked",reason:`a vendor CLI can't run from this session (${n.join("; ")})`,
-mode:e.mode,task:e.task,runDir:null,preflight:t,notes:e.notes,forTheOrchestrator:e.host==="codex"?`The factory stopped b\
-efore creating worktrees because the CLI preflight failed: ${n.join("; ")}. Report the exact error. Fix the named CLI's \
-installation, authentication or permissions, or explicitly replace every use of that vendor in seats, panel, spec, audit\
-, simple and roles before rerunning. Do not change the lineup silently.`:`The council stopped before creating anything: \
-the preflight check found that ${n.join("; ")}. Tell the user plainly, and offer the fix that fits: if the error says th\
-e command ran inside a sandbox, the user adds "Bash(${e.cli}:*)" to permissions.allow in ~/.claude/settings.json (or app\
-roves running it outside the sandbox when asked); if a CLI is missing or its settings are wrong, they install or fix it \
-as the error says. Or rerun without that vendor: swap ${s.length?`the seat(s) ${s.join(", ")}`:"nothing in the lineup"}${d.
-length?` and the panel member(s) ${d.join(", ")} (${e.workflowName==="pair"?'args.arbiter, e.g. {judges: ["opus", "sonne\
-t"]}':'args.panel, e.g. ["opus", "sonnet"]'})`:""}${c.length?` and the auditor(s) ${c.join(", ")} (args.audit, e.g. {${c[0]}\
-: "sonnet"})`:""} for models from vendors that work, e.g. args.seats ["opus", "sonnet", "astra", "sol"] when Gemini is t\
-he problem.`}}function ar(e,t,n,r){const i=n.filter((o,s)=>t[s]!==r);return{status:"blocked",reason:`Claude Code's setti\
-ngs don't let the run call ${e.cli} (${n.join("; ")})`,mode:e.mode,task:e.task,runDir:null,preflight:t,notes:e.notes,forTheOrchestrator:`\
-The run stopped before creating anything: the preflight check found that ${v(r.error,400)}. Tell the user plainly, and g\
-ive the fix: add "Bash(${e.cli}:*)" to permissions.allow in ~/.claude/settings.json (a plugin can't grant it), then reru\
-n. Don't add the rule yourself unless the user asks.`+(i.length?` The same check also found: ${i.join("; ")}; once the r\
-ule is in place, a rerun reports whether those remain.`:"")}}function dr(e,t){const n=t.final||{};const r=n.snapshotRef?.
-match(/\/([A-Z])-([^/]+)$/);return{artifactType:"dark-factory-summary",artifactVersion:1,status:t.status,workflow:t.workflow||
-e.workflowName,...t.provenance?{provenance:nr(e,t.provenance)}:{},runDir:t.runDir,stopReason:t.stopReason||t.error||"",final:{
-readiness:n.readiness,snapshotRef:n.snapshotRef||null,snapshotTree:n.snapshotTree||null,post:n.post||null,diff:n.diff||null,
-worktree:n.worktree||null,suite:n.suite?{ran:n.suite.ran,passed:n.suite.passed,command:n.suite.command||e.verify,log:n.suite.
-log||null,...n.suite.failureKind?{failureKind:n.suite.failureKind}:{},...n.suite.overrides?{overrides:n.suite.overrides}:
-{}}:null},findings:(t.findings||[]).filter(i=>i.status==="open").map(i=>({id:i.id,severity:i.severity,statement:i.statement})),
-questions:t.questions||[],delivery:t.delivery||null,artifacts:{room:t.room||e.run?.room||null,verification:t.runDir?`${t.
-runDir}/verification.json`:null,measurement:r?`${t.runDir}/jobs/measure-${r[1]}-${r[2]}/status.json`:null},cleanupAfterDelivery:`\
-dark-factory cleanup --run-dir ${$(t.runDir)}`}}const ct=["simple","fix","feature","architecture"];const ne={implementer:"\
-sonnet",reviewer:"astra",maxLines:200,maxFiles:8};const cr={...ne,implementer:"astra"};function ur(e){const t=e.tier===void 0||
-e.tier===null||e.tier===""?null:String(e.tier).toLowerCase();if(t&&!ct.includes(t))throw new Error(`factory: unknown tie\
-r '${e.tier}'. Known: ${ct.join(", ")}.`);const n=e.simple&&typeof e.simple==="object"?e.simple:{};const r=e.host==="cod\
-ex"?cr:ne;const i=(o,s)=>Number.isInteger(Number(o))&&Number(o)>0?Number(o):s;return{tier:t,tierConfirmed:e.tierConfirmed===
-true,noSplit:e.noSplit===true,simple:{implementer:String(n.implementer||r.implementer),reviewer:String(n.reviewer||r.reviewer),
-maxLines:i(n.maxLines,ne.maxLines),maxFiles:i(n.maxFiles,ne.maxFiles)}}}function lr(e){const t=e.escalation;if(!t)return"";
-if(t.from==="feature"){return`
+he council starts. Workspaces persist on disk, so this works only from this session.`}}function sr(e,t,n){const r=e.workflowName===
+"council"?"council":"run";return{status:"needs-plan",reason:`the task depends on a document the ${r} couldn't find: ${t||
+"unspecified"}`,mode:e.mode,task:e.task,runDir:n||null,notes:e.notes,forTheOrchestrator:`The ${r} stopped before ${r==="\
+council"?"any seat":"any work"} started: the task depends on a plan or document it couldn't find (${v(t,300)||"unspecifi\
+ed"}). Seats work in worktrees checked out from HEAD and can't see uncommitted files, so the document has to be passed i\
+n. Find it yourself: `+(e.host==="codex"?"look in the repository and the documents named in this conversation. Then reru\
+n the runner with the original args and the document's absolute path in plan. ":`a plan made in this conversation is und\
+er ~/.claude/plans/; otherwise look in the repository for the file the user named. Then rerun with object args and its a\
+bsolute path: Workflow({name: "${Ne(e.workflowName)}", args: {task: <the task, saying which part to do>, plan: ["/abs/pa\
+th"], …the other args}}). `)+"Don't paste the document into the task. If you can't tell which document is meant, ask t\
+he user."+(n?` Remove the partial run with \`${e.cli} cleanup --run-dir ${q(n)} --all\`.`:"")}}function Te(e,t,n,r){return{
+status:t,reason:n,mode:e.mode,task:e.task,runDir:e.run?e.run.runDir:null,notes:e.notes,...r||{},forTheOrchestrator:`The \
+council stopped early (${t}): ${n}. Tell the user plainly; nothing was applied to their tree.`+(e.run?` Clean up with \`${e.
+cli} cleanup --run-dir ${q(e.run.runDir)} --all\` unless they want to inspect it.`:"")}}function or(e,t){const n=t.map(u=>`${u.
+vendor}: ${v(u.error,300)||"failed"}`);const r=t.find(u=>u.vendor==="claude-settings");if(r)return ar(e,t,n,r);const i=t.
+map(u=>u.vendor);const o=u=>i.includes(u.vendor)||i.includes(He(u));const s=e.lineup.filter(o).map(u=>u.key);const d=e.panel.
+filter(o).map(u=>u.key);const c=j(e).factory?e.auditors.filter(o).map(u=>u.lens):[];return{status:"blocked",reason:`a ve\
+ndor CLI can't run from this session (${n.join("; ")})`,mode:e.mode,task:e.task,runDir:null,preflight:t,notes:e.notes,forTheOrchestrator:e.
+host==="codex"?`The factory stopped before creating worktrees because the CLI preflight failed: ${n.join("; ")}. Report \
+the exact error. Fix the named CLI's installation, authentication or permissions, or explicitly replace every use of tha\
+t vendor in seats, panel, spec, audit, simple and roles before rerunning. Do not change the lineup silently.`:`The counc\
+il stopped before creating anything: the preflight check found that ${n.join("; ")}. Tell the user plainly, and offer th\
+e fix that fits: if the error says the command ran inside a sandbox, the user adds "Bash(${e.cli}:*)" to permissions.all\
+ow in ~/.claude/settings.json (or approves running it outside the sandbox when asked); if a CLI is missing or its settin\
+gs are wrong, they install or fix it as the error says. Or rerun without that vendor: swap ${s.length?`the seat(s) ${s.join(
+", ")}`:"nothing in the lineup"}${d.length?` and the panel member(s) ${d.join(", ")} (${e.workflowName==="pair"?'args.ar\
+biter, e.g. {judges: ["opus", "sonnet"]}':'args.panel, e.g. ["opus", "sonnet"]'})`:""}${c.length?` and the auditor(s) ${c.
+join(", ")} (args.audit, e.g. {${c[0]}: "sonnet"})`:""} for models from vendors that work, e.g. args.seats ["opus", "son\
+net", "astra", "sol"] when Gemini is the problem.`}}function ar(e,t,n,r){const i=n.filter((o,s)=>t[s]!==r);return{status:"\
+blocked",reason:`Claude Code's settings don't let the run call ${e.cli} (${n.join("; ")})`,mode:e.mode,task:e.task,runDir:null,
+preflight:t,notes:e.notes,forTheOrchestrator:`The run stopped before creating anything: the preflight check found that ${v(
+r.error,400)}. Tell the user plainly, and give the fix: add "Bash(${e.cli}:*)" to permissions.allow in ~/.claude/setting\
+s.json (a plugin can't grant it), then rerun. Don't add the rule yourself unless the user asks.`+(i.length?` The same ch\
+eck also found: ${i.join("; ")}; once the rule is in place, a rerun reports whether those remain.`:"")}}function dr(e,t){
+const n=t.final||{};const r=n.snapshotRef?.match(/\/([A-Z])-([^/]+)$/);return{artifactType:"dark-factory-summary",artifactVersion:1,
+status:t.status,workflow:t.workflow||e.workflowName,...t.provenance?{provenance:nr(e,t.provenance)}:{},runDir:t.runDir,stopReason:t.
+stopReason||t.error||"",final:{readiness:n.readiness,snapshotRef:n.snapshotRef||null,snapshotTree:n.snapshotTree||null,post:n.
+post||null,diff:n.diff||null,worktree:n.worktree||null,suite:n.suite?{ran:n.suite.ran,passed:n.suite.passed,command:n.suite.
+command||e.verify,log:n.suite.log||null,...n.suite.failureKind?{failureKind:n.suite.failureKind}:{},...n.suite.overrides?
+{overrides:n.suite.overrides}:{}}:null},findings:(t.findings||[]).filter(i=>i.status==="open").map(i=>({id:i.id,severity:i.
+severity,statement:i.statement})),questions:t.questions||[],delivery:t.delivery||null,artifacts:{room:t.room||e.run?.room||
+null,verification:t.runDir?`${t.runDir}/verification.json`:null,measurement:r?`${t.runDir}/jobs/measure-${r[1]}-${r[2]}/\
+status.json`:null},cleanupAfterDelivery:`dark-factory cleanup --run-dir ${$(t.runDir)}`}}const ct=["simple","fix","featu\
+re","architecture"];const ne={implementer:"sonnet",reviewer:"astra",maxLines:200,maxFiles:8};const cr={...ne,implementer:"\
+astra"};function ur(e){const t=e.tier===void 0||e.tier===null||e.tier===""?null:String(e.tier).toLowerCase();if(t&&!ct.includes(
+t))throw new Error(`factory: unknown tier '${e.tier}'. Known: ${ct.join(", ")}.`);const n=e.simple&&typeof e.simple==="o\
+bject"?e.simple:{};const r=e.host==="codex"?cr:ne;const i=(o,s)=>Number.isInteger(Number(o))&&Number(o)>0?Number(o):s;return{
+tier:t,tierConfirmed:e.tierConfirmed===true,noSplit:e.noSplit===true,simple:{implementer:String(n.implementer||r.implementer),
+reviewer:String(n.reviewer||r.reviewer),maxLines:i(n.maxLines,ne.maxLines),maxFiles:i(n.maxFiles,ne.maxFiles)}}}function lr(e){
+const t=e.escalation;if(!t)return"";if(t.from==="feature"){return`
 # An earlier attempt
 
 This task was first planned as one feature, and was handed up because ${t.why}. You are not shown that plan, on purpose:\

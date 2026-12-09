@@ -8,7 +8,7 @@ const BRIEF_CONTENT = { type: 'object', properties: {
   acceptanceExamples: { type: 'array', items: BRIEF_TEXT }, verification: BRIEF_TEXT,
   delegated: { type: 'array', items: BRIEF_TEXT },
 } }
-const BRIEF_FIELDS = { brief: BRIEF_CONTENT, planMissing: BRIEF_TEXT }
+const BRIEF_FIELDS = { brief: BRIEF_CONTENT, planMissing: { type: 'string', description: 'Only when a document the task depends on cannot be found: that document. Otherwise "": assumptions and open points belong in the brief.' } }
 const BRIEF_DECISION = { type: 'object', properties: { id: BRIEF_TEXT, question: BRIEF_TEXT, answer: BRIEF_TEXT } }
 const BRIEF_DOCUMENT = { type: 'object', properties: {
   version: { type: 'integer' }, state: BRIEF_TEXT, brief: BRIEF_CONTENT, decisions: { type: 'array', items: BRIEF_DECISION },

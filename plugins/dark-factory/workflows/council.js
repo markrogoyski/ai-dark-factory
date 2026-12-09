@@ -2163,81 +2163,82 @@ approves, apply the diff with \`git apply\` from the repo root. Otherwise the au
  the user approves, \`git cherry-pick\` those commits, and if the top commit is named "council … uncommitted changes", sho\
 w the user what it holds (often working files such as notes) rather than applying it unasked. `+(e.host==="codex"?"Then \
 run the project's gates through a fresh verifier. ":"Then run the project's gates through a fresh Sonnet subagent. ")}function it(e,t,n){
-return{status:"needs-plan",reason:`the task depends on a document the council couldn't find: ${t||"unspecified"}`,mode:e.
-mode,task:e.task,runDir:n||null,notes:e.notes,forTheOrchestrator:`The council stopped before any seat started: the task \
-depends on a plan or document it couldn't find (${y(t,300)||"unspecified"}). Seats work in worktrees checked out from HE\
-AD and can't see uncommitted files, so the document has to be passed in. Find it yourself: `+(e.host==="codex"?"look in \
-the repository and the documents named in this conversation. Then rerun the runner with the original args and the docume\
-nt's absolute path in plan. ":`a plan made in this conversation is under ~/.claude/plans/; otherwise look in the reposit\
-ory for the file the user named. Then rerun with object args and its absolute path: Workflow({name: "${Ut(e.workflowName)}\
-", args: {task: <the task, saying which part to do>, plan: ["/abs/path"], …the other args}}). `)+"Don't paste the docu\
-ment into the task. If you can't tell which document is meant, ask the user."+(n?` Remove the partial run with \`${e.cli}\
- cleanup --run-dir ${B(n)} --all\`.`:"")}}function Te(e){return e.seats.map(t=>({seat:t.L,model:t.name,vendor:t.vendor,effort:t.
-effort,active:t.active}))}function H(e,t,n,i){return{status:t,reason:n,mode:e.mode,task:e.task,runDir:e.run?e.run.runDir:
-null,notes:e.notes,...i||{},forTheOrchestrator:`The council stopped early (${t}): ${n}. Tell the user plainly; nothing w\
-as applied to their tree.`+(e.run?` Clean up with \`${e.cli} cleanup --run-dir ${B(e.run.runDir)} --all\` unless they wan\
-t to inspect it.`:"")}}function ns(e,t){const n=t.map(c=>`${c.vendor}: ${y(c.error,300)||"failed"}`);const i=t.find(c=>c.
-vendor==="claude-settings");if(i)return Vo(e,t,n,i);const s=t.map(c=>c.vendor);const o=c=>s.includes(c.vendor)||s.includes(
-Zn(c));const r=e.lineup.filter(o).map(c=>c.key);const d=e.panel.filter(o).map(c=>c.key);const l=L(e).factory?e.auditors.
-filter(o).map(c=>c.lens):[];return{status:"blocked",reason:`a vendor CLI can't run from this session (${n.join("; ")})`,
-mode:e.mode,task:e.task,runDir:null,preflight:t,notes:e.notes,forTheOrchestrator:e.host==="codex"?`The factory stopped b\
-efore creating worktrees because the CLI preflight failed: ${n.join("; ")}. Report the exact error. Fix the named CLI's \
-installation, authentication or permissions, or explicitly replace every use of that vendor in seats, panel, spec, audit\
-, simple and roles before rerunning. Do not change the lineup silently.`:`The council stopped before creating anything: \
-the preflight check found that ${n.join("; ")}. Tell the user plainly, and offer the fix that fits: if the error says th\
-e command ran inside a sandbox, the user adds "Bash(${e.cli}:*)" to permissions.allow in ~/.claude/settings.json (or app\
-roves running it outside the sandbox when asked); if a CLI is missing or its settings are wrong, they install or fix it \
-as the error says. Or rerun without that vendor: swap ${r.length?`the seat(s) ${r.join(", ")}`:"nothing in the lineup"}${d.
-length?` and the panel member(s) ${d.join(", ")} (${e.workflowName==="pair"?'args.arbiter, e.g. {judges: ["opus", "sonne\
-t"]}':'args.panel, e.g. ["opus", "sonnet"]'})`:""}${l.length?` and the auditor(s) ${l.join(", ")} (args.audit, e.g. {${l[0]}\
-: "sonnet"})`:""} for models from vendors that work, e.g. args.seats ["opus", "sonnet", "astra", "sol"] when Gemini is t\
-he problem.`}}function Vo(e,t,n,i){const s=n.filter((o,r)=>t[r]!==i);return{status:"blocked",reason:`Claude Code's setti\
-ngs don't let the run call ${e.cli} (${n.join("; ")})`,mode:e.mode,task:e.task,runDir:null,preflight:t,notes:e.notes,forTheOrchestrator:`\
-The run stopped before creating anything: the preflight check found that ${y(i.error,400)}. Tell the user plainly, and g\
-ive the fix: add "Bash(${e.cli}:*)" to permissions.allow in ~/.claude/settings.json (a plugin can't grant it), then reru\
-n. Don't add the rule yourself unless the user asks.`+(s.length?` The same check also found: ${s.join("; ")}; once the r\
-ule is in place, a rerun reports whether those remain.`:"")}}function is(e,t,n){return{status:"needs-user",mode:e.mode,task:e.
-task,round:t,runDir:e.run.runDir,room:e.run.room,questions:n.map(i=>({id:i.id,question:i.text,raisedBy:i.raisedBy,secondedBy:i.
-seconds,assumptions:i.assumptions})),positionsSoFar:O(e).map(i=>({seat:i.L,summary:e.pos[i.L].summary,post:e.pos[i.L].post})),
-report:Ho(e,t),seats:Te(e),notes:e.notes,forTheOrchestrator:e.host==="codex"?`Questions reached the escalation threshold\
- after ${j(t)}. Show report.markdown and questions[] with each seat's assumptions, then ask the user for answers. Preser\
-ve the original args, append {id, answer} to clarifications, and use --resume with this hostRunDir and the updated args \
-file. The host validates the saved repository and evidence before replaying completed operations. If validation fails, s\
-tart a new run with the full questions and answers in context.`:`${n.length===1?"A question":"Questions"} reached the es\
-calation threshold (${Ke(e)} seats) after ${j(t)}: the council believes the request itself is ambiguous. First show the \
-user report.markdown, the debate so far, with the seat-to-model reveal, so they can see what prompted the question. Then\
- ask (AskUserQuestion works well; show each seat's assumption as an option). Then resume the same run: Workflow({name: "${Ut(
-e.workflowName)}", resumeFromRunId: <this run's id>, args: <${Gt(e,"exactly the args you launched with, as an object; if\
- you passed a plain string, use {task: <that string>}")}>, plus clarifications: [<any earlier clarifications, unchanged>\
-, {id, answer, afterRound: ${t}}, …]}). Completed rounds replay from cache; the debate continues with the answers. Works\
-paces and Codex and Gemini threads persist on disk, so this works only from this session.`}}function zo(e,t){const n=t.final||
-{};const i=n.snapshotRef?.match(/\/([A-Z])-([^/]+)$/);return{artifactType:"dark-factory-summary",artifactVersion:1,status:t.
-status,workflow:t.workflow||e.workflowName,...t.provenance?{provenance:Eo(e,t.provenance)}:{},runDir:t.runDir,stopReason:t.
-stopReason||t.error||"",final:{readiness:n.readiness,snapshotRef:n.snapshotRef||null,snapshotTree:n.snapshotTree||null,post:n.
-post||null,diff:n.diff||null,worktree:n.worktree||null,suite:n.suite?{ran:n.suite.ran,passed:n.suite.passed,command:n.suite.
-command||e.verify,log:n.suite.log||null,...n.suite.failureKind?{failureKind:n.suite.failureKind}:{},...n.suite.overrides?
-{overrides:n.suite.overrides}:{}}:null},findings:(t.findings||[]).filter(s=>s.status==="open").map(s=>({id:s.id,severity:s.
-severity,statement:s.statement})),questions:t.questions||[],delivery:t.delivery||null,artifacts:{room:t.room||e.run?.room||
-null,verification:t.runDir?`${t.runDir}/verification.json`:null,measurement:i?`${t.runDir}/jobs/measure-${i[1]}-${i[2]}/\
-status.json`:null},cleanupAfterDelivery:`dark-factory cleanup --run-dir ${R(t.runDir)}`}}const It=["simple","fix","featu\
-re","architecture"];const Qo={fix:["opus","astra"],feature:["opus","astra"],architecture:["opus","astra","sonnet"]};const Xo={
-fix:["opus","astra","sol"],feature:["opus","astra","sol"],architecture:["opus","astra","sol"]};const At={implementer:"so\
-nnet",reviewer:"astra",maxLines:200,maxFiles:8};const Wo={...At,implementer:"astra"};const Zo=50;function So(e){const t=e.
-tier===void 0||e.tier===null||e.tier===""?null:String(e.tier).toLowerCase();if(t&&!It.includes(t))throw new Error(`facto\
-ry: unknown tier '${e.tier}'. Known: ${It.join(", ")}.`);const n=e.simple&&typeof e.simple==="object"?e.simple:{};const i=e.
-host==="codex"?Wo:At;const s=(o,r)=>Number.isInteger(Number(o))&&Number(o)>0?Number(o):r;return{tier:t,tierConfirmed:e.tierConfirmed===
-true,noSplit:e.noSplit===true,simple:{implementer:String(n.implementer||i.implementer),reviewer:String(n.reviewer||i.reviewer),
-maxLines:s(n.maxLines,At.maxLines),maxFiles:s(n.maxFiles,At.maxFiles)}}}function ea(e,t,n){const i={...e};delete i.tier;
-delete i.tierConfirmed;delete i.noSplit;delete i.simple;if(t==="simple"&&e.simple)i.simple=e.simple;if(!i.mode&&n&&De.includes(
-n.mode))i.mode=n.mode;if(t==="architecture")i.mode="design";if(t==="simple"||t==="feature")i.mode="implement";const s=e.
-host==="codex"?Xo:Qo;if(s[t]&&!_e(i.seats).length)i.seats=s[t];return i}function ta(e,t){const n=t.L||e.letters[0];const i=e.
-pos[n]||{};const s=e.ledger.filter(r=>(r.round==="H"||/^review\d+$/.test(r.round))&&r.kind==="finding"&&!r.withdrawn&&!r.
-fixed&&(r.status==="verified"||(t.findings||[]).includes(r.id)));const o=ee(e).filter(r=>e.testResults[r.id]&&e.testResults[r.
-id][n]&&e.testResults[r.id][n]!=="pass");return{from:e.tier||"simple",to:t.to,trigger:t.trigger,why:t.why,runDir:e.run?e.
-run.runDir:"",earlier:e.factory&&e.factory.escalation||null,criteria:e.criteria.map(r=>`${r.id}: ${r.text}`),findings:s.
-map(r=>`${r.severity}${r.judgment?", judgment":""}: ${y(r.statement,300)}${r.evidence?` (evidence: ${y(r.evidence,200)})`:
-""}`),tests:o.map(r=>`${e.run.room}/tests/${r.id}/ (${y(r.statement,160)})`),suiteTail:i.suite&&i.suite.ran&&!i.suite.passed?
-y(i.suite.tail,600):""}}function na(e){const t=e.escalation;if(!t)return"";if(t.from==="feature"){return`
+const i=e.workflowName==="council"?"council":"run";return{status:"needs-plan",reason:`the task depends on a document the\
+ ${i} couldn't find: ${t||"unspecified"}`,mode:e.mode,task:e.task,runDir:n||null,notes:e.notes,forTheOrchestrator:`The ${i}\
+ stopped before ${i==="council"?"any seat":"any work"} started: the task depends on a plan or document it couldn't find \
+(${y(t,300)||"unspecified"}). Seats work in worktrees checked out from HEAD and can't see uncommitted files, so the docu\
+ment has to be passed in. Find it yourself: `+(e.host==="codex"?"look in the repository and the documents named in this \
+conversation. Then rerun the runner with the original args and the document's absolute path in plan. ":`a plan made in t\
+his conversation is under ~/.claude/plans/; otherwise look in the repository for the file the user named. Then rerun wit\
+h object args and its absolute path: Workflow({name: "${Ut(e.workflowName)}", args: {task: <the task, saying which part \
+to do>, plan: ["/abs/path"], …the other args}}). `)+"Don't paste the document into the task. If you can't tell which d\
+ocument is meant, ask the user."+(n?` Remove the partial run with \`${e.cli} cleanup --run-dir ${B(n)} --all\`.`:"")}}function Te(e){
+return e.seats.map(t=>({seat:t.L,model:t.name,vendor:t.vendor,effort:t.effort,active:t.active}))}function H(e,t,n,i){return{
+status:t,reason:n,mode:e.mode,task:e.task,runDir:e.run?e.run.runDir:null,notes:e.notes,...i||{},forTheOrchestrator:`The \
+council stopped early (${t}): ${n}. Tell the user plainly; nothing was applied to their tree.`+(e.run?` Clean up with \`${e.
+cli} cleanup --run-dir ${B(e.run.runDir)} --all\` unless they want to inspect it.`:"")}}function ns(e,t){const n=t.map(c=>`${c.
+vendor}: ${y(c.error,300)||"failed"}`);const i=t.find(c=>c.vendor==="claude-settings");if(i)return Vo(e,t,n,i);const s=t.
+map(c=>c.vendor);const o=c=>s.includes(c.vendor)||s.includes(Zn(c));const r=e.lineup.filter(o).map(c=>c.key);const d=e.panel.
+filter(o).map(c=>c.key);const l=L(e).factory?e.auditors.filter(o).map(c=>c.lens):[];return{status:"blocked",reason:`a ve\
+ndor CLI can't run from this session (${n.join("; ")})`,mode:e.mode,task:e.task,runDir:null,preflight:t,notes:e.notes,forTheOrchestrator:e.
+host==="codex"?`The factory stopped before creating worktrees because the CLI preflight failed: ${n.join("; ")}. Report \
+the exact error. Fix the named CLI's installation, authentication or permissions, or explicitly replace every use of tha\
+t vendor in seats, panel, spec, audit, simple and roles before rerunning. Do not change the lineup silently.`:`The counc\
+il stopped before creating anything: the preflight check found that ${n.join("; ")}. Tell the user plainly, and offer th\
+e fix that fits: if the error says the command ran inside a sandbox, the user adds "Bash(${e.cli}:*)" to permissions.all\
+ow in ~/.claude/settings.json (or approves running it outside the sandbox when asked); if a CLI is missing or its settin\
+gs are wrong, they install or fix it as the error says. Or rerun without that vendor: swap ${r.length?`the seat(s) ${r.join(
+", ")}`:"nothing in the lineup"}${d.length?` and the panel member(s) ${d.join(", ")} (${e.workflowName==="pair"?'args.ar\
+biter, e.g. {judges: ["opus", "sonnet"]}':'args.panel, e.g. ["opus", "sonnet"]'})`:""}${l.length?` and the auditor(s) ${l.
+join(", ")} (args.audit, e.g. {${l[0]}: "sonnet"})`:""} for models from vendors that work, e.g. args.seats ["opus", "son\
+net", "astra", "sol"] when Gemini is the problem.`}}function Vo(e,t,n,i){const s=n.filter((o,r)=>t[r]!==i);return{status:"\
+blocked",reason:`Claude Code's settings don't let the run call ${e.cli} (${n.join("; ")})`,mode:e.mode,task:e.task,runDir:null,
+preflight:t,notes:e.notes,forTheOrchestrator:`The run stopped before creating anything: the preflight check found that ${y(
+i.error,400)}. Tell the user plainly, and give the fix: add "Bash(${e.cli}:*)" to permissions.allow in ~/.claude/setting\
+s.json (a plugin can't grant it), then rerun. Don't add the rule yourself unless the user asks.`+(s.length?` The same ch\
+eck also found: ${s.join("; ")}; once the rule is in place, a rerun reports whether those remain.`:"")}}function is(e,t,n){
+return{status:"needs-user",mode:e.mode,task:e.task,round:t,runDir:e.run.runDir,room:e.run.room,questions:n.map(i=>({id:i.
+id,question:i.text,raisedBy:i.raisedBy,secondedBy:i.seconds,assumptions:i.assumptions})),positionsSoFar:O(e).map(i=>({seat:i.
+L,summary:e.pos[i.L].summary,post:e.pos[i.L].post})),report:Ho(e,t),seats:Te(e),notes:e.notes,forTheOrchestrator:e.host===
+"codex"?`Questions reached the escalation threshold after ${j(t)}. Show report.markdown and questions[] with each seat's\
+ assumptions, then ask the user for answers. Preserve the original args, append {id, answer} to clarifications, and use \
+--resume with this hostRunDir and the updated args file. The host validates the saved repository and evidence before rep\
+laying completed operations. If validation fails, start a new run with the full questions and answers in context.`:`${n.
+length===1?"A question":"Questions"} reached the escalation threshold (${Ke(e)} seats) after ${j(t)}: the council believ\
+es the request itself is ambiguous. First show the user report.markdown, the debate so far, with the seat-to-model revea\
+l, so they can see what prompted the question. Then ask (AskUserQuestion works well; show each seat's assumption as an o\
+ption). Then resume the same run: Workflow({name: "${Ut(e.workflowName)}", resumeFromRunId: <this run's id>, args: <${Gt(
+e,"exactly the args you launched with, as an object; if you passed a plain string, use {task: <that string>}")}>, plus c\
+larifications: [<any earlier clarifications, unchanged>, {id, answer, afterRound: ${t}}, …]}). Completed rounds replay f\
+rom cache; the debate continues with the answers. Workspaces and Codex and Gemini threads persist on disk, so this works\
+ only from this session.`}}function zo(e,t){const n=t.final||{};const i=n.snapshotRef?.match(/\/([A-Z])-([^/]+)$/);return{
+artifactType:"dark-factory-summary",artifactVersion:1,status:t.status,workflow:t.workflow||e.workflowName,...t.provenance?
+{provenance:Eo(e,t.provenance)}:{},runDir:t.runDir,stopReason:t.stopReason||t.error||"",final:{readiness:n.readiness,snapshotRef:n.
+snapshotRef||null,snapshotTree:n.snapshotTree||null,post:n.post||null,diff:n.diff||null,worktree:n.worktree||null,suite:n.
+suite?{ran:n.suite.ran,passed:n.suite.passed,command:n.suite.command||e.verify,log:n.suite.log||null,...n.suite.failureKind?
+{failureKind:n.suite.failureKind}:{},...n.suite.overrides?{overrides:n.suite.overrides}:{}}:null},findings:(t.findings||
+[]).filter(s=>s.status==="open").map(s=>({id:s.id,severity:s.severity,statement:s.statement})),questions:t.questions||[],
+delivery:t.delivery||null,artifacts:{room:t.room||e.run?.room||null,verification:t.runDir?`${t.runDir}/verification.json`:
+null,measurement:i?`${t.runDir}/jobs/measure-${i[1]}-${i[2]}/status.json`:null},cleanupAfterDelivery:`dark-factory clean\
+up --run-dir ${R(t.runDir)}`}}const It=["simple","fix","feature","architecture"];const Qo={fix:["opus","astra"],feature:[
+"opus","astra"],architecture:["opus","astra","sonnet"]};const Xo={fix:["opus","astra","sol"],feature:["opus","astra","so\
+l"],architecture:["opus","astra","sol"]};const At={implementer:"sonnet",reviewer:"astra",maxLines:200,maxFiles:8};const Wo={
+...At,implementer:"astra"};const Zo=50;function So(e){const t=e.tier===void 0||e.tier===null||e.tier===""?null:String(e.
+tier).toLowerCase();if(t&&!It.includes(t))throw new Error(`factory: unknown tier '${e.tier}'. Known: ${It.join(", ")}.`);
+const n=e.simple&&typeof e.simple==="object"?e.simple:{};const i=e.host==="codex"?Wo:At;const s=(o,r)=>Number.isInteger(
+Number(o))&&Number(o)>0?Number(o):r;return{tier:t,tierConfirmed:e.tierConfirmed===true,noSplit:e.noSplit===true,simple:{
+implementer:String(n.implementer||i.implementer),reviewer:String(n.reviewer||i.reviewer),maxLines:s(n.maxLines,At.maxLines),
+maxFiles:s(n.maxFiles,At.maxFiles)}}}function ea(e,t,n){const i={...e};delete i.tier;delete i.tierConfirmed;delete i.noSplit;
+delete i.simple;if(t==="simple"&&e.simple)i.simple=e.simple;if(!i.mode&&n&&De.includes(n.mode))i.mode=n.mode;if(t==="arc\
+hitecture")i.mode="design";if(t==="simple"||t==="feature")i.mode="implement";const s=e.host==="codex"?Xo:Qo;if(s[t]&&!_e(
+i.seats).length)i.seats=s[t];return i}function ta(e,t){const n=t.L||e.letters[0];const i=e.pos[n]||{};const s=e.ledger.filter(
+r=>(r.round==="H"||/^review\d+$/.test(r.round))&&r.kind==="finding"&&!r.withdrawn&&!r.fixed&&(r.status==="verified"||(t.
+findings||[]).includes(r.id)));const o=ee(e).filter(r=>e.testResults[r.id]&&e.testResults[r.id][n]&&e.testResults[r.id][n]!==
+"pass");return{from:e.tier||"simple",to:t.to,trigger:t.trigger,why:t.why,runDir:e.run?e.run.runDir:"",earlier:e.factory&&
+e.factory.escalation||null,criteria:e.criteria.map(r=>`${r.id}: ${r.text}`),findings:s.map(r=>`${r.severity}${r.judgment?
+", judgment":""}: ${y(r.statement,300)}${r.evidence?` (evidence: ${y(r.evidence,200)})`:""}`),tests:o.map(r=>`${e.run.room}\
+/tests/${r.id}/ (${y(r.statement,160)})`),suiteTail:i.suite&&i.suite.ran&&!i.suite.passed?y(i.suite.tail,600):""}}function na(e){
+const t=e.escalation;if(!t)return"";if(t.from==="feature"){return`
 # An earlier attempt
 
 This task was first planned as one feature, and was handed up because ${t.why}. You are not shown that plan, on purpose:\
@@ -2318,12 +2319,13 @@ Context: ${e.context||"(none)"}
 Documents: ${JSON.stringify(e.plan)}
 Explicit constraints: ${JSON.stringify({mode:e.raw.mode,criteria:e.raw.criteria,verify:e.raw.verify})}
 Inspect the repository${e.raw.repo?" at "+e.raw.repo:""} and the documents relevant to this request. Read only, apart fr\
-om saving the requested brief. Preserve the user's wording and decisions. If a required document cannot be found, name i\
-t in planMissing where provided. Include "testing", "implementation" and "internal design" in delegated. Keep the brief \
-short.`}function ie(e){return typeof e==="string"&&!!e.trim()}function st(e){return e&&["outcome","purpose","scope","non\
-Goals","verification"].every(t=>ie(e[t]))&&Array.isArray(e.acceptanceExamples)&&e.acceptanceExamples.length&&e.acceptanceExamples.
-every(ie)&&Array.isArray(e.delegated)&&e.delegated.every(ie)}function wn(e,t){return e?.version===1&&e.state===t&&Array.
-isArray(e.decisions)&&e.decisions.every(n=>n&&[n.id,n.question,n.answer].every(ie))&&!!st(e.brief)}function he(e,t=false){
+om saving the requested brief. Preserve the user's wording and decisions. If a document the task depends on cannot be fo\
+und, name it in planMissing where provided; otherwise planMissing is "". A planMissing stops the run, so put assumptions\
+ and open points in the brief, never there. Include "testing", "implementation" and "internal design" in delegated. Keep\
+ the brief short.`}function ie(e){return typeof e==="string"&&!!e.trim()}function st(e){return e&&["outcome","purpose","\
+scope","nonGoals","verification"].every(t=>ie(e[t]))&&Array.isArray(e.acceptanceExamples)&&e.acceptanceExamples.length&&
+e.acceptanceExamples.every(ie)&&Array.isArray(e.delegated)&&e.delegated.every(ie)}function wn(e,t){return e?.version===1&&
+e.state===t&&Array.isArray(e.decisions)&&e.decisions.every(n=>n&&[n.id,n.question,n.answer].every(ie))&&!!st(e.brief)}function he(e,t=false){
 const n=bn(e);if(!n)return"";const i=n.brief;const s=[`Outcome: ${i.outcome}`,`Purpose: ${i.purpose}`];if(t)s.push(`Scop\
 e: ${i.scope}`,`Non-goals: ${i.nonGoals}`,"Acceptance examples:",...i.acceptanceExamples.map(o=>"- "+o),`Verification: ${i.
 verification}`,`Delegated decisions: ${i.delegated.join(", ")}.`,...n.decisions.map(o=>`User decision ${o.id} (${o.question}\
@@ -3289,21 +3291,22 @@ post:A(a,e.L,"F")};je(a,e,"F",i);for(const s of(i.adopted||[]).filter(o=>o&&ge(a
 push({round:"F",by:e.L,from:s.from,idea:s.idea})}we(a,e.L,"F",i.claims);et(a,"F",i)}await Z("F",e.L);return i}const C={type:"\
 string"};const Od=["testing","implementation","internal design"];const Mn={type:"object",properties:{outcome:C,purpose:C,
 scope:C,nonGoals:C,acceptanceExamples:{type:"array",items:C},verification:C,delegated:{type:"array",items:C}}};const qt={
-brief:Mn,planMissing:C};const nr={type:"object",properties:{id:C,question:C,answer:C}};const Pd={type:"object",properties:{
-version:{type:"integer"},state:C,brief:Mn,decisions:{type:"array",items:nr}}};const Hn={type:"object",properties:{question:C,
-wording:C,outcomeA:C,outcomeB:C,evidence:C,recommendation:C,changes:C}};const Nd={type:"object",properties:{id:C,status:{
-type:"string",enum:us},reason:C}};const ir={type:"array",items:{type:"object",properties:{title:C,task:C}}};const sr="Fo\
-r each, give the competing outcomes, evidence considered, a recommended answer and what the answer changes. Write the qu\
-estion, both outcomes, the recommendation and what changes for the user who asked, in their terms: what they would see, \
-receive or be able to do. Name internal components, roles or mechanisms only where the user's own wording does. Do not a\
-sk about testing, implementation, internal design, preferences or speculative cases. There is no completeness checklist.";
-function Mt(){return a.workflowName==="brief"}function Fd(){return a.roles?.intake||!a.roles?.setup?"intake":"setup"}function Ht(e,t,n){
-return V(t+"\n\n"+ca(a),{label:e,phase:"Brief",model:"opus",effort:"medium",schema:E({type:"object",properties:n})},Fd())}
-function _n(e,t=false){if(T)return"Return briefFile as an empty string. The runner saves the file.";const n=t?"STATE":"s\
-ettled";const i=e==="held";return`Write the object you return in brief as UTF-8 JSON to a temporary file with the file t\
-ool. Save it by running this helper, substituting the quoted temporary file path for FILE${t?" and provisional for STATE\
- if questions survive, otherwise settled":""}${i?", and for DECISIONS the quoted JSON array of the carried decisions you\
- mark holds, unchanged and in their order":""}:
+brief:Mn,planMissing:{type:"string",description:'Only when a document the task depends on cannot be found: that document\
+. Otherwise "": assumptions and open points belong in the brief.'}};const nr={type:"object",properties:{id:C,question:C,
+answer:C}};const Pd={type:"object",properties:{version:{type:"integer"},state:C,brief:Mn,decisions:{type:"array",items:nr}}};
+const Hn={type:"object",properties:{question:C,wording:C,outcomeA:C,outcomeB:C,evidence:C,recommendation:C,changes:C}};const Nd={
+type:"object",properties:{id:C,status:{type:"string",enum:us},reason:C}};const ir={type:"array",items:{type:"object",properties:{
+title:C,task:C}}};const sr="For each, give the competing outcomes, evidence considered, a recommended answer and what th\
+e answer changes. Write the question, both outcomes, the recommendation and what changes for the user who asked, in thei\
+r terms: what they would see, receive or be able to do. Name internal components, roles or mechanisms only where the use\
+r's own wording does. Do not ask about testing, implementation, internal design, preferences or speculative cases. There\
+ is no completeness checklist.";function Mt(){return a.workflowName==="brief"}function Fd(){return a.roles?.intake||!a.roles?.
+setup?"intake":"setup"}function Ht(e,t,n){return V(t+"\n\n"+ca(a),{label:e,phase:"Brief",model:"opus",effort:"medium",schema:E(
+{type:"object",properties:n})},Fd())}function _n(e,t=false){if(T)return"Return briefFile as an empty string. The runner \
+saves the file.";const n=t?"STATE":"settled";const i=e==="held";return`Write the object you return in brief as UTF-8 JSO\
+N to a temporary file with the file tool. Save it by running this helper, substituting the quoted temporary file path fo\
+r FILE${t?" and provisional for STATE if questions survive, otherwise settled":""}${i?", and for DECISIONS the quoted JS\
+ON array of the carried decisions you mark holds, unchanged and in their order":""}:
 ${a.cli} brief --repo ${a.raw.repo?R(a.raw.repo):'"$PWD"'} --content FILE --state ${n} --decisions ${i?"DECISIONS":R(JSON.
 stringify(e))}
 Copy the printed briefFile and document.brief exactly. On helper failure leave briefFile empty.`}async function rr(e,t,n,i){
