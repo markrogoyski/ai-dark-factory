@@ -181,6 +181,14 @@ test('a lens on the exhausted vendor takes the same stand-in model as the review
   marked(r, line('Claude Sonnet', 'the security lens', 'review pair-design-1 security'))
   assert.match(r.story, /Security lens by Claude Sonnet \(standing in for Codex Astra\)/)
   assert.match(r.result.report.markdown, /Lenses: security \(Codex Astra\)\./)
+  // A native Claude turn has no transport to create its checkout: it is told to create it first.
+  // The relayed Codex review got its checkout from seat-run.
+  const created = /Nothing has created that checkout yet: create it first, with dark-factory materialize .* --name 'pair-review-pair-design-1-security-sonnet', which prints its path\./
+  assert.match(lens[0].prompt, created)
+  const reviews = r.calls.filter(c => c.kind === 'review')
+  assert.ok(reviews.length >= 1 && reviews.every(c => !c.relay && /Nothing has created that checkout yet: create it first/.test(c.prompt)))
+  const relayed = r.calls.find(c => c.kind === 'quota' && /^review pair-design-1 \(relay/.test(c.label))
+  assert.match(relayed.prompt, /The run created that checkout before your turn; if it is missing/)
 })
 
 test('the stand-in is never the author\'s model', async () => {

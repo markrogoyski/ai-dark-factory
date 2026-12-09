@@ -146,7 +146,7 @@ hem"} and ${e.refs.length===1?"its":"their"} item numbers where that lets its re
 `}function V(e){let t=`# Task
 
 ${e.task}
-`;t+=Ie(e)+Wt(e);if(e.context)t+=`
+`;t+=Te(e)+Wt(e);if(e.context)t+=`
 # Context from the user
 
 ${e.context}
@@ -206,7 +206,7 @@ trees, and then debate";return`You are setting up ${c}. Your job is only the set
 # Task
 
 ${e.task}
-${Ie(e,true)}${e.context?`
+${Te(e,true)}${e.context?`
 # Context from the user
 
 ${e.context}
@@ -422,17 +422,17 @@ map(s=>`${s.turn} via ${s.model}: ${s.status}${s.errorClass?` [${s.errorClass}]`
  words`).join(", ")}.`:"",`- Ledger: ${j(e.ledger.length,"item")} (${K(e.ledger,s=>s.status||"open")}), ${j(e.challenges.
 length,"challenge")}, ${o} ruled by the panel. Questions raised: ${e.questions.length}.`,`- Ledger by kind: ${["fact","v\
 erification","finding","test"].map(s=>[s,e.ledger.filter(a=>a.kind===s)]).filter(([,s])=>s.length).map(([s,a])=>`${s} ${a.
-length} (${K(a,c=>c.status)})`).join("; ")}.`,`- Votes by round: ${Ti(e)||"none"}.`,e.spec.ran?`- Spec review: ${ji(e)}.`:
-"",t.audit&&t.audit.ran?`- Audit: ${Ii(e,t.audit)}.`:"",t.ready?`- Final readiness: ${xi(t.ready)}.`:"",e.baselineOk?"":
+length} (${K(a,c=>c.status)})`).join("; ")}.`,`- Votes by round: ${Ii(e)||"none"}.`,e.spec.ran?`- Spec review: ${ji(e)}.`:
+"",t.audit&&t.audit.ran?`- Audit: ${Ti(e,t.audit)}.`:"",t.ready?`- Final readiness: ${xi(t.ready)}.`:"",e.baselineOk?"":
 `- The verification command failed at baseline (expected when the task is to fix a failing test): ${e.baselineNote}`,e.notes.
 length?`- Problems during the run:
 ${e.notes.slice(0,30).map(s=>`  - ${v(s,300)}`).join("\n")}${e.notes.length>30?`
-  - … ${e.notes.length-30} more`:""}`:"- Problems during the run: none."].filter(Boolean).join("\n")}function Ii(e,t){
+  - … ${e.notes.length-30} more`:""}`:"- Problems during the run: none."].filter(Boolean).join("\n")}function Ti(e,t){
 const n=e.ledger.filter(s=>xe(s.author));const r=n.filter(s=>s.kind==="finding"&&s.round==="H"),i=n.filter(s=>s.kind==="\
 test"),o=n.filter(s=>s.round==="J");return`${e.auditors.map(s=>`${s.lens} by ${s.name}${t.reviews[s.lens]?"":" (no revie\
 w)"}`).join(", ")}; ${j(r.length,"finding")}${r.length?` (${K(r,s=>`${s.severity} ${s.status}`)})`:""}, ${j(i.length,"te\
 st")}${i.length?` (${K(i,s=>s.status)})`:""}; ${t.fixPass?`a fix pass, then ${j(o.length,"re-review finding")}`:"no fix \
-pass"}`}function Ti(e){const t=Object.keys(e.votes).map(Number).filter(n=>Object.keys(e.votes[n]).length).sort((n,r)=>n-
+pass"}`}function Ii(e){const t=Object.keys(e.votes).map(Number).filter(n=>Object.keys(e.votes[n]).length).sort((n,r)=>n-
 r);return t.map(n=>{const r=i=>Object.entries(i).map(([o,s])=>`${o}→${s.ship}${s.acceptable&&s.acceptable.length?`(+${s.
 acceptable.map(a=>a.seat).join("")})`:""}`).join(" ");return`r${n} ${r(e.votes[n])}${e.ballots[n]&&Object.keys(e.ballots[n]).
 length?` · ballot b${n} ${r(e.ballots[n])}`:""}`}).join("; ")}function Ci(e){const t=(n,r)=>{if(!r.length)return"";const i=r.
@@ -659,7 +659,7 @@ t in planMissing where provided. Include "testing", "implementation" and "intern
 short.`}function H(e){return typeof e==="string"&&!!e.trim()}function fe(e){return e&&["outcome","purpose","scope","nonG\
 oals","verification"].every(t=>H(e[t]))&&Array.isArray(e.acceptanceExamples)&&e.acceptanceExamples.length&&e.acceptanceExamples.
 every(H)&&Array.isArray(e.delegated)&&e.delegated.every(H)}function tt(e,t){return e?.version===1&&e.state===t&&Array.isArray(
-e.decisions)&&e.decisions.every(n=>n&&[n.id,n.question,n.answer].every(H))&&!!fe(e.brief)}function Ie(e,t=false){const n=it(
+e.decisions)&&e.decisions.every(n=>n&&[n.id,n.question,n.answer].every(H))&&!!fe(e.brief)}function Te(e,t=false){const n=it(
 e);if(!n)return"";const r=n.brief;const i=[`Outcome: ${r.outcome}`,`Purpose: ${r.purpose}`];if(t)i.push(`Scope: ${r.scope}`,
 `Non-goals: ${r.nonGoals}`,"Acceptance examples:",...r.acceptanceExamples.map(o=>"- "+o),`Verification: ${r.verification}`,
 `Delegated decisions: ${r.delegated.join(", ")}.`,...n.decisions.map(o=>`User decision ${o.id} (${o.question}): ${o.answer}`));
@@ -667,7 +667,7 @@ return"\n# Goal brief\n\n"+i.join("\n")+"\n"}function nt(e,t){const n=se(e);if(!
 !!e.run?.runDir&&t.path===`${e.run.runDir}/refs/${n.slice(n.lastIndexOf("/")+1)}`}function Qi(e){return se(e)?e.refs.filter(
 t=>!nt(e,t)).length:e.refs.length}function Ut(e,t){const n=it(e);if(!n)return t;const r=e.refs.find(l=>nt(e,l));const i=r?.
 path||se(e);const o=(G(e).droppedDecisions||[]).map(l=>`Earlier decision ${l.id} no longer applies (${l.status}): ${v(l.
-reason,300)}`);const s=Ie(e,true).replace("\n# Goal brief\n\n","").trimEnd()+(o.length?"\n"+o.join("\n"):"")+"\nBrief fil\
+reason,300)}`);const s=Te(e,true).replace("\n# Goal brief\n\n","").trimEnd()+(o.length?"\n"+o.join("\n"):"")+"\nBrief fil\
 e: "+i;let a=t.report?.markdown||"";const c=/^(?:### )?How the run went:?$/m;a=c.test(a)?a.replace(c,l=>l+"\n\n"+s):"###\
  How the run went\n\n"+s+(a?"\n\n"+a:"");const u=G(e).ticketTitle;return{...t,brief:n,briefFile:i,...u?{ticket:ts(u,n)}:
 {},report:{...t.report,markdown:a}}}const Yt="Groomed by dark-factory";const rt=[{field:"outcome",heading:"Outcome"},{field:"\
@@ -780,7 +780,7 @@ s.tokens reads them back from the vendors' logs where it can, and lists the rest
 
 ${o}${s}`}function ps(e){return[e.participants,e.reviewers].map(t=>(t||[]).map(n=>n.model||"?").join("+")).join(" / ")}const en=3;
 function fs(e,t){const n=[...e].sort((s,a)=>s-a);if(!n.length)return null;const r=(n.length-1)*t,i=Math.floor(r),o=Math.
-ceil(r);return n[i]+(n[o]-n[i])*(r-i)}const Te=e=>e.length?{median:fs(e,.5),low:Math.min(...e),high:Math.max(...e)}:null;
+ceil(r);return n[i]+(n[o]-n[i])*(r-i)}const Ie=e=>e.length?{median:fs(e,.5),low:Math.min(...e),high:Math.max(...e)}:null;
 function ms(e,t,n){if(!Array.isArray(n))return{runs:0,basis:null,text:"No history here: this runtime cannot read past ru\
 ns. The standalone runner's --explain (dark-factory-codex --explain) reads them from the repository's .council."};const r=ps(
 t);const i=[["workflow, tier, strategy and lineup",y=>y.tier===t.tier&&y.strategy===t.strategy&&y.lineup===r],["workflow\
@@ -789,8 +789,8 @@ b=>b&&b.workflow===t.workflow&&f(b))}));const o=i.find(y=>y.runs.length>=en)||i.
 f:y);const s=o.runs.length;if(!s)return{runs:0,basis:null,text:`No history: no earlier ${t.workflow} run with a recorded\
  result was found.`};const a=o.runs.filter(y=>y.tokens);const c=a.filter(y=>!y.tokens.complete&&!y.tokens.legacy).length,
 u=a.filter(y=>y.tokens.legacy).length;const l=o.runs.filter(y=>Number.isFinite(y.elapsedMs));const h=a.length?{runs:a.length,
-partial:c,older:u,input:Te(a.map(y=>y.tokens.input)),cachedInput:Te(a.map(y=>y.tokens.cachedInput)),output:Te(a.map(y=>y.
-tokens.output))}:null;const m=l.length?Te(l.map(y=>y.elapsedMs/6e4)):null;const w=(y,f,b)=>y.low===y.high?"":`, range ${f(
+partial:c,older:u,input:Ie(a.map(y=>y.tokens.input)),cachedInput:Ie(a.map(y=>y.tokens.cachedInput)),output:Ie(a.map(y=>y.
+tokens.output))}:null;const m=l.length?Ie(l.map(y=>y.elapsedMs/6e4)):null;const w=(y,f,b)=>y.low===y.high?"":`, range ${f(
 y.low)}–${f(y.high)} ${b}`;const p=s<en?" (a small sample: a rough guide only)":"";const g=[h?`median ${St({input:h.input.
 median,cachedInput:h.cachedInput.median,output:h.output.median})}${w(h.input,J,"in")}${h.runs<s?` (${h.runs} of the ${s}\
  have token counts)`:""}${c?`; ${c} of those ${c===1?"misses":"miss"} turns, so the true figures are higher`:""}${u?`; ${u}\
@@ -904,14 +904,14 @@ s.literal),reading:r(s.reading),reason:r(s.reason),status:"proposed",evidence:""
 function cn(e,t,n){const r=e.pair,i=a=>String(a??"").trim(),o=a=>i(a).replace(/\s+/g," ");r.liveChecks||=[];const s=[];for(const a of Array.
 isArray(t)?t:[]){if(!i(a?.criterion)||!i(a?.check))continue;if(r.liveChecks.some(u=>["criterion","check","reason"].every(
 l=>o(u[l])===o(a[l]))))continue;const c={criterion:i(a.criterion),check:i(a.check),reason:i(a.reason),source:n};r.liveChecks.
-push(c);s.push(c)}return s}const As=2;const Is=new Set("a an the to of in into on or and nor but be is are was were been\
+push(c);s.push(c)}return s}const As=2;const Ts=new Set("a an the to of in into on or and nor but be is are was were been\
  being should must may might can could would will shall do does did it its they them their this that these those we you \
 your for with as at by from which what whether there here so if then than either neither also any all each every still y\
 et just only about own same other".split(" "));function dn(e){const t=new Set,n=new Set;for(const r of String(e??"").split(
 /\s+/)){const i=r.replace(/^[^\w./:-]+|[^\w-]+$/g,"").replace(/'s$/,"");if(!i||/^[A-Z]\d+$/.test(i))continue;if(/^-|\w[./:_]+\w|\d|[a-z][A-Z]/.
 test(i)){const o=(i.split("/").filter(Boolean).at(-1)||i).toLowerCase();t.add(o);n.add(o);continue}for(const o of i.toLowerCase().
-split(/[^a-z0-9]+/))if(o.length>1&&!Is.has(o))n.add(o.length>3&&/[^s]s$/.test(o)?o.slice(0,-1):o)}return{names:t,words:n}}
-function Ts(e,t){const n=dn(e),r=dn(t);if(n.names.size!==r.names.size||[...n.names].some(o=>!r.names.has(o)))return false;
+split(/[^a-z0-9]+/))if(o.length>1&&!Ts.has(o))n.add(o.length>3&&/[^s]s$/.test(o)?o.slice(0,-1):o)}return{names:t,words:n}}
+function Is(e,t){const n=dn(e),r=dn(t);if(n.names.size!==r.names.size||[...n.names].some(o=>!r.names.has(o)))return false;
 const i=[...n.words].filter(o=>r.words.has(o)).length;return i>=2&&i>=.6*Math.min(n.words.size,r.words.size)&&2*i>=.4*(n.
 words.size+r.words.size)}function Cs(e){const t=e.pair.spec;return(e.pair.decisions||[]).map(n=>({id:n.id,question:t?.findings.
 find(r=>r.asked===n.id)?.question||n.question}))}function Ds(e,t,n){const r=e.pair,i=r.spec,o=h=>String(h??"").trim(),s=h=>o(
@@ -919,8 +919,8 @@ h).replace(/\s+/g," ");const a=h=>(Array.isArray(h)?h:[]).map(o).filter(Boolean)
 name||"",...e.specReviewers[0]?.standIn?{standInFor:e.specReviewers[0].standInFor}:{},ok:!!t,summary:o(t?.summary),findings:[],
 stopped:false};i.passes.push(c);const u=i.passes.filter(h=>h.stopped).length;const l=Cs(e);for(const h of(Array.isArray(
 t?.findings)?t.findings:[]).slice(0,8)){if(!o(h?.statement))continue;const m=h.settle==="user";const w=m?o(h.question)||
-o(h.statement):"";const p=m?(o(h.revisits).match(/\bQ\d+\b/g)||[]).find(T=>l.some($e=>$e.id===T))||"":"";const g=p?o(h.leftOpen):
-"";const y=!m?"":p&&!g?p:l.find(T=>T.id!==p&&(s(T.question)===s(w)||Ts(T.question,w)))?.id||"";const f=m&&u<As&&!y?"user":
+o(h.statement):"";const p=m?(o(h.revisits).match(/\bQ\d+\b/g)||[]).find(I=>l.some($e=>$e.id===I))||"":"";const g=p?o(h.leftOpen):
+"";const y=!m?"":p&&!g?p:l.find(I=>I.id!==p&&(s(I.question)===s(w)||Is(I.question,w)))?.id||"";const f=m&&u<As&&!y?"user":
 "author";const b=`S${i.findings.length+1}`;i.findings.push({id:b,pass:n,criteria:a(h.criteria),statement:o(h.statement),
 quoted:a(h.quoted),evidence:o(h.evidence),settle:m?"user":"reading",reading:o(h.reading),question:w,revisits:p,leftOpen:g,
 repeats:y,to:f,asked:""});c.findings.push(b)}return c}function at(e){const t=e.pair.spec,n=t?.passes.at(-1);return n?t.findings.
@@ -1077,16 +1077,16 @@ or","minor"].includes(f.severity)){return"The reviewer returned a finding withou
 const h=(t.resolutions||[]).filter(f=>n.findings.some(b=>b.id===f?.id&&b.status==="dismissed")).length;const m=(t.resolutions||
 []).length-l.length-h;if(m)e.notes.push(`review ${n.label}: ignored ${m===1?"a resolution":`${m} resolutions`} of a spec\
  finding, which its reading's ruling settles.`);if(h)e.notes.push(`review ${n.label}: ignored ${h===1?"a resolution":`${h}\
- resolutions`} of a finding the panel dismissed, which stays closed.`);for(const f of l){const b=n.findings.find(T=>T.id===
+ resolutions`} of a finding the panel dismissed, which stays closed.`);for(const f of l){const b=n.findings.find(I=>I.id===
 f.id);b.status=f.status;b.resolution=f.evidence;b.history.push({review:n.reviews.length+1,...f})}const w=!!n.polish?.active;
 for(const f of t.findings||[]){const b=f.severity!=="minor"&&!String(f.failure||"").trim()?{...f,severity:"minor"}:f;if(b!==
 f)e.notes.push(`review ${n.label}: filed "${v(b.statement,120)}" as minor, not ${f.severity}: it names no failure.`);if(w&&
 b.severity==="minor"){e.notes.push(`review ${n.label}: left out a new minor finding, which the polish check does not fil\
-e: ${v(b.statement,200)}`);continue}const T=n.findings.find($e=>$e.stage===n.stage&&$e.status==="open"&&$e.statement.trim().
-replace(/\s+/g," ")===b.statement.trim().replace(/\s+/g," "));if(T){T.history.push({review:n.reviews.length+1,status:"op\
-en",evidence:b.evidence});if(T.lens&&qe[b.severity]>qe[T.severity])Object.assign(T,{severity:b.severity,failure:b.failure,
-evidence:`${T.evidence} ${b.evidence}`});continue}n.findings.push({...b,id:`P${n.findings.length+1}`,stage:n.stage,status:"\
-open",resolution:"",history:[]})}for(const f of t.rulings||[]){const b=n.readings.find(T=>T.id===f.id);b.status=f.ruling;
+e: ${v(b.statement,200)}`);continue}const I=n.findings.find($e=>$e.stage===n.stage&&$e.status==="open"&&$e.statement.trim().
+replace(/\s+/g," ")===b.statement.trim().replace(/\s+/g," "));if(I){I.history.push({review:n.reviews.length+1,status:"op\
+en",evidence:b.evidence});if(I.lens&&qe[b.severity]>qe[I.severity])Object.assign(I,{severity:b.severity,failure:b.failure,
+evidence:`${I.evidence} ${b.evidence}`});continue}n.findings.push({...b,id:`P${n.findings.length+1}`,stage:n.stage,status:"\
+open",resolution:"",history:[]})}for(const f of t.rulings||[]){const b=n.readings.find(I=>I.id===f.id);b.status=f.ruling;
 b.evidence=f.evidence;b.history.push({review:n.reviews.length+1,status:f.ruling,evidence:f.evidence});if(f.ruling!=="rej\
 ected")continue;b.finding=`P${n.findings.length+1}`;n.findings.push({severity:"major",statement:`Reading ${b.id} was rej\
 ected: meet ${b.requirement} as written, not as "${v(b.reading,300).replace(/\.$/,"")}". ${v(f.evidence,600)}`,evidence:f.
@@ -1178,14 +1178,14 @@ kind==="design"&&!n.implement).length;return e.pairOptions.maxDesignReviews*(1+t
 "design").length}function W(e){return e.pairOptions.maxReviews+(e.pair.lensGrants||[]).length+(e.pair.arbitrations||[]).
 reduce((t,n)=>t+(n.grant||0),0)}function no(e,t){const n=e.pair;const r=n.stage==="design"?n.reviews.filter(o=>o.stage===
 "design").length>=Pe(e):n.reviews.length>=W(e);if(!r||(n.lensGrants||[]).some(o=>o.stage===n.stage))return null;const i={
-stage:n.stage,label:t,review:n.reviews.length};(n.lensGrants||=[]).push(i);return i}function In(e){const t=e.pair;return C(
+stage:n.stage,label:t,review:n.reviews.length};(n.lensGrants||=[]).push(i);return i}function Tn(e){const t=e.pair;return C(
 e)&&t.stage==="design"&&t.reviews.length<W(e)&&t.reviews.filter(n=>n.stage==="design").length>=Pe(e)}const ut=e=>Object.
-fromEntries(["blocker","major","minor"].map(t=>[t,e.filter(n=>n.severity===t).length]));const Tn=e=>["blocker","major","\
+fromEntries(["blocker","major","minor"].map(t=>[t,e.filter(n=>n.severity===t).length]));const In=e=>["blocker","major","\
 minor"].filter(t=>e[t]).map(t=>`${e[t]} ${t}`).join(", ");function lt(e){const t=e.pair,n=q(e).filter(i=>i.stage==="desi\
 gn");const r=t.reviews.filter(i=>i.stage==="design").length;return`The design used its review allowance (${r} of ${Pe(e)}\
- design reviews) without approval${n.length?`, with ${j(n.length,"design finding")} open (${Tn(ut(n))})`:""}.`}function ro(e){
+ design reviews) without approval${n.length?`, with ${j(n.length,"design finding")} open (${In(ut(n))})`:""}.`}function ro(e){
 const t=e.pair,n=e.pairOptions,r=q(e).filter(a=>a.stage==="design");const i=(t.designRounds||[]).map(a=>`review ${a.review}\
-: ${j(a.fresh,"new finding")}${a.lens?`, and ${a.lens} from the lenses after it`:""}; open ${Tn(a)||"none"}; design ${a.
+: ${j(a.fresh,"new finding")}${a.lens?`, and ${a.lens} from the lenses after it`:""}; open ${In(a)||"none"}; design ${a.
 words} words`).join(". ");const o=W(e),s=o-t.reviews.length;return`${lt(e)} Design rounds: ${i}. Open design findings: ${r.
 map(a=>`${a.id} (${a.severity}) ${R(a.statement,160)}`).join("; ")||"none"}${r.length?".":""} ${j(s,"review")} of ${o} r\
 emain. Choose one. (a) Continue the design: answer with a scope decision the author and reviewer then follow, for exampl\
@@ -1285,7 +1285,7 @@ owngrade"?"made minor":"upheld"}: ${i.reasons.map(o=>`${o.judge} (${o.ruling}): 
 `Decided by the panel, without stopping (each is a decision the user did not make; review it):
 
 ${n.join("\n")}`:""}function Mn(e,t){return Object.fromEntries((Array.isArray(t?.suite?.overrides)?t.suite.overrides:[]).
-map(n=>[n.name,n.value]))}function I(e,t="blocked"){const n=e.pair,r=n.stage==="code"?n.measurement:null;const i=S(e),o=Mn(
+map(n=>[n.name,n.value]))}function T(e,t="blocked"){const n=e.pair,r=n.stage==="code"?n.measurement:null;const i=S(e),o=Mn(
 e,r);if(n.stage!=="code"&&i.state==="ready"){i.state="incomplete";i.incomplete.push("Implementation has not been reviewe\
 d.")}const s=n.questions||[],a=Bs(e);const c=t==="needs-user"&&n.resumable&&s.length>0;const u=e.host==="codex"&&e.raw.repo&&
 e.raw.hostRunId?`${e.raw.repo}/.council/${e.raw.hostRunId}`:"<hostRunDir>";const l=c?bn(e,e.host==="codex"?"codex":"nati\
@@ -1492,7 +1492,7 @@ iew: don't attempt or design the task, and don't modify anything.
 # Task
 
 ${e.task}
-${Ie(e)}${Wt(e)}${e.context?`
+${Te(e)}${Wt(e)}${e.context?`
 # Context from the user
 
 ${e.context}
@@ -1588,8 +1588,8 @@ thing outside the run that the run can check only against a stand-in, where the 
 work service, credentials, the machine's certificate store, an external CLI's login), check it in this run with the stan\
 d-in and add it to liveChecks for the user to run before delivery: the criterion ID, the command or action that checks i\
 t against the real thing, and why the stand-in can't show it. List only checks not already in the live checks list; retu\
-rn liveChecks=[] otherwise.";function Io(e,t,n=""){const r=e.pair,i=r.stage==="design";if(r.polish?.active)return Wo(e,t);
-if(!C(e))return To(e,t,n);return`You are the sole author in a pair workflow. Own the task through completion; an indepen\
+rn liveChecks=[] otherwise.";function To(e,t,n=""){const r=e.pair,i=r.stage==="design";if(r.polish?.active)return Wo(e,t);
+if(!C(e))return Io(e,t,n);return`You are the sole author in a pair workflow. Own the task through completion; an indepen\
 dent reviewer checks each stage.
 
 ${V(e)}${P(e)}${pt(e,"author")}
@@ -1663,7 +1663,7 @@ ckout. Start each probe file's name with \`probe-\` so it cannot shadow a standa
 on probes with \`python3 -I\`.
 Write a concise handoff at ${e.run.room}/${t}/A.md (create the directory). Include the ${i?"full design":"change summary\
  and actual checks"}, responses to findings, and important remaining work. Return private notes sufficient for a fresh a\
-uthor context to continue. Keep implementation and design artifacts inside this run until delivery.`}function To(e,t,n=""){
+uthor context to continue. Keep implementation and design artifacts inside this run until delivery.`}function Io(e,t,n=""){
 const r=e.pair;return`You are the sole author in a pair workflow. Own the task through completion; an independent review\
 er checks each version.
 
@@ -1737,16 +1737,16 @@ ckout. Start each probe file's name with \`probe-\` so it cannot shadow a standa
 on probes with \`python3 -I\`.
 Write a concise handoff at ${e.run.room}/${t}/A.md (create the directory). Include the change summary and actual checks,\
  responses to findings, and important remaining work. Return private notes sufficient for a fresh author context to cont\
-inue. Keep implementation artifacts inside this run until delivery.`}function Co(e,t,n,r=null){if(e.pair.polish?.active)
-return Bo(e,t,n,r);const i=e.pair,o=i.stage==="design",s=C(e),a=De(e);const c=_(e);return`You are the independent review\
-er in a pair workflow. This is a fresh review context. You did not author the work. Review the current artifact yourself\
-, using repository evidence, and verify every proposed finding resolution. Resolve existing findings under their current\
- IDs in both design and code reviews; never refile an unresolved issue under a new ID.
+inue. Keep implementation artifacts inside this run until delivery.`}function Co(e,t,n,r=null,i=false){if(e.pair.polish?.
+active)return Bo(e,t,n,r,i);const o=e.pair,s=o.stage==="design",a=C(e),c=De(e);const u=_(e);return`You are the independe\
+nt reviewer in a pair workflow. This is a fresh review context. You did not author the work. Review the current artifact\
+ yourself, using repository evidence, and verify every proposed finding resolution. Resolve existing findings under thei\
+r current IDs in both design and code reviews; never refile an unresolved issue under a new ID.
 
 ${V(e)}${P(e)}${pt(e,"reviewer")}
 # Setup observations and proposals (not requirements)
 ${e.repositoryNotes||"(none)"}
-# Review stage: ${i.stage}
+# Review stage: ${o.stage}
 Version: ${z(e)}
 Return that exact version. Return complete=true only after examining the entire current artifact and every acceptance cr\
 iterion, including regressions introduced by fixes.
@@ -1760,7 +1760,7 @@ ${JSON.stringify(r.review)}
 `:""}
 
 Repository checkout to inspect: ${n}
-${we(e,t,c,n)}
+${we(e,t,u,n,i)}
 This checkout is separate from the author's worktree. Do not edit the author's worktree, main checkout, design, criteria\
 , or verification configuration. You may run probes in your own checkout; assess the original snapshot, record the probe\
  commands and results, and restore any tracked files you change. Save each probe script or command file under ${e.run.room}\
@@ -1770,13 +1770,13 @@ obes with \`python3 -I\`. Never treat a passing probe on modified code as eviden
 egate or launch models. Do not read the author's private notes or session history.${e.auditors[0]?.vendor==="gemini"?`
 ${pe}`:""}
 
-${s?`# Design
-${i.design}
+${a?`# Design
+${o.design}
 
 `:""}# Test contract
-${JSON.stringify(i.approvedContract||i.testContract)}
+${JSON.stringify(o.approvedContract||o.testContract)}
 
-${o?`Independently check proposed reconciliations against the original task, reference documents, and explicit user deci\
+${s?`Independently check proposed reconciliations against the original task, reference documents, and explicit user deci\
 sions; setup notes cannot waive requirements. Check that the criteria cover the entire original request. Check the appro\
 ach against the task and existing code: correctness, missing requirements, assumptions, alternatives that materially aff\
 ect the outcome, scope, and planned test coverage. Where the change copies or mirrors behaviour from another function, r\
@@ -1788,17 +1788,17 @@ focused selection and base loadability. Prefer separate files otherwise. Whole-s
 h the exact designated command, never a directory in a file mapping. Gate evidence establishes final-suite success, not \
 a changed-behavior baseline failure. Each criterion is met only if the design explains how it will be satisfied and chec\
 ked; assess it met when the design satisfies it apart from minor findings.
-${Jn(true)} ${Un(e)}`:`${s?"Review the implementation and tests against the task and approved design.":`Review the imple\
+${Jn(true)} ${Un(e)}`:`${a?"Review the implementation and tests against the task and approved design.":`Review the imple\
 mentation and tests against the task. This run has no design stage, so no one has reviewed the test contract above: revi\
 ew it here as part of the artifact. Verify every test root against the BASE repository configuration/layout and its cite\
-d evidence, check that the contract covers the entire original request and every criterion, and ${a?`file a finding for \
+d evidence, check that the contract covers the entire original request and every criterion, and ${c?`file a finding for \
 each gap. No review has challenged this contract yet. ${Jn(false)}`:"judge for each criterion whether its checks would r\
 eject a plausible wrong implementation; file a finding for each gap."} Inspection checks must name a concrete inspection\
-; perform each one yourself.`} Inspect the whole diff at ${i.measurement.snapshot.diff}, not only the latest fixes. ${Eo(
+; perform each one yourself.`} Inspect the whole diff at ${o.measurement.snapshot.diff}, not only the latest fixes. ${Eo(
 e)} Look for incorrect behavior, regressions, missing requirements, and tests that would miss the defect. The neutral he\
 lper measured this exact snapshot. This summary leaves out what each execution printed: read that in the helper's full r\
 ecord, ${Q(e)}, where every replay record and the suite carry the tail of their output, and in the logs they name:
-${JSON.stringify(i.measurement)}
+${JSON.stringify(o.measurement)}
 Passing tests do not replace code review. Treat a failing or missing required check as unresolved.${oe(e).length?` This \
 measurement could not run because of the environment, not the snapshot (${oe(e).join(" ")}). Readiness already reports t\
 hat, and neither the author nor you can fix it: don't file a finding for it or reopen one about it. Assess a criterion t\
@@ -1811,12 +1811,12 @@ ve individual assertions ran. Preserved behavior should pass on base; changed be
 at in criterion assessments/findings rather than approving solely because a record exists. A base record with reused=tru\
 e is the same execution as an earlier measurement's, carried over because its inputs were identical (base commit, comman\
 d, test and fixture bytes, timeout and settings); it is not a new run.
-Inspect every overlay exclusion and missing preserved-behavior signal. Compare actual assertions and coverage with the ${s?
+Inspect every overlay exclusion and missing preserved-behavior signal. Compare actual assertions and coverage with the ${a?
 "approved ":""}contract and report omissions or weakening through findings. Check that each mapped command really isolat\
 es its named file and executes its claimed checks. Attack the whole implementation for uncovered requirements, regressio\
 ns, races, numeric mistakes, and defects introduced by fixes: the contract is a floor, not the review checklist. Where t\
 he change copies or mirrors behaviour from another function, run both on the same inputs beyond the listed cases, includ\
-ing combinations of arguments, and file any difference.${a?"":" Return challenges=[] during code review."}
+ing combinations of arguments, and file any difference.${c?"":" Return challenges=[] during code review."}
 That measurement is the gate result for this snapshot: don't rerun the verification command or the checks in it. Run onl\
 y targeted probes, such as one test or one analyser on the changed files. Sandboxes can block the sockets that parallel \
 workers use: if a probe fails that way, run the tool single-process.`}
@@ -1824,18 +1824,18 @@ workers use: if a probe fails that way, run the tool single-process.`}
 ${Do}
 
 # Findings and proposed responses
-${JSON.stringify({findings:i.findings,addressed:i.author.addressed})}
+${JSON.stringify({findings:o.findings,addressed:o.author.addressed})}
 
 # Readings ledger
-${JSON.stringify(i.readings)}
+${JSON.stringify(o.readings)}
 ${Mo(e)}
 Use resolutions to update existing IDs: open if still actionable, fixed only after inspecting the correction, refuted on\
 ly with evidence that the finding was mistaken. Give concrete evidence for every resolution. Reopen an old ID when its d\
-efect recurs. Missing resolutions leave findings open.${s?" In design review, leave code findings open until the impleme\
+efect recurs. Missing resolutions leave findings open.${a?" In design review, leave code findings open until the impleme\
 ntation is fixed; check that the revised design explains their correction.":""}${Gn(e,"reviewer")}${qo(e)} Add only genu\
 inely new defects in findings; the engine assigns their IDs. When the same defect appears in more than one place (a clai\
 m restated, a pattern repeated, a call copied), file it once and list every place; resolve it fixed only after checking \
-each one.${o?` ${Oo}`:""} Put optional preferences and unrelated improvements in suggestions; do not manufacture finding\
+each one.${s?` ${Oo}`:""} Put optional preferences and unrelated improvements in suggestions; do not manufacture finding\
 s to fill a quota.
 In rulings, rule on every reading the ledger lists as proposed, exactly one ruling each, with evidence. Accept a reading\
  only when it keeps the requirement's intent and the original task, reference documents or explicit user decisions suppo\
@@ -1851,7 +1851,7 @@ uestion, cite the finding or reading ID and give the options you see; say in sum
  that can show the conflict, not after another round. Ordinary defects, missing evidence, unclear code and preferences a\
 re findings, never questions. Otherwise return questions=[].
 Return an evidenced met/partial/unmet assessment for every acceptance criterion, exactly one each, with criterion set to\
- its bare ID (C1, not the criterion's text); challenges name their criterion the same way. ${s?"In code review, set requ\
+ its bare ID (C1, not the criterion's text); challenges name their criterion the same way. ${a?"In code review, set requ\
 iresDesignRevision=true only if the implementation needs a materially different design; explain it in a finding. The eng\
 ine will return the author to design review. In design review, keep that field false and express needed revisions as fin\
 dings.":"This run has no design stage to return to: keep requiresDesignRevision false, and when the approach itself must\
@@ -2005,27 +2005,27 @@ Evidence: repository evidence for each finding: the file:line or design passage,
 at goes wrong, shown by a probe in your checkout where you can. At the design stage, argue from the design and the code \
 it builds on. Major: a requirement or criterion the work does not meet, a regression, or a wrong result on a plausible i\
 nput; blocker when it happens on the task's main path. A preference, or a concern with no input that shows it, is minor \
-at most.`};function Po(e,t,n,r){const i=e.pair,o=i.stage==="design",s=C(e),a=_(e);const c=i.readings.filter(l=>l.status===
-"accepted").map(({id:l,requirement:h,reading:m})=>({id:l,requirement:h,reading:m}));const u=q(e).map(({id:l,severity:h,statement:m,
-lens:w})=>({id:l,severity:h,statement:m,...w?{lens:w}:{}}));return`You are a focused reviewer in a pair workflow, review\
-ing through one lens: ${t.lens}. This is a fresh review context. You did not author the work. The main reviewer has just\
- approved this ${o?"design and its test contract":"measured snapshot"} against the task and its acceptance criteria. ${t.
-lens==="general"?"Your job is an independent second look at the same work, for what the main reviewer may have missed.":
-"Your job is what a general review skims past in your lens."} You review this stage once; the author then answers what y\
-ou find, and the main reviewer checks each fix.
+at most.`};function Po(e,t,n,r,i=false){const o=e.pair,s=o.stage==="design",a=C(e),c=_(e);const u=o.readings.filter(h=>h.
+status==="accepted").map(({id:h,requirement:m,reading:w})=>({id:h,requirement:m,reading:w}));const l=q(e).map(({id:h,severity:m,
+statement:w,lens:p})=>({id:h,severity:m,statement:w,...p?{lens:p}:{}}));return`You are a focused reviewer in a pair work\
+flow, reviewing through one lens: ${t.lens}. This is a fresh review context. You did not author the work. The main revie\
+wer has just approved this ${s?"design and its test contract":"measured snapshot"} against the task and its acceptance c\
+riteria. ${t.lens==="general"?"Your job is an independent second look at the same work, for what the main reviewer may h\
+ave missed.":"Your job is what a general review skims past in your lens."} You review this stage once; the author then a\
+nswers what you find, and the main reviewer checks each fix.
 
-${V(e)}${P(e)}${c.length?`
+${V(e)}${P(e)}${u.length?`
 # Accepted readings
 The main reviewer accepted these readings of the requirements; they are settled.
-${JSON.stringify(c)}
+${JSON.stringify(u)}
 `:""}
-# Review stage: ${i.stage}
+# Review stage: ${o.stage}
 Version: ${z(e)}
-Return that exact version. Return complete=true only after examining the whole ${o?"design and contract":"change"} throu\
+Return that exact version. Return complete=true only after examining the whole ${s?"design and contract":"change"} throu\
 gh your lens.
 
 Repository checkout to inspect: ${r}
-${we(e,n,a,r)}
+${we(e,n,c,r,i)}
 This checkout is separate from the author's worktree. Do not edit the author's worktree, main checkout, design, criteria\
 , or verification configuration. You may run probes in your own checkout; assess the original snapshot, record the probe\
  commands and results, and restore any tracked files you change. Save each probe script or command file under ${e.run.room}\
@@ -2034,14 +2034,14 @@ th \`probe-\` and run Python probes with \`python3 -I\`. Do not delegate or laun
 notes or session history.${t.vendor==="gemini"?`
 ${pe}`:""}
 
-${s?`# Design
-${i.design}
+${a?`# Design
+${o.design}
 
 `:""}# Test contract
-${JSON.stringify(i.approvedContract||i.testContract)}
+${JSON.stringify(o.approvedContract||o.testContract)}
 
-${o?`Judge the design through your lens: what the approach, built as designed, would get wrong. Read the code it builds \
-on. Focused probes are fine; don't run the full verification command.`:`Read the whole diff at ${i.measurement.snapshot.
+${s?`Judge the design through your lens: what the approach, built as designed, would get wrong. Read the code it builds \
+on. Focused probes are fine; don't run the full verification command.`:`Read the whole diff at ${o.measurement.snapshot.
 diff}. The neutral helper measured this exact snapshot and the main reviewer approved it; its full record is ${Q(e)}. Do\
 n't rerun the verification command or the checks in it: run only targeted probes. Sandboxes can block the sockets that p\
 arallel workers use: if a probe fails that way, run the tool single-process.`}
@@ -2060,7 +2060,7 @@ n it is worth the author's time, and don't raise its severity to be heard.
 ${gt}
 
 # Open findings
-${JSON.stringify(u)}
+${JSON.stringify(l)}
 These are already filed. Don't file a defect one of them already covers; file only what is new.
 
 ${t.lens==="general"?"":"Return findings through your lens only: correctness against the criteria, and every other conce\
@@ -2089,11 +2089,12 @@ cks that gather evidence for the design are fine: a single test file or filter, 
 o show, for example, that a planned test fails on base or that a filter selects the intended tests, and cite them in the\
  design. Change no tracked file in the worktree until implementation. ":"Focused checks of a claim in the design are fin\
 e: a single test file or filter, one analyser on the files in question, or a probe in your own checkout. ")+"The design \
-says which of the full command's checks the implementation must pass and how the new tests are checked."}function we(e,t,n,r){
-return`If that checkout does not exist, create it with ${e.cli} materialize --run-dir ${k(e.run.runDir)} --seat A --labe\
-l ${k(n)} --name ${k(String(r).split("/").pop())}. The CLI transport normally creates it before your turn. Inspect this \
-checkout, not the main repository's working files.`}function Lo(e,t){return`You are transporting a deterministic verific\
-ation result for the pair workflow. Do not review, change, or judge the implementation. Run exactly:
+says which of the full command's checks the implementation must pass and how the new tests are checked."}function we(e,t,n,r,i=false){
+const o=`${e.cli} materialize --run-dir ${k(e.run.runDir)} --seat A --label ${k(n)} --name ${k(String(r).split("/").pop())}`;
+return`${i?`Nothing has created that checkout yet: create it first, with ${o}, which prints its path.`:`The run created \
+that checkout before your turn; if it is missing, create it with ${o}.`} Inspect this checkout, not the main repository'\
+s working files.`}function Lo(e,t){return`You are transporting a deterministic verification result for the pair workflow\
+. Do not review, change, or judge the implementation. Run exactly:
 ${e.cli} measure --run-dir ${k(e.run.runDir)} --seat A --label ${k(t)} --replay-json ${k(JSON.stringify(Ee(e)))} --brief\
  --max-wait 5
 If status is running, poll ${e.cli} wait --run-dir ${k(e.run.runDir)} --job ${k(`measure-A-${t}`)} --brief --max-wait 5 \
@@ -2146,9 +2147,9 @@ ract with empty testRoots and checks, replayMapping exactly as the current one: 
 readings=[], liveChecks=[], questions=[].
 Save any probe under ${e.run.room}/${t}/probes/, starting its name with \`probe-\`. Write a short handoff at ${e.run.room}\
 /${t}/A.md (create the directory): what you changed and declined, and the checks you ran. Return private notes sufficien\
-t for a fresh author context to continue.`}function Bo(e,t,n,r=null){const i=e.pair,o=i.polish.from,s=_(e);const a=i.findings.
-filter(c=>i.polish.minors.includes(c.id));return`You are the independent reviewer in a pair workflow, checking its polis\
-h pass. This is a fresh review context. You did not author the work.
+t for a fresh author context to continue.`}function Bo(e,t,n,r=null,i=false){const o=e.pair,s=o.polish.from,a=_(e);const c=o.
+findings.filter(u=>o.polish.minors.includes(u.id));return`You are the independent reviewer in a pair workflow, checking \
+its polish pass. This is a fresh review context. You did not author the work.
 
 ${V(e)}${P(e)}
 # Polish check
@@ -2163,16 +2164,16 @@ e prior submission was:
 ${JSON.stringify(r.review)}
 `:""}
 Repository checkout to inspect: ${n}
-${we(e,t,s,n)}
+${we(e,t,a,n,i)}
 Do not edit the author's worktree, main checkout, criteria, or verification configuration. Save any probe under ${e.run.
 room}/review-${t}/probes/, starting its name with \`probe-\`, and run Python probes with \`python3 -I\`. Do not delegate or \
 launch models. Do not read the author's private notes or session history.${e.auditors[0]?.vendor==="gemini"?`
 ${pe}`:""}
 
-Review ${o.label} approved the snapshot ${o.ref}: every criterion met, verification passing, and only the minor findings\
+Review ${s.label} approved the snapshot ${s.ref}: every criterion met, verification passing, and only the minor findings\
  below open. The author then made one polish pass on them. Check that pass, not the whole work again: the polish is the \
-difference between ${o.diff} (the approved snapshot's diff from base) and ${i.measurement.snapshot.diff} (the polished o\
-ne's)${e.auditors[0]?.vendor==="gemini"?"":`, or git diff ${o.ref} ${i.measurement.snapshot.ref}`}.
+difference between ${s.diff} (the approved snapshot's diff from base) and ${o.measurement.snapshot.diff} (the polished o\
+ne's)${e.auditors[0]?.vendor==="gemini"?"":`, or git diff ${s.ref} ${o.measurement.snapshot.ref}`}.
 - Resolve every minor finding below: fixed once the change addresses it in every place it names, open otherwise. Where t\
 he author declined one, leave it open, unless the reason shows the finding was mistaken: then refuted.
 - File a new finding only for a blocker or major defect the polish itself introduced: something that worked in the appro\
@@ -2182,49 +2183,49 @@ ouch: this check ends the run. If the polish broke something, the run delivers t
 cker or major defect the polish introduced, or a failing required check, shows it is not.
 The neutral helper measured the polished snapshot; don't rerun the verification command. Its summary leaves out what eac\
 h execution printed: read that in ${Q(e)}.
-${JSON.stringify(i.measurement)}
+${JSON.stringify(o.measurement)}
 
 # Minor findings and the author's responses
-${JSON.stringify({findings:a,addressed:i.author.addressed})}
+${JSON.stringify({findings:c,addressed:o.author.addressed})}
 
 Return challenges=[], rulings=[], questions=[], requiresDesignRevision=false, and suggestions for anything else you noti\
-ced.`}function Ho(e,t,n,r,i){const o=e.pair,s=o.stage==="design",a=C(e),c=_(e);const u=(i.ids||[]).map(w=>o.findings.find(
-p=>p.id===w));const l=w=>o.replies.filter(p=>p.id===w).map(({turn:p,action:g,response:y})=>({turn:p,action:g,response:y}));
-const h={stall:"Review has stalled: the author changed nothing more and the reviewer kept the findings below open.",design:"\
+ced.`}function Ho(e,t,n,r,i,o=false){const s=e.pair,a=s.stage==="design",c=C(e),u=_(e);const l=(i.ids||[]).map(p=>s.findings.
+find(g=>g.id===p));const h=p=>s.replies.filter(g=>g.id===p).map(({turn:g,action:y,response:f})=>({turn:g,action:y,response:f}));
+const m={stall:"Review has stalled: the author changed nothing more and the reviewer kept the findings below open.",design:"\
 The design used its review allowance without approval.",budget:"The run used its review budget with the findings below s\
-till open."}[i.kind]||"The run reached questions it would otherwise stop to ask the user.";const m=i.check?"check anothe\
+till open."}[i.kind]||"The run reached questions it would otherwise stop to ask the user.";const w=i.check?"check anothe\
 r judge's answers to the questions below":i.questions?.length?"answer the questions below":"rule on the findings below";
 return`You are a judge on an independent panel in a pair workflow, in a fresh context. You did not write or review the w\
-ork. ${h} Instead of stopping for the user, the run asks the panel to settle it, so that it can go on; the user reads ev\
-ery decision in the report and may overrule it. Your job: ${m}. Decide on the evidence, and decide only where you are co\
+ork. ${m} Instead of stopping for the user, the run asks the panel to settle it, so that it can go on; the user reads ev\
+ery decision in the report and may overrule it. Your job: ${w}. Decide on the evidence, and decide only where you are co\
 nfident a careful engineer who knows the task would decide the same way.
 
 ${V(e)}${P(e)}
-# Stage: ${o.stage}
+# Stage: ${s.stage}
 
 Repository checkout to inspect: ${r}
-${we(e,n,c,r)}
+${we(e,n,u,r,o)}
 Read the code, and run focused probes if they settle a point; restore any tracked file you change. Don't run the full ve\
 rification command. Do not edit the author's worktree, the main checkout, the design, criteria or verification configura\
 tion. Do not delegate or launch models.${t.vendor==="gemini"?`
 ${pe}`:""}
 
-${a?`# ${s?"Design under review":"Approved design"}
-${o.design}
+${c?`# ${a?"Design under review":"Approved design"}
+${s.design}
 
 `:""}# Test contract
-${JSON.stringify(o.approvedContract||o.testContract)}
-${!s&&o.measurement?.snapshot?.diff?`
-The change under review is the diff at ${o.measurement.snapshot.diff}; the neutral helper measured it:
-${JSON.stringify(o.measurement)}
+${JSON.stringify(s.approvedContract||s.testContract)}
+${!a&&s.measurement?.snapshot?.diff?`
+The change under review is the diff at ${s.measurement.snapshot.diff}; the neutral helper measured it:
+${JSON.stringify(s.measurement)}
 `:""}
 # Latest review
-${JSON.stringify(o.lastReview?{summary:o.lastReview.summary,criteria:o.lastReview.criteria}:null)}
-${u.length?`
+${JSON.stringify(s.lastReview?{summary:s.lastReview.summary,criteria:s.lastReview.criteria}:null)}
+${l.length?`
 # Findings to rule on
 
-${JSON.stringify(u.map(w=>({id:w.id,severity:w.severity,stage:w.stage,statement:w.statement,evidence:w.evidence,failure:w.
-failure||"",history:w.history,authorReplies:l(w.id)})))}
+${JSON.stringify(l.map(p=>({id:p.id,severity:p.severity,stage:p.stage,statement:p.statement,evidence:p.evidence,failure:p.
+failure||"",history:p.history,authorReplies:h(p.id)})))}
 
 Rule on each finding above, exactly one ruling each, by its ID, with your reason and the evidence it rests on (a file:li\
 ne, a probe and its output, a quote from the task):
@@ -2241,10 +2242,10 @@ smissed only when both of you dismiss it.
 `:"Return rulings=[].\n"}${i.questions?.length?`
 # Questions the run would ask the user
 
-${i.questions.map(w=>`- ${w.id} (${w.kind}${w.about!=="none"?`, about ${w.about}`:""}): ${w.question}`).join("\n")}
-${o.stop?`
-Why the run would stop: ${o.stop}
-`:""}${o.label?`The author's latest handoff, if it exists: ${e.run.room}/${o.label}/A.md
+${i.questions.map(p=>`- ${p.id} (${p.kind}${p.about!=="none"?`, about ${p.about}`:""}): ${p.question}`).join("\n")}
+${s.stop?`
+Why the run would stop: ${s.stop}
+`:""}${s.label?`The author's latest handoff, if it exists: ${e.run.room}/${s.label}/A.md
 `:""}${i.check?`
 Another judge proposed these answers:
 ${JSON.stringify(i.proposal)}
@@ -2254,7 +2255,7 @@ he task would choose, keeps every requirement's intent, and is what the task's w
 e false, with the answer you would give in reason. Return answers=[].`:`
 For each question, return one entry in answers: the answer the run should follow, as a decision the author and reviewer \
 can act on. Choose the reading that keeps every requirement's intent and changes least: where requirements conflict, pre\
-fer the one the task states most directly, and the safer behaviour where it is a matter of risk. ${i.questions.some(w=>w.
+fer the one the task states most directly, and the safer behaviour where it is a matter of risk. ${i.questions.some(p=>p.
 kind==="criterion")?'For a question about a criterion the run cannot verify, give the rewritten criterion in criterion, \
 so the run can check it, or set drop true to drop it; otherwise criterion "" and drop false. ':'Set criterion "" and dro\
 p false. '}Set confidence high only when the task, its documents or the code settle it, or every reasonable choice leads\
@@ -2320,17 +2321,17 @@ he same base and has not seen this build: the goal (the task's, unchanged in sco
  and why, what you would avoid and why, every edge case above as an acceptance criterion, and the tests worth carrying o\
 ver, by path in ${i.ref} (git show ${i.ref}:<path>), with the behaviour each one pins. Don't paste this build's code int\
 o it.
-Return the retro in the fields. Change nothing outside ${o.dir}. Do not delegate or launch other models.`}function Jo(e,t,n){
-const r=e.pair.measurement.snapshot,i=ht(e),o=_(e);return`You challenge an implementation retro in a pair workflow. This\
+Return the retro in the fields. Change nothing outside ${o.dir}. Do not delegate or launch other models.`}function Jo(e,t,n,r=false){
+const i=e.pair.measurement.snapshot,o=ht(e),s=_(e);return`You challenge an implementation retro in a pair workflow. This\
  is a fresh context; you did not author the work. The author built the task below and, with review over, looked back on \
 it: what it learned, the edge cases it met, and what it would do differently, from keeping the build as it is to redesig\
 ning it. Your job is to test that retro against the code and the run's record.
 
 ${V(e)}${P(e)}
 # What you have
-- A checkout of the reviewed snapshot: ${n}. ${we(e,"rethink",o,n)} Its diff from base is ${r.diff}.
+- A checkout of the reviewed snapshot: ${n}. ${we(e,"rethink",s,n,r)} Its diff from base is ${i.diff}.
 - The run's record in ${e.run.room}: each author handoff (<label>/A.md), each review (review-<label>/), the probes, and \
-the author's retro at ${i.retro}.
+the author's retro at ${o.retro}.
 - The author's retro, as it returned it:
 ${JSON.stringify(t)}
 
@@ -2347,14 +2348,14 @@ re not learnings; object to them.
 d to style, naming or an untested branch. Probe for them where the retro's claims or the diff suggest one, and list each\
  in defects with its evidence. A defect means keep is not enough: it is fixed before the build is delivered.${t.rebuild?
 `
-- The author wants to build it again and wrote the spec for that at ${i.brief}. Read it too: object to anything in it be\
+- The author wants to build it again and wrote the spec for that at ${o.brief}. Read it too: object to anything in it be\
 yond the task's scope, a carried-over test that pins this build's mistake, and an edge case above it leaves out.`:""}
 Then give your own recommendation on the same rungs: keep, cleanup, restructure, redesign. Keep is often right. In summa\
 ry give the main reason in one sentence, without restating the rung; in why, say only why this rung and not the one belo\
 w it. Set rebuild to true only if you would build it again yourself: what was learned changes module boundaries or inter\
 faces, and a second build from a new spec would beat refactoring this one.
 
-Do not edit the checkout, the author's worktree or the main checkout. Save any probe under ${i.check}/probes/, starting \
+Do not edit the checkout, the author's worktree or the main checkout. Save any probe under ${o.check}/probes/, starting \
 its name with \`probe-\`, and run Python probes with \`python3 -I\`. Do not delegate or launch models.${e.auditors[0]?.vendor===
 "gemini"?`
 ${pe}`:""}`}const Uo=1;const Kn={pair:"pair",independent:"council"};const Vn=["version","strategy","tier","factory","car\
@@ -2644,10 +2645,10 @@ for keep, why no change is worth making."}}});const pr=e=>({type:"string",descri
 as an unclear or conflicting instruction, missing context, wasted effort, a limit that cut you short, or a command that \
 failed. Name the instruction or input. "" if nothing did; don't invent feedback.`});const ja=pr("council"),Aa=pr("pair");
 function fr(e){if(!d.retro||!e)return e;return{...e,properties:{...e.properties,process:d.pair?Aa:ja},required:[...e.required||
-[],"process"]}}function Ia(e,t=""){const n=d.workflowName==="council"?"":ls(d,gr());log(`${t}${Lr(d,e)}${n?` · ${n}`:""}`)}
-const Ta=mr();function mr(){try{return typeof budget!=="undefined"&&budget&&typeof budget.spent==="function"?budget.spent():
+[],"process"]}}function Ta(e,t=""){const n=d.workflowName==="council"?"":ls(d,gr());log(`${t}${Lr(d,e)}${n?` · ${n}`:""}`)}
+const Ia=mr();function mr(){try{return typeof budget!=="undefined"&&budget&&typeof budget.spent==="function"?budget.spent():
 null}catch{return null}}function gr(){if($?.usage){try{return $.usage()}catch{return null}}const e=mr();const t=Y.delegated?
-Y.meterStart:Ta;return e===null||t===null?null:{meter:Math.max(0,e-t)}}function yr(){if(!$?.history)return null;try{return $.
+Y.meterStart:Ia;return e===null||t===null?null:{meter:Math.max(0,e-t)}}function yr(){if(!$?.history)return null;try{return $.
 history()}catch{return null}}function Ca(){if(d.controls.maxRunMin&&!$?.now)throw new Error("maxRunMin requires the stan\
 dalone dark-factory-codex runner; the native workflow runtime has no replay-safe clock. Use maxTurns for native runs.");
 return $?.now?$.now()-($.elapsedBefore||0):null}function _e(e){return e?.code==="CHECKPOINT_MISMATCH"||e?.code==="RUN_LI\
@@ -2710,9 +2711,9 @@ key}.${m}.prompt.md`;const p=[d.cli,"seat-run","--run-dir",k(d.run.runDir),"--ve
 "--writable",k(b)]),"--prompt-file",k(w),"--expect",u,...e.fresh?["--fresh"]:[],...l?["--timeout-min",l]:[],...e.checkout?
 ["--checkout",k(e.checkout)]:[],...e.vendor==="openrouter"?["--config-key",k(e.configKey||e.threadKey)]:[]].join(" ");const g=await L(
 $i(d,e.vendor,w,p,e.key,c,u),{label:`${r} (relay${m==="haiku"?"":": sonnet"})`,phase:i,schema:va(a),model:m,effort:"low"},
-"relay");if(g&&g.status==="done"&&g.result&&g.result.turn===s){const{turn:b,...T}=g.result;d.turnLog.push({turn:r,role:e.
+"relay");if(g&&g.status==="done"&&g.result&&g.result.turn===s){const{turn:b,...I}=g.result;d.turnLog.push({turn:r,role:e.
 role,vendor:e.vendor,ok:true});if(Number(g.seconds)>0)d.vendorTimes.push({turn:e.key,vendor:e.vendor,seconds:Number(g.seconds)});
-$t(r,e.role,e.who,T);return T}const y=!g?"relay ended":g.status==="done"?"stale":g.status;const f=!g?`the relay agent re\
+$t(r,e.role,e.who,I);return I}const y=!g?"relay ended":g.status==="done"?"stale":g.status;const f=!g?`the relay agent re\
 turned nothing: Claude Code blocked it, as the auto-mode classifier does to some relays, or it hit a terminal API error.\
  If ${d.run.runDir}/jobs/${e.key} is absent, the ${X[e.vendor]} never ran`:g.status==="done"?`the result's turn tag ${g.
 result?JSON.stringify(g.result.turn):"(no result)"} is not ${s}: an answer to an earlier turn`:v(g.error,200);d.relayFailures.
@@ -2768,8 +2769,8 @@ e.plan.length>0||ue.includes(e.raw.mode)||(Array.isArray(t)?t.length>0:!!String(
 raw;if(!G(d))d.goal={};if(e.brief===false)return null;if(e.brief!==void 0){if(typeof e.brief!=="string"||!e.brief.startsWith(
 "/"))return Z(d,"failed","brief must be false or an absolute path to a settled brief.");if(d.factory&&!Fa(d)){if($)return At(
 await $.brief({source:e.brief}),"settled");return null}if($){const n=await $.brief({source:e.brief});const r=At(n,"settl\
-ed");if(r)return r;return await It(it(d),"","")}return await It(null,e.brief,"")}const t=es(d.task);if(t){const n=t.title||
-v(t.brief.outcome,100);G(d).ticketTitle=n;return await It({version:1,state:"settled",brief:t.brief,decisions:t.decisions},
+ed");if(r)return r;return await Tt(it(d),"","")}return await Tt(null,e.brief,"")}const t=es(d.task);if(t){const n=t.title||
+v(t.brief.outcome,100);G(d).ticketTitle=n;return await Tt({version:1,state:"settled",brief:t.brief,decisions:t.decisions},
 "",n)}return await Wa()}async function Wa(){phase("Brief");const e=He();const t=await Ge("brief shape","Shape the reques\
 ted goal into a short brief. State the user-visible outcome and its purpose, scope and non-goals, concrete acceptance ex\
 amples and the observable evidence that would verify delivery. Delegate testing, implementation and internal design expl\
@@ -2784,14 +2785,14 @@ repository evidence: read the relevant code, docs, git log, retros and available
 e settles it. An unavailable source is not itself a reason to ask.
 Return all and only unresolved what/why differences in questions. ${Rr} Return [] on a clear goal, including a clear one\
 -line goal. No criteria or harness review.${e?`
-${Ir}`:""}
+${Tr}`:""}
 Draft: ${JSON.stringify(t.brief)}
 ${jt([],true)}`,{...Be,questions:{type:"array",items:Rt},briefFile:A,...e?{split:xr}:{}});if(n?.planMissing)return Re(d,
-n.planMissing,null);if(!Ar(n))return Z(d,"failed","The brief challenger returned no usable verdict.");return await Tr(n,
-[],[],n.questions,n.briefFile)}const Ir="If the text bundles standalone pieces of work that should be separate tickets (\
+n.planMissing,null);if(!Ar(n))return Z(d,"failed","The brief challenger returned no usable verdict.");return await Ir(n,
+[],[],n.questions,n.briefFile)}const Tr="If the text bundles standalone pieces of work that should be separate tickets (\
 fixes with separate causes, unrelated features, one change per item of a list), list each in split with a short title an\
 d the piece as a task complete for someone who has not seen this text; otherwise return []. A goal with several acceptan\
-ce examples is one ticket.";async function It(e,t,n){phase("Brief");const r=He();const i=t?`Load the settled brief first\
+ce examples is one ticket.";async function Tt(e,t,n){phase("Brief");const r=He();const i=t?`Load the settled brief first\
 . Run this exact command:
 ${d.cli} brief --repo ${d.raw.repo?k(d.raw.repo):'"$PWD"'} --reuse ${k(t)}
 Its document.brief is the brief to check and its document.decisions the carried decisions. Copy that document into docum\
@@ -2808,14 +2809,14 @@ eded when one of your questions replaces it (name that question in reason); obso
 at it was about. Keep the decisions that hold; never ask again what one of them settles.
 Return all and only unresolved what/why differences in questions. ${Rr} Return [] when the brief still captures the goal\
 . No criteria or harness review.${r?`
-${Ir}`:""}
+${Tr}`:""}
 ${i}
 ${jt("held",true)}${$?"":"\nCopy the printed document.decisions into savedDecisions."}`,{...Be,questions:{type:"array",items:Rt},
 decisionReview:{type:"array",items:Pa},briefFile:A,...t?{document:Na}:{},...$?{}:{savedDecisions:{type:"array",items:kr}},
 ...r?{split:xr}:{}});if(o?.planMissing)return Re(d,o.planMissing,null);const s=t?o?.document:e;if(t&&!tt(s,"settled"))return Z(
 d,"failed","Factory could not read or save a valid goal brief.");const a=s.decisions;const c=Ar(o)?is(a,o.decisionReview):
 null;if(!c)return Z(d,"failed","The brief re-check returned no usable verdict.");const u=G(d);u.droppedDecisions=o.decisionReview.
-filter(l=>l.status!=="holds");return await Tr(o,a,c,o.questions,o.briefFile)}async function Tr(e,t,n,r,i){const o=He()?"\
+filter(l=>l.status!=="holds");return await Ir(o,a,c,o.questions,o.briefFile)}async function Ir(e,t,n,r,i){const o=He()?"\
 G":"B";const s=rs(t,o,r.length);const a=r.map((p,g)=>({...p,id:s[g],kind:"brief"}));if(He())G(d).split=Array.isArray(e.split)?
 e.split.filter(p=>p&&H(p.title)&&H(p.task)):[];const c=await jr(e.brief,a.length?"provisional":"settled",n,i);if(c)return c;
 const u=p=>JSON.stringify((Array.isArray(p)?p:[]).map(g=>[g?.id,g?.question,g?.answer]));if(!$&&e.savedDecisions!==void 0&&
@@ -2848,34 +2849,34 @@ if(f){n.author=o;d.notes.push(`${i}: ${f} Requested one author correction.`);i+=
 stage==="design"&&o?.status==="done"){n.author=o;n.design=o.design;n.testContract=o.testContract;const f=!o.design?.trim()?
 "The author returned no design.":Ce(d,n.testContract)||ln(d,o);if(f){d.notes.push(`${i}: ${f} Requested one author corre\
 ction; no design approval was recorded.`);i+="-corrected";n.label=i;o=await be(i,f)}}if(!o){n.stop="The author turn fail\
-ed.";return I(d,"failed")}n.author=o;js(d,o);cn(d,o.liveChecks,i);if(o.status==="done")break;n.stop=o.summary||"The auth\
-or could not continue.";if(o.status!=="needs-user"){mn(d,"author",o.questions,i);return I(d,"blocked")}const y=await de(
+ed.";return T(d,"failed")}n.author=o;js(d,o);cn(d,o.liveChecks,i);if(o.status==="done")break;n.stop=o.summary||"The auth\
+or could not continue.";if(o.status!=="needs-user"){mn(d,"author",o.questions,i);return T(d,"blocked")}const y=await de(
 "author",o.questions,i);if(y)return y;i+="-answered";n.label=i;o=await be(i)}Dn(d,o);if(n.stage==="design"){if(!o.design?.
-trim()){n.stop="The author returned no design.";return I(d,"failed")}n.design=o.design;n.testContract=o.testContract;const y=Ce(
-d,n.testContract);if(y){n.stop=y;return I(d,"blocked")}D(On(d))}else{if(!C(d)){const b=xn(d,o);if(b){n.stop=b;return I(d,
-"blocked")}}n.replayMapping=o.replayMapping||[];const y=kn(d);if(y){n.stop=y;return I(d)}const f=await Dr(i,t);if(f){n.stop=
-f;return I(d,"failed")}D(On(d))}phase(n.stage==="design"?"Review design":"Review code");const s=n.findings.length;const{
-review:a,error:c}=await Er(i);if(c){n.stop=c;return I(d,a?"blocked":"failed")}D(po(d,a,s));const u=Ps(d,a);if(u.length){
+trim()){n.stop="The author returned no design.";return T(d,"failed")}n.design=o.design;n.testContract=o.testContract;const y=Ce(
+d,n.testContract);if(y){n.stop=y;return T(d,"blocked")}D(On(d))}else{if(!C(d)){const b=xn(d,o);if(b){n.stop=b;return T(d,
+"blocked")}}n.replayMapping=o.replayMapping||[];const y=kn(d);if(y){n.stop=y;return T(d)}const f=await Dr(i,t);if(f){n.stop=
+f;return T(d,"failed")}D(On(d))}phase(n.stage==="design"?"Review design":"Review code");const s=n.findings.length;const{
+review:a,error:c}=await Er(i);if(c){n.stop=c;return T(d,a?"blocked":"failed")}D(po(d,a,s));const u=Ps(d,a);if(u.length){
 n.stop=String(a.summary||"").trim()||"The reviewer found a conflict only the user can settle.";const y=await de("reviewe\
 r",u,`review ${i}`);if(y)return y}const l=async()=>{let y=S(d);if(y.state==="ready"&&Zs(d)){await Ha(i);y=S(d);const f=y.
 state==="blocked"?no(d,i):null;if(f)D(`The lens findings came after the ${f.stage} stage's last review, so it gets one m\
 ore: ${W(d)} reviews in all${f.stage==="design"?`, ${Pe(d)} of them for the design`:""}.`)}return y};const h=()=>{if(n.stage===
-"code")return Ys(d)?Ja(t):I(d,"done");m();return null};let w=await l();if(w.state==="ready"){const y=h();if(y)return y;continue}
+"code")return Ys(d)?Ja(t):T(d,"done");m();return null};let w=await l();if(w.state==="ready"){const y=h();if(y)return y;continue}
 if(n.stage==="code"&&oe(d).length){n.stop="Verification infrastructure failed, so another review of these bytes cannot a\
-dd evidence. Preserve this snapshot, repair the execution environment, and run the gate on it.";return I(d)}if(n.stage===
+dd evidence. Preserve this snapshot, repair the execution environment, and run the gate on it.";return T(d)}if(n.stage===
 "code"&&w.state==="incomplete"&&Us(d)){n.stop="Implementation review passed; verification evidence remains incomplete. I\
-nspect final.readiness and measurement artifacts.";return I(d)}const p=Js(d)?"stall":In(d)?"design":n.reviews.length>=W(
-d)?"budget":null;const g=p&&In(d)?"design":p;if(p&&Cn(d,"findings")&&await Ka(g,i)){w=await l();if(w.state==="ready"){const y=h();
+nspect final.readiness and measurement artifacts.";return T(d)}const p=Js(d)?"stall":Tn(d)?"design":n.reviews.length>=W(
+d)?"budget":null;const g=p&&Tn(d)?"design":p;if(p&&Cn(d,"findings")&&await Ka(g,i)){w=await l();if(w.state==="ready"){const y=h();
 if(y)return y;continue}if(g==="design"){const y=q(d).filter(f=>f.stage==="design").map(f=>f.id);D(`The implementation st\
 arts on the panel's rulings${y.length?`, with ${y.join(", ")} open for code review`:""}.`);m();continue}if(n.stage==="co\
 de"&&a.requiresDesignRevision&&C(d)){n.stage="design";n.approvedDesign="";n.approvedContract=null;n.lastReview=null}continue}
 if(p==="stall"){n.stop=q(d).length?"Review stalled: the artifact and unresolved findings did not change.":"Review stalle\
-d: the artifact and unmet criteria or verification results did not change.";return I(d)}if(p==="design"){n.stop=lt(d);const y=`\
+d: the artifact and unmet criteria or verification results did not change.";return T(d)}if(p==="design"){n.stop=lt(d);const y=`\
 Q${n.asked.length+1}`;const f=await de("design",[{about:"none",question:ro(d)}],`review ${i}`);if(f)return f;if(io(d,y)===
-"implement"){const b=q(d).filter(T=>T.stage==="design").map(T=>T.id);D(`The implementation starts on the user's answer${b.
+"implement"){const b=q(d).filter(I=>I.stage==="design").map(I=>I.id);D(`The implementation starts on the user's answer${b.
 length?`, with ${b.join(", ")} open for code review`:""}.`);m();continue}}if(n.stage==="code"&&a.requiresDesignRevision&&
 C(d)){n.stage="design";n.approvedDesign="";n.approvedContract=null;n.lastReview=null}}n.stop=`Review budget exhausted (${W(
-d)}); work remains unresolved.`;return I(d)}async function Dr(e,t){const n=d.pair;phase("Verify");try{n.measurement=vs(d,
+d)}); work remains unresolved.`;return T(d)}async function Dr(e,t){const n=d.pair;phase("Verify");try{n.measurement=vs(d,
 $?await $.measure({run:d.run,seat:"A",label:e,replay:Ee(d)}):await L(Lo(d,e),{label:`measure ${e}`,phase:"Verify",schema:dr,
 model:t,effort:"low",copies:true},"checker"),dr)}catch(i){if(_e(i))throw i;n.measurement={status:"error",error:String(i?.
 message||i)}}const r=n.measurement;if(!r||r.status!=="done"||!/^[0-9a-f]{40,64}$/.test(r.snapshot?.tree||"")||r.snapshot.
@@ -2889,47 +2890,48 @@ d.notes.push(`review ${e}: ${o} Requested one reviewer correction; the invalid r
 const t=[];phase(d.pair.stage==="design"?"Review design":"Review code");for(const[r,i]of Oe(d).entries()){t.push(await Je(
 d.auditors,r+1,`the ${i.lens} lens`,`review ${e} ${i.lens}`,o=>Ga(o,e)))}const n=Ss(d,Oe(d).map((r,i)=>({seat:r,res:t[i]||
 null})),e);for(const r of n)D(eo(d,r))}function Ga(e,t){const n=`${t}-${e.lens}`,r=`${d.run.runDir}/snap/pair-review-${n}${B(
-e)}`;const i=Po(d,e,n,r);const o=d.pair.stage==="design"?"Review design":"Review code",s=`review ${t} ${e.lens}`;if(e.vendor===
-"claude"&&!$)return L(i,{label:s,phase:o,schema:cr,model:e.model,effort:e.effort},"reviewer",e.name);return ne({key:`rev\
-iew-${n}${B(e)}`,threadKey:`review-${n}${B(e)}`,configKey:`pair-lens-${e.lens}`,fresh:true,vendor:e.vendor,model:e.model,
-effort:e.effort,role:"reviewer",who:e.name,sandbox:"workspace-write",cwd:r,writable:[`${d.run.room}/review-${n}`,`${d.run.
-runDir}/jobs`,`${d.run.runDir}/logs`],timeoutKind:"audit",checkout:`A-${_(d)}`},i,cr,s,o)}async function Ja(e){const t=d.
-pair,n="pair-polish";Ks(d);D(`Only minor findings are open (${t.polish.minors.join(", ")}), so ${d.pairOptions.author.name}\
- gets one polish pass.`);const r=l=>{Vs(d,l);if(l)D(`The polish pass was set aside (${R(l,240)}); the result is the snap\
-shot reviewed in ${t.polish.from.label}.`);return I(d,"done")};t.label=n;phase("Polish");const i=await be(n);if(!i)return r(
-"the author turn failed");if(i.status!=="done")return r(`the author returned ${i.status}: ${v(i.summary,200)||"no reason\
- given"}`);t.author=i;Dn(d,i);const o=await Dr(n,e);if(o)return r(`its measurement failed: ${v(o,200)}`);D(zs(d));phase(
-"Review code");const s=t.findings.length;const{review:a,error:c}=await Er(n);if(c)return r(`its check did not count: ${v(
-c,200)}`);D(Qs(d,a,s));const u=S(d);return r(u.state==="ready"?"":v([...u.blocked,...u.incomplete,...u.infrastructure][0]||
-`readiness ${u.state}`,240))}async function Ua(){const e=d.pair;if(!d.specReviewers[0])return null;phase("Spec");const t=e.
-spec.passes.length?`spec-${e.spec.passes.length+1}`:"spec";const n=Ao(d);const r=await Je(d.specReviewers,0,"the spec re\
-viewer",t,c=>c.vendor==="claude"&&!$?L(n,{label:t,phase:"Spec",schema:sr,model:c.model,effort:c.effort},"spec",c.name):ne(
-{key:`${t}${B(c)}`,threadKey:`${t}${B(c)}`,configKey:"pair-spec",fresh:true,vendor:c.vendor,model:c.model,effort:c.effort,
-role:"spec",who:c.name,sandbox:"read-only",cwd:d.run.repoRoot,writable:[],timeoutKind:"spec"},n,sr,t,"Spec"));const i=d.
-specReviewers[0];const o=Ds(d,r,t);if(!r)d.notes.push(`The spec review (${t}, ${i.name}) returned nothing; the criteria \
-stand as setup wrote them.`);D(qs(d,o));const s=e.spec.findings.filter(c=>c.pass===t&&c.to==="user");if(!s.length)return null;
-o.stopped=true;s.forEach((c,u)=>{c.asked=`Q${e.asked.length+u+1}`});e.stop=`The spec review found ${s.length===1?"a conf\
-lict":"conflicts"} in the criteria that only the user can settle.`;const a=await de("spec",s.map(c=>({about:Es(d,c),question:Os(
-c)})),t);if(a)return a;d.notes.push(`${t}: setup runs again with ${e.decisions.some(c=>c.by==="panel"&&s.some(u=>u.asked===
-c.id))?"the answers":"the user's answers"}, in a new run; remove ${d.run.runDir} with dark-factory cleanup --run-dir ${k(
-d.run.runDir)} --all once this run is delivered.`);e.setupAttempt++;return true}async function Ya(){phase("Setup");let e;
-for(;;){const i=!d.pair.setupAttempt?"setup":`setup-answered${d.pair.setupAttempt>1?`-${d.pair.setupAttempt}`:""}`;e=await L(
-ko(d),{label:i,phase:"Setup",schema:$a,model:d.roles.setup.model,effort:"medium"},"setup");if(e?.status==="needs-plan")return Re(
-d,e.planMissing,e.runDir);if(e?.status==="preflight")return Oi(d,e.preflight);if(e?.status==="needs-commit"){d.pair.stop=
-bs(e.error);return I(d)}if(e?.status!=="needs-user")break;d.pair.stop=e.error||"Setup found conflicting requirements.";const o=await de(
-"setup",e.questions,i);if(o)return o;d.pair.setupAttempt++}if(!e||e.status==="error"||!e.runDir||!e.runId||!e.repoRoot||
-!/^[0-9a-f]{40,64}$/.test(e.head||"")){d.pair.stop=e?.error||"Setup did not return a run.";return I(d,"failed")}d.run={runId:e.
-runId,runDir:e.runDir,repoRoot:e.repoRoot,head:e.head,room:`${e.runDir}/room`};d.seats=[{L:"A",...d.lineup[0],wt:`${d.run.
-runDir}/wt/A`,active:true}];if((e.dirty||[]).length&&!d.allowDirty||e.status==="dirty"){d.pair.stop="Tracked working-tre\
-e changes are absent from worktrees based on HEAD. Commit or stash them, or explicitly set allowDirty.";return I(d)}d.criteria=
-e.criteria||[];d.repositoryNotes=e.repositoryNotes||"";d.verify=String(e.verify||"").trim();if(!$){d.baselineOk=!d.verify||
-!!e.baselinePasses;d.baselineNote=d.baselineOk?"":v(e.baselineNote,300)||"no reason given"}d.refs=(e.refs||[]).filter(i=>i.
-path?.startsWith(`${d.run.runDir}/refs/`));const t=ki(d,d.criteria,d.verify);if(!d.criteria.length||new Set(d.criteria.map(
-i=>i.id)).size!==d.criteria.length||d.criteria.some(i=>!i.id||!i.text)||d.refs.length!==(e.refs||[]).length||Qi(d)<d.plan.
-length||t.length){d.pair.stop=`Setup omitted criteria, reference snapshots, or the requested verification command${t.length?
-`: it dropped ${t.join("; ")}`:""}.`;return I(d)}d.pair.liveChecks=[];cn(d,e.liveChecks,"setup");const n=(e.unverifiable||
-[]).filter(i=>String(i?.criterion||"").trim());const r=n.filter(i=>i.origin!=="written");for(const i of n.filter(o=>o.origin===
-"written"))d.repositoryNotes=`${d.repositoryNotes?`${d.repositoryNotes}
+e)}`;const i=Po(d,e,n,r,e.vendor==="claude"&&!$);const o=d.pair.stage==="design"?"Review design":"Review code",s=`review\
+ ${t} ${e.lens}`;if(e.vendor==="claude"&&!$)return L(i,{label:s,phase:o,schema:cr,model:e.model,effort:e.effort},"review\
+er",e.name);return ne({key:`review-${n}${B(e)}`,threadKey:`review-${n}${B(e)}`,configKey:`pair-lens-${e.lens}`,fresh:true,
+vendor:e.vendor,model:e.model,effort:e.effort,role:"reviewer",who:e.name,sandbox:"workspace-write",cwd:r,writable:[`${d.
+run.room}/review-${n}`,`${d.run.runDir}/jobs`,`${d.run.runDir}/logs`],timeoutKind:"audit",checkout:`A-${_(d)}`},i,cr,s,o)}
+async function Ja(e){const t=d.pair,n="pair-polish";Ks(d);D(`Only minor findings are open (${t.polish.minors.join(", ")}\
+), so ${d.pairOptions.author.name} gets one polish pass.`);const r=l=>{Vs(d,l);if(l)D(`The polish pass was set aside (${R(
+l,240)}); the result is the snapshot reviewed in ${t.polish.from.label}.`);return T(d,"done")};t.label=n;phase("Polish");
+const i=await be(n);if(!i)return r("the author turn failed");if(i.status!=="done")return r(`the author returned ${i.status}\
+: ${v(i.summary,200)||"no reason given"}`);t.author=i;Dn(d,i);const o=await Dr(n,e);if(o)return r(`its measurement faile\
+d: ${v(o,200)}`);D(zs(d));phase("Review code");const s=t.findings.length;const{review:a,error:c}=await Er(n);if(c)return r(
+`its check did not count: ${v(c,200)}`);D(Qs(d,a,s));const u=S(d);return r(u.state==="ready"?"":v([...u.blocked,...u.incomplete,
+...u.infrastructure][0]||`readiness ${u.state}`,240))}async function Ua(){const e=d.pair;if(!d.specReviewers[0])return null;
+phase("Spec");const t=e.spec.passes.length?`spec-${e.spec.passes.length+1}`:"spec";const n=Ao(d);const r=await Je(d.specReviewers,
+0,"the spec reviewer",t,c=>c.vendor==="claude"&&!$?L(n,{label:t,phase:"Spec",schema:sr,model:c.model,effort:c.effort},"s\
+pec",c.name):ne({key:`${t}${B(c)}`,threadKey:`${t}${B(c)}`,configKey:"pair-spec",fresh:true,vendor:c.vendor,model:c.model,
+effort:c.effort,role:"spec",who:c.name,sandbox:"read-only",cwd:d.run.repoRoot,writable:[],timeoutKind:"spec"},n,sr,t,"Sp\
+ec"));const i=d.specReviewers[0];const o=Ds(d,r,t);if(!r)d.notes.push(`The spec review (${t}, ${i.name}) returned nothin\
+g; the criteria stand as setup wrote them.`);D(qs(d,o));const s=e.spec.findings.filter(c=>c.pass===t&&c.to==="user");if(!s.
+length)return null;o.stopped=true;s.forEach((c,u)=>{c.asked=`Q${e.asked.length+u+1}`});e.stop=`The spec review found ${s.
+length===1?"a conflict":"conflicts"} in the criteria that only the user can settle.`;const a=await de("spec",s.map(c=>({
+about:Es(d,c),question:Os(c)})),t);if(a)return a;d.notes.push(`${t}: setup runs again with ${e.decisions.some(c=>c.by===
+"panel"&&s.some(u=>u.asked===c.id))?"the answers":"the user's answers"}, in a new run; remove ${d.run.runDir} with dark-\
+factory cleanup --run-dir ${k(d.run.runDir)} --all once this run is delivered.`);e.setupAttempt++;return true}async function Ya(){
+phase("Setup");let e;for(;;){const i=!d.pair.setupAttempt?"setup":`setup-answered${d.pair.setupAttempt>1?`-${d.pair.setupAttempt}`:
+""}`;e=await L(ko(d),{label:i,phase:"Setup",schema:$a,model:d.roles.setup.model,effort:"medium"},"setup");if(e?.status===
+"needs-plan")return Re(d,e.planMissing,e.runDir);if(e?.status==="preflight")return Oi(d,e.preflight);if(e?.status==="nee\
+ds-commit"){d.pair.stop=bs(e.error);return T(d)}if(e?.status!=="needs-user")break;d.pair.stop=e.error||"Setup found conf\
+licting requirements.";const o=await de("setup",e.questions,i);if(o)return o;d.pair.setupAttempt++}if(!e||e.status==="er\
+ror"||!e.runDir||!e.runId||!e.repoRoot||!/^[0-9a-f]{40,64}$/.test(e.head||"")){d.pair.stop=e?.error||"Setup did not retu\
+rn a run.";return T(d,"failed")}d.run={runId:e.runId,runDir:e.runDir,repoRoot:e.repoRoot,head:e.head,room:`${e.runDir}/r\
+oom`};d.seats=[{L:"A",...d.lineup[0],wt:`${d.run.runDir}/wt/A`,active:true}];if((e.dirty||[]).length&&!d.allowDirty||e.status===
+"dirty"){d.pair.stop="Tracked working-tree changes are absent from worktrees based on HEAD. Commit or stash them, or exp\
+licitly set allowDirty.";return T(d)}d.criteria=e.criteria||[];d.repositoryNotes=e.repositoryNotes||"";d.verify=String(e.
+verify||"").trim();if(!$){d.baselineOk=!d.verify||!!e.baselinePasses;d.baselineNote=d.baselineOk?"":v(e.baselineNote,300)||
+"no reason given"}d.refs=(e.refs||[]).filter(i=>i.path?.startsWith(`${d.run.runDir}/refs/`));const t=ki(d,d.criteria,d.verify);
+if(!d.criteria.length||new Set(d.criteria.map(i=>i.id)).size!==d.criteria.length||d.criteria.some(i=>!i.id||!i.text)||d.
+refs.length!==(e.refs||[]).length||Qi(d)<d.plan.length||t.length){d.pair.stop=`Setup omitted criteria, reference snapsho\
+ts, or the requested verification command${t.length?`: it dropped ${t.join("; ")}`:""}.`;return T(d)}d.pair.liveChecks=[];
+cn(d,e.liveChecks,"setup");const n=(e.unverifiable||[]).filter(i=>String(i?.criterion||"").trim());const r=n.filter(i=>i.
+origin!=="written");for(const i of n.filter(o=>o.origin==="written"))d.repositoryNotes=`${d.repositoryNotes?`${d.repositoryNotes}\
+
 `:""}Setup could not find a run-time check for ${i.criterion}, which it wrote: ${v(i.reason,300)||"no reason given"}. Ch\
 eck it by inspecting the code and the plan, and say so in the ${C(d)?"design":"handoff"}.`;if(r.length){const i=s=>d.criteria.
 find(a=>a.id===s)?.text;d.pair.stop=`Setup found ${r.length===1?"a criterion":"criteria"} this run cannot verify: ${r.map(
@@ -2939,25 +2941,25 @@ about:s.criterion,question:`${s.criterion}${i(s.criterion)?` ("${v(i(s.criterion
  the run: ${v(s.reason,300)||"no reason given"}. Rewrite it so the run can check it, or drop it?`})),"setup");if(o)return o;
 if(!d.criteria.length){const s=d.pair.decisions.some(a=>a.kind==="criterion"&&a.drop&&a.by==="panel")?d.pair.decisions.some(
 a=>a.kind==="criterion"&&a.drop&&a.by!=="panel")?"The panel and the user":"The panel":"The user";d.pair.stop=`${s} dropp\
-ed every acceptance criterion, so the run has nothing to check.`;return I(d)}}if($){let i=null;if(d.verify){try{i=await $.
+ed every acceptance criterion, so the run has nothing to check.`;return T(d)}}if($){let i=null;if(d.verify){try{i=await $.
 measure({run:d.run,seat:"A",label:"base"})}catch(o){if(_e(o))throw o;i={status:"error",error:String(o?.message||o)}}}ks(
 d,i)}D(ho(d));return null}async function de(e,t,n){const r=d.pair;let i=mn(d,e,t,n);r.overrules=[];const o=r.decisions.filter(
-h=>h.by==="panel").map(h=>h.id);if(!i.length)return I(d,"needs-user");if(e!=="design"&&e!=="setup"&&Cn(d,"questions")){i=
+h=>h.by==="panel").map(h=>h.id);if(!i.length)return T(d,"needs-user");if(e!=="design"&&e!=="setup"&&Cn(d,"questions")){i=
 await Va(i,n,e);if(!i.length)return null}D(fo(d,e,i));const s=i[0].id,a=d.run?_(d):"base",c=!$&&!!d.run;const u=(h,m)=>L(
 h,{label:`${m} ${s}`,phase:"Stop",schema:Ra,model:"haiku",effort:"low",copies:true},"checker");if(c){const h=await u(Fo(
 d,s,a),"stop");if(h?.status!=="ok"){d.notes.push(`stop ${s}: the stop was not recorded (${v(h?.reason||"the transport re\
-turned nothing",300)}), so it cannot continue in place.`);r.fallback=true;return I(d,"needs-user")}}const l=Fs(d,o);r.resumable=
-true;if(l.state!=="answered")$?.commitHandled?.();if(l.state==="unanswered")return I(d,"needs-user");if(l.state==="incom\
-plete"){r.stop=Ls(l,r.questions);r.skipRetro=true;return I(d,"needs-user")}r.resumable=false;if(c){const h=await u(_o(d,
+turned nothing",300)}), so it cannot continue in place.`);r.fallback=true;return T(d,"needs-user")}}const l=Fs(d,o);r.resumable=
+true;if(l.state!=="answered")$?.commitHandled?.();if(l.state==="unanswered")return T(d,"needs-user");if(l.state==="incom\
+plete"){r.stop=Ls(l,r.questions);r.skipRetro=true;return T(d,"needs-user")}r.resumable=false;if(c){const h=await u(_o(d,
 s,a,_s(d,[...l.answered,...r.overrules||[]])),"resume-check");if(h?.status!=="ok"){r.stop=`The run cannot continue past ${s}\
-: ${v(h?.reason||"the resume check returned nothing",400)}`;r.fallback=true;return I(d,"blocked")}}ct(d,l.answered);D(`T\
+: ${v(h?.reason||"the resume check returned nothing",400)}`;r.fallback=true;return T(d,"blocked")}}ct(d,l.answered);D(`T\
 he user answered ${i.map(h=>h.id).join(", ")}; the run continues.`);return null}async function Ka(e,t){const n=d.pair,r=me(
-d).map(s=>s.id);phase("Panel");const i=[];for(const[s,a]of d.panel.entries())i.push(await Tt(a,`${n.stage}-${s+1}`,{kind:e,
+d).map(s=>s.id);phase("Panel");const i=[];for(const[s,a]of d.panel.entries())i.push(await It(a,`${n.stage}-${s+1}`,{kind:e,
 ids:r}));const o={kind:e,stage:n.stage,label:t,ok:i.every(Boolean),rulings:[],grant:0};if(o.ok){o.rulings=ao(d,r,i);co(d,
 o.rulings,t);o.grant=uo(d)}else d.notes.push(`The panel on ${t} returned no ruling from ${d.panel.filter((s,a)=>!i[a]).map(
 s=>s.name).join(" and ")}; the run stops as it would without the panel.`);n.arbitrations.push(o);D(Nn(d,o));return o.ok?
-o:null}async function Va(e,t,n){const r=d.pair,[i,o]=d.panel,s=e[0].id,a=r.stop;phase("Panel");const c=await Tt(i,`${s}-\
-propose`,{questions:e});const u=c&&await Tt(o,`${s}-check`,{questions:e,check:true,proposal:c.answers||[]});const{answered:l,
+o:null}async function Va(e,t,n){const r=d.pair,[i,o]=d.panel,s=e[0].id,a=r.stop;phase("Panel");const c=await It(i,`${s}-\
+propose`,{questions:e});const u=c&&await It(o,`${s}-check`,{questions:e,check:true,proposal:c.answers||[]});const{answered:l,
 left:h}=c&&u?lo(d,e,c,u):{answered:[],left:e.map(p=>({...p,why:"the panel returned no usable answer",proposed:""}))};const{
 user:m,panel:w}=h.length?Ws(d,e,l):{user:[],panel:l};r.overrules=m;r.arbitrations.push({kind:"questions",stage:r.stage,label:t,
 ok:!!(c&&u),answered:w.map(p=>p.id),...m.length?{overruled:m.map(p=>p.id)}:{},left:h.map(({id:p,why:g,proposed:y})=>({id:p,
@@ -2965,59 +2967,60 @@ why:g,proposed:y}))});if(w.length)ct(d,w,"panel");if(m.length)ct(d,m);r.question
 questions.length)r.stop=a;D(`${qn(d,n)} asked ${e.map(p=>p.id).join(", ")}; the panel ${l.length?`answered ${l.map(p=>`${p.
 id} (${R(p.answer,160)})`).join("; ")}`:"settled none of the questions"}${h.length?`${l.length?"; it left":", leaving"} ${h.
 map(p=>p.id).join(", ")} for the user`:"; the run continues"}${m.length?`; the user's own answer overrules it on ${m.map(
-p=>p.id).join(", ")}`:""}.`);return r.questions}function Tt(e,t,n){const r=`arbiter-${t}`,i=`${d.run.runDir}/snap/pair-r\
-eview-${r}`;const o=Ho(d,e,r,i,n),s=`panel ${t}: ${e.key}`;if(e.vendor==="claude"&&!$)return L(o,{label:s,phase:"Panel",
-schema:ur,model:e.model,effort:e.effort},"panel",e.name);return ne({key:r,threadKey:r,configKey:`pair-arbiter-${oi(d,e)}`,
-fresh:true,vendor:e.vendor,model:e.model,effort:e.effort,role:"panel",who:e.name,sandbox:"workspace-write",cwd:i,writable:[
-`${d.run.room}/${r}`,`${d.run.runDir}/jobs`,`${d.run.runDir}/logs`],timeoutKind:"panel",checkout:`A-${_(d)}`},o,ur,s,"Pa\
-nel")}function D(e){Ia(e,"pair: ")}async function Or(e){if(!d.run||!d.factory&&!d.retro||d.pair.skipRetro)return e;const t=e.
-final.readiness;phase(Jt(d,{ready:t})?"Retro":"Record");const n=await Ea({outcome:null,W:null,endorsements:[],fixPass:false,
-ready:t,audit:null,reportMd:e.report.markdown});return{...e,retro:n,forTheOrchestrator:e.forTheOrchestrator+(n&&n.markdown?
-" Last, show retro.markdown as it is: notes on the workflow, not the user's project.":"")}}async function qr(e){if(!yo(d,
-e))return e;const t=d.seats[0],n="pair-rethink";phase("Rethink");const r=Go(d,e,t.vendor==="claude"&&!$);const i=t.vendor===
-"claude"&&!$?await L(r,{label:n,phase:"Rethink",schema:lr,model:t.model,effort:t.effort},"author",t.name):await ne({key:n,
-threadKey:"pair-author",configKey:"pair-author",fresh:false,vendor:t.vendor,model:t.model,effort:t.effort,role:"author",
-who:t.name,sandbox:"workspace-write",cwd:t.wt,writable:[d.run.room,`${d.run.runDir}/jobs`,`${d.run.runDir}/logs`],timeoutKind:"\
-solve"},r,lr,n,"Rethink");let o=null;if(i){delete i.process;D(`${t.name} looked back on the build: ${i.recommendation}${i.
+p=>p.id).join(", ")}`:""}.`);return r.questions}function It(e,t,n){const r=`arbiter-${t}`,i=`${d.run.runDir}/snap/pair-r\
+eview-${r}`;const o=Ho(d,e,r,i,n,e.vendor==="claude"&&!$),s=`panel ${t}: ${e.key}`;if(e.vendor==="claude"&&!$)return L(o,
+{label:s,phase:"Panel",schema:ur,model:e.model,effort:e.effort},"panel",e.name);return ne({key:r,threadKey:r,configKey:`\
+pair-arbiter-${oi(d,e)}`,fresh:true,vendor:e.vendor,model:e.model,effort:e.effort,role:"panel",who:e.name,sandbox:"works\
+pace-write",cwd:i,writable:[`${d.run.room}/${r}`,`${d.run.runDir}/jobs`,`${d.run.runDir}/logs`],timeoutKind:"panel",checkout:`\
+A-${_(d)}`},o,ur,s,"Panel")}function D(e){Ta(e,"pair: ")}async function Or(e){if(!d.run||!d.factory&&!d.retro||d.pair.skipRetro)
+return e;const t=e.final.readiness;phase(Jt(d,{ready:t})?"Retro":"Record");const n=await Ea({outcome:null,W:null,endorsements:[],
+fixPass:false,ready:t,audit:null,reportMd:e.report.markdown});return{...e,retro:n,forTheOrchestrator:e.forTheOrchestrator+
+(n&&n.markdown?" Last, show retro.markdown as it is: notes on the workflow, not the user's project.":"")}}async function qr(e){
+if(!yo(d,e))return e;const t=d.seats[0],n="pair-rethink";phase("Rethink");const r=Go(d,e,t.vendor==="claude"&&!$);const i=t.
+vendor==="claude"&&!$?await L(r,{label:n,phase:"Rethink",schema:lr,model:t.model,effort:t.effort},"author",t.name):await ne(
+{key:n,threadKey:"pair-author",configKey:"pair-author",fresh:false,vendor:t.vendor,model:t.model,effort:t.effort,role:"a\
+uthor",who:t.name,sandbox:"workspace-write",cwd:t.wt,writable:[d.run.room,`${d.run.runDir}/jobs`,`${d.run.runDir}/logs`],
+timeoutKind:"solve"},r,lr,n,"Rethink");let o=null;if(i){delete i.process;D(`${t.name} looked back on the build: ${i.recommendation}${i.
 rebuild?", and build it again":""}.`);o=await Je(d.auditors,0,"the reviewer","review rethink",c=>{const u=`${d.run.runDir}\
-/snap/pair-review-rethink${B(c)}`,l=Jo(d,i,u);return c.vendor==="claude"&&!$?L(l,{label:"review rethink",phase:"Rethink",
-schema:hr,model:c.model,effort:c.effort},"reviewer",c.name):ne({key:`review-rethink${B(c)}`,threadKey:`review-rethink${B(
-c)}`,configKey:"pair-reviewer",fresh:true,vendor:c.vendor,model:c.model,effort:c.effort,role:"reviewer",who:c.name,sandbox:"\
-workspace-write",cwd:u,writable:[`${d.run.room}/review-rethink`,`${d.run.runDir}/jobs`,`${d.run.runDir}/logs`],timeoutKind:"\
-audit",checkout:`A-${_(d)}`},l,hr,"review rethink","Rethink")});if(!o)d.notes.push("The challenge of the implementation \
-retro failed; the retro stands unchecked and recommends no rebuild.")}else d.notes.push("The implementation retro failed\
-; the result is as the review left it.");const s=vo(d,i,o);if(o)D(`${d.auditors[0].name} challenged the retro: ${o.recommendation}${o.
-rebuild?", and build it again":""}. Verdict: ${s.recommendation}${s.rebuild?"; build it twice":""}.`);if(s.defects.length)
-D(`The retro's challenge showed ${s.defects.length===1?"a defect":`${s.defects.length} defects`} to fix before delivery.`);
-const a=` Show the "Implementation retro" section from report.markdown as it is: what the author would do differently, a\
-nd the challenger's view.`+(s.defects.length?" The challenger showed defects (rethink.defects) that review missed: the r\
-esult's readiness does not count them. Tell the user, and fix them, or have the user decide, before delivering the snaps\
-hot.":"")+(s.rebuild?` Both recommend building it again, from the new spec in rethink.briefFile. Don't start the rebuild\
-, apply this run's snapshot or clean up this run yourself: ask the user. The second build starts from the same base (HEA\
-D as it is now) with /dark-factory:pair, the task "Build it again from scratch as the attached spec says" and plan: [ret\
-hink.briefFile], and reads this run's tests from final.snapshotRef; compare the two results with the user before deliver\
-ing either.`:"");return{...e,rethink:s,report:{...e.report,markdown:`${e.report.markdown}
+/snap/pair-review-rethink${B(c)}`,l=Jo(d,i,u,c.vendor==="claude"&&!$);return c.vendor==="claude"&&!$?L(l,{label:"review \
+rethink",phase:"Rethink",schema:hr,model:c.model,effort:c.effort},"reviewer",c.name):ne({key:`review-rethink${B(c)}`,threadKey:`\
+review-rethink${B(c)}`,configKey:"pair-reviewer",fresh:true,vendor:c.vendor,model:c.model,effort:c.effort,role:"reviewer",
+who:c.name,sandbox:"workspace-write",cwd:u,writable:[`${d.run.room}/review-rethink`,`${d.run.runDir}/jobs`,`${d.run.runDir}\
+/logs`],timeoutKind:"audit",checkout:`A-${_(d)}`},l,hr,"review rethink","Rethink")});if(!o)d.notes.push("The challenge o\
+f the implementation retro failed; the retro stands unchecked and recommends no rebuild.")}else d.notes.push("The implem\
+entation retro failed; the result is as the review left it.");const s=vo(d,i,o);if(o)D(`${d.auditors[0].name} challenged\
+ the retro: ${o.recommendation}${o.rebuild?", and build it again":""}. Verdict: ${s.recommendation}${s.rebuild?"; build \
+it twice":""}.`);if(s.defects.length)D(`The retro's challenge showed ${s.defects.length===1?"a defect":`${s.defects.length}\
+ defects`} to fix before delivery.`);const a=` Show the "Implementation retro" section from report.markdown as it is: wh\
+at the author would do differently, and the challenger's view.`+(s.defects.length?" The challenger showed defects (rethi\
+nk.defects) that review missed: the result's readiness does not count them. Tell the user, and fix them, or have the use\
+r decide, before delivering the snapshot.":"")+(s.rebuild?` Both recommend building it again, from the new spec in rethi\
+nk.briefFile. Don't start the rebuild, apply this run's snapshot or clean up this run yourself: ask the user. The second\
+ build starts from the same base (HEAD as it is now) with /dark-factory:pair, the task "Build it again from scratch as t\
+he attached spec says" and plan: [rethink.briefFile], and reads this run's tests from final.snapshotRef; compare the two\
+ results with the user before delivering either.`:"");return{...e,rethink:s,report:{...e.report,markdown:`${e.report.markdown}\
 
-${s.markdown}`},forTheOrchestrator:e.forTheOrchestrator+a}}function be(e,t=""){const n=d.seats[0],r=Io(d,e,t);const i=d.
+
+${s.markdown}`},forTheOrchestrator:e.forTheOrchestrator+a}}function be(e,t=""){const n=d.seats[0],r=To(d,e,t);const i=d.
 pair.stage==="design"?"Design":"Implement";if(n.vendor==="claude"&&!$)return L(r,{label:e,phase:i,schema:ar,model:n.model,
 effort:n.effort},"author",n.name);return ne({key:e,threadKey:"pair-author",configKey:"pair-author",fresh:false,vendor:n.
 vendor,model:n.model,effort:n.effort,role:"author",who:n.name,sandbox:"workspace-write",cwd:n.wt,writable:[d.run.room,`${d.
 run.runDir}/jobs`,`${d.run.runDir}/logs`],timeoutKind:"solve"},r,ar,e,i)}function Nr(e,t=null){return Je(d.auditors,0,"t\
 he reviewer",`review ${e.replace(/-corrected$/,"")}`,n=>{const r=`${d.run.runDir}/snap/pair-review-${e}${B(n)}`;const i=Co(
-d,e,r,t&&t.by===n.key?t:null);const o=d.pair.stage==="design"?"Review design":"Review code";if(n.vendor==="claude"&&!$)return L(
-i,{label:`review ${e}`,phase:o,schema:te,model:n.model,effort:n.effort},"reviewer",n.name);return ne({key:`review-${e}${B(
-n)}`,threadKey:`review-${e}${B(n)}`,configKey:"pair-reviewer",fresh:true,vendor:n.vendor,model:n.model,effort:n.effort,role:"\
-reviewer",who:n.name,sandbox:"workspace-write",cwd:r,writable:[`${d.run.room}/review-${e}`,`${d.run.runDir}/jobs`,`${d.run.
-runDir}/logs`],timeoutKind:"audit",checkout:`A-${_(d)}`},i,te,`review ${e}`,o)})}const B=e=>e.standIn?`-${e.key}`:"";async function Je(e,t,n,r,i){
-const{res:o}=await Xr(d,e,t,s=>{const a=An(d,s,!!$);if(!a)return null;if(a.why){const u=`No Claude model could stand in \
-for ${s.name} as ${n} after ${re[s.vendor]}'s quota ran out: ${a.why}.`;if(!d.notes.includes(u))d.notes.push(u);return null}
-e[t]=a.seat;const c={role:n,replaced:s.name,by:a.seat.name,from:r,vendor:re[s.vendor],reason:d.exhausted[s.vendor]};(d.pair.
-standIns||=[]).push(c);d.notes.push(dt(d,c));D(dt(d,c));return a.seat},i);return o}function za(){const e=o=>"'"+String(o).
-replace(/'/g,"'\\''")+"'";const{explain:t,...n}=d.raw;const r={...n,author:d.pairOptions.author.key,reviewer:d.pairOptions.
-reviewer.key};const i=`rm -f ARGS.out ARGS.log ARGS.exit; dark-factory-codex --workflow pair --brief --args-file ARGS${d.
-raw.repo?" --cwd "+e(d.raw.repo):""}${ae.cli.resume?" --resume "+e(ae.cli.resume):""} < /dev/null > ARGS.out 2> ARGS.log\
-; echo $? > ARGS.exit`;return`Run one Pair workflow on the shipped standalone runtime. You are only its transport: you d\
-o not work on the task.
+d,e,r,t&&t.by===n.key?t:null,n.vendor==="claude"&&!$);const o=d.pair.stage==="design"?"Review design":"Review code";if(n.
+vendor==="claude"&&!$)return L(i,{label:`review ${e}`,phase:o,schema:te,model:n.model,effort:n.effort},"reviewer",n.name);
+return ne({key:`review-${e}${B(n)}`,threadKey:`review-${e}${B(n)}`,configKey:"pair-reviewer",fresh:true,vendor:n.vendor,
+model:n.model,effort:n.effort,role:"reviewer",who:n.name,sandbox:"workspace-write",cwd:r,writable:[`${d.run.room}/review\
+-${e}`,`${d.run.runDir}/jobs`,`${d.run.runDir}/logs`],timeoutKind:"audit",checkout:`A-${_(d)}`},i,te,`review ${e}`,o)})}
+const B=e=>e.standIn?`-${e.key}`:"";async function Je(e,t,n,r,i){const{res:o}=await Xr(d,e,t,s=>{const a=An(d,s,!!$);if(!a)
+return null;if(a.why){const u=`No Claude model could stand in for ${s.name} as ${n} after ${re[s.vendor]}'s quota ran ou\
+t: ${a.why}.`;if(!d.notes.includes(u))d.notes.push(u);return null}e[t]=a.seat;const c={role:n,replaced:s.name,by:a.seat.
+name,from:r,vendor:re[s.vendor],reason:d.exhausted[s.vendor]};(d.pair.standIns||=[]).push(c);d.notes.push(dt(d,c));D(dt(
+d,c));return a.seat},i);return o}function za(){const e=o=>"'"+String(o).replace(/'/g,"'\\''")+"'";const{explain:t,...n}=d.
+raw;const r={...n,author:d.pairOptions.author.key,reviewer:d.pairOptions.reviewer.key};const i=`rm -f ARGS.out ARGS.log \
+ARGS.exit; dark-factory-codex --workflow pair --brief --args-file ARGS${d.raw.repo?" --cwd "+e(d.raw.repo):""}${ae.cli.resume?
+" --resume "+e(ae.cli.resume):""} < /dev/null > ARGS.out 2> ARGS.log; echo $? > ARGS.exit`;return`Run one Pair workflow \
+on the shipped standalone runtime. You are only its transport: you do not work on the task.
 
 Step 1. Write this JSON verbatim to a temporary file using your file tool. Below, ARGS stands for that file's absolute p\
 ath. An earlier transport may have left ARGS.exit beside a file of the same name; the commands below ignore it:

@@ -18,7 +18,7 @@ For a focused test or an intended red, put the command in a file and pass --comm
 # Stage: design
 
 Repository checkout to inspect: /repo/.council/pair-test/snap/pair-review-arbiter-Q1-propose
-If that checkout does not exist, create it with dark-factory materialize --run-dir '/repo/.council/pair-test' --seat A --label 'base' --name 'pair-review-arbiter-Q1-propose'. The CLI transport normally creates it before your turn. Inspect this checkout, not the main repository's working files.
+Nothing has created that checkout yet: create it first, with dark-factory materialize --run-dir '/repo/.council/pair-test' --seat A --label 'base' --name 'pair-review-arbiter-Q1-propose', which prints its path. Inspect this checkout, not the main repository's working files.
 Read the code, and run focused probes if they settle a point; restore any tracked file you change. Don't run the full verification command. Do not edit the author's worktree, the main checkout, the design, criteria or verification configuration. Do not delegate or launch models.
 
 # Design under review

@@ -215,8 +215,8 @@ Save each script or command file whose output supports a claim (a probe, a cover
 Write a concise handoff at ${S.run.room}/${label}/A.md (create the directory). Include the change summary and actual checks, responses to findings, and important remaining work. Return private notes sufficient for a fresh author context to continue. Keep implementation artifacts inside this run until delivery.`
 }
 
-function pairReviewPrompt(S, label, checkout, correction = null) {
-  if (S.pair.polish?.active) return pairPolishReviewPrompt(S, label, checkout, correction)
+function pairReviewPrompt(S, label, checkout, correction = null, native = false) {
+  if (S.pair.polish?.active) return pairPolishReviewPrompt(S, label, checkout, correction, native)
   const p = S.pair, design = p.stage === 'design', designed = pairDesigned(S), challenged = pairChallengesDue(S)
   const tag = pairReviewTag(S)
   return `You are the independent reviewer in a pair workflow. This is a fresh review context. You did not author the work. Review the current artifact yourself, using repository evidence, and verify every proposed finding resolution. Resolve existing findings under their current IDs in both design and code reviews; never refile an unresolved issue under a new ID.
@@ -228,7 +228,7 @@ Return that exact version. Return complete=true only after examining the entire 
 ${correction ? `\n# Correct the previous structured review\n${correction.error}\nThis is one correction attempt for this artifact. Preserve substantive criticisms, findings, and resolutions; correct the invalid structured fields. Do not invent rejecting checks or convert rejection into approval. The prior submission was:\n${JSON.stringify(correction.review)}\n` : ''}
 
 Repository checkout to inspect: ${checkout}
-${hostMaterializationNote(S, label, tag, checkout)}
+${hostMaterializationNote(S, label, tag, checkout, native)}
 This checkout is separate from the author's worktree. Do not edit the author's worktree, main checkout, design, criteria, or verification configuration. You may run probes in your own checkout; assess the original snapshot, record the probe commands and results, and restore any tracked files you change. Save each probe script or command file under ${S.run.room}/review-${label}/probes/, not in /tmp or $TMPDIR, which are cleared after the run, and cite it by that path in your evidence. Start each probe file's name with \`probe-\` so it cannot shadow a standard-library or project module, and run Python probes with \`python3 -I\`. Never treat a passing probe on modified code as evidence about the reviewed snapshot. Do not delegate or launch models. Do not read the author's private notes or session history.${S.auditors[0]?.vendor === 'gemini' ? `\n${GEMINI_REVIEWER}` : ''}
 
 ${designed ? `# Design\n${p.design}\n\n` : ''}# Test contract
@@ -373,7 +373,7 @@ Evidence: repository evidence for each finding: the file:line or design passage,
 // A lens's review of the stage the main reviewer just approved (pairLensPass): fresh context, one
 // lens, findings only. Built from the ledger as it stood before the pass, the same for every lens.
 // name is the lens's own turn name (its checkout, probes and room directory).
-function pairLensPrompt(S, a, name, checkout) {
+function pairLensPrompt(S, a, name, checkout, native = false) {
   const p = S.pair, design = p.stage === 'design', designed = pairDesigned(S), tag = pairReviewTag(S)
   const accepted = p.readings.filter(r => r.status === 'accepted').map(({ id, requirement, reading }) => ({ id, requirement, reading }))
   const open = pairOpen(S).map(({ id, severity, statement, lens }) => ({ id, severity, statement, ...(lens ? { lens } : {}) }))
@@ -385,7 +385,7 @@ Version: ${pairVersion(S)}
 Return that exact version. Return complete=true only after examining the whole ${design ? 'design and contract' : 'change'} through your lens.
 
 Repository checkout to inspect: ${checkout}
-${hostMaterializationNote(S, name, tag, checkout)}
+${hostMaterializationNote(S, name, tag, checkout, native)}
 This checkout is separate from the author's worktree. Do not edit the author's worktree, main checkout, design, criteria, or verification configuration. You may run probes in your own checkout; assess the original snapshot, record the probe commands and results, and restore any tracked files you change. Save each probe script or command file under ${S.run.room}/review-${name}/probes/, not in /tmp or $TMPDIR, and cite it by that path in your evidence. Start each probe file's name with \`probe-\` and run Python probes with \`python3 -I\`. Do not delegate or launch models. Do not read the author's private notes or session history.${a.vendor === 'gemini' ? `\n${GEMINI_REVIEWER}` : ''}
 
 ${designed ? `# Design\n${p.design}\n\n` : ''}# Test contract
@@ -437,9 +437,12 @@ function pairBaseline(S, author = false) {
     'The design says which of the full command\'s checks the implementation must pass and how the new tests are checked.'
 }
 
-// The checkout's directory name under snap/ is its path's last part (a stand-in's has a suffix).
-function hostMaterializationNote(S, label, tag, checkout) {
-  return `If that checkout does not exist, create it with ${S.cli} materialize --run-dir ${shq(S.run.runDir)} --seat A --label ${shq(tag)} --name ${shq(String(checkout).split('/').pop())}. The CLI transport normally creates it before your turn. Inspect this checkout, not the main repository's working files.`
+// The checkout's directory name under snap/ is its path's last part (a stand-in's has a suffix). A
+// turn run by a CLI gets its checkout from seat-run (--checkout) before it starts; a native Claude
+// turn has no transport to make it, so it creates the checkout as its first step.
+function hostMaterializationNote(S, label, tag, checkout, native = false) {
+  const cmd = `${S.cli} materialize --run-dir ${shq(S.run.runDir)} --seat A --label ${shq(tag)} --name ${shq(String(checkout).split('/').pop())}`
+  return `${native ? `Nothing has created that checkout yet: create it first, with ${cmd}, which prints its path.` : `The run created that checkout before your turn; if it is missing, create it with ${cmd}.`} Inspect this checkout, not the main repository's working files.`
 }
 
 // --brief prints the result already in the output schema's shape, without what each execution
@@ -502,7 +505,7 @@ Return status done, or blocked with the reason in summary if you cannot work. Re
 Save any probe under ${S.run.room}/${label}/probes/, starting its name with \`probe-\`. Write a short handoff at ${S.run.room}/${label}/A.md (create the directory): what you changed and declined, and the checks you ran. Return private notes sufficient for a fresh author context to continue.`
 }
 
-function pairPolishReviewPrompt(S, label, checkout, correction = null) {
+function pairPolishReviewPrompt(S, label, checkout, correction = null, native = false) {
   const p = S.pair, from = p.polish.from, tag = pairReviewTag(S)
   const minors = p.findings.filter(f => p.polish.minors.includes(f.id))
   return `You are the independent reviewer in a pair workflow, checking its polish pass. This is a fresh review context. You did not author the work.
@@ -513,7 +516,7 @@ Version: ${pairVersion(S)}
 Return that exact version. Return complete=true only after checking every change the polish made and every acceptance criterion.
 ${correction ? `\n# Correct the previous structured review\n${correction.error}\nThis is one correction attempt. Preserve substantive findings and resolutions; correct the invalid structured fields. The prior submission was:\n${JSON.stringify(correction.review)}\n` : ''}
 Repository checkout to inspect: ${checkout}
-${hostMaterializationNote(S, label, tag, checkout)}
+${hostMaterializationNote(S, label, tag, checkout, native)}
 Do not edit the author's worktree, main checkout, criteria, or verification configuration. Save any probe under ${S.run.room}/review-${label}/probes/, starting its name with \`probe-\`, and run Python probes with \`python3 -I\`. Do not delegate or launch models. Do not read the author's private notes or session history.${S.auditors[0]?.vendor === 'gemini' ? `\n${GEMINI_REVIEWER}` : ''}
 
 Review ${from.label} approved the snapshot ${from.ref}: every criterion met, verification passing, and only the minor findings below open. The author then made one polish pass on them. Check that pass, not the whole work again: the polish is the difference between ${from.diff} (the approved snapshot's diff from base) and ${p.measurement.snapshot.diff} (the polished one's)${S.auditors[0]?.vendor === 'gemini' ? '' : `, or git diff ${from.ref} ${p.measurement.snapshot.ref}`}.
@@ -532,7 +535,7 @@ Return challenges=[], rulings=[], questions=[], requiresDesignRevision=false, an
 // The panel (pairArbitrate, pairSettle): a judge in a fresh session who saw none of the run. For
 // stuck findings it rules on each one blind (`ids`); for a stop's questions the proposing judge
 // answers them, and the checking judge checks those answers (`proposal`) without seeing it rule.
-function pairArbiterPrompt(S, judge, name, checkout, o) {
+function pairArbiterPrompt(S, judge, name, checkout, o, native = false) {
   const p = S.pair, design = p.stage === 'design', designed = pairDesigned(S), tag = pairReviewTag(S)
   const fs = (o.ids || []).map(id => p.findings.find(f => f.id === id))
   const replies = id => p.replies.filter(r => r.id === id).map(({ turn, action, response }) => ({ turn, action, response }))
@@ -545,7 +548,7 @@ ${taskCore(S)}${pairDecisionsBlock(S)}
 # Stage: ${p.stage}
 
 Repository checkout to inspect: ${checkout}
-${hostMaterializationNote(S, name, tag, checkout)}
+${hostMaterializationNote(S, name, tag, checkout, native)}
 Read the code, and run focused probes if they settle a point; restore any tracked file you change. Don't run the full verification command. Do not edit the author's worktree, the main checkout, the design, criteria or verification configuration. Do not delegate or launch models.${judge.vendor === 'gemini' ? `\n${GEMINI_REVIEWER}` : ''}
 
 ${designed ? `# ${design ? 'Design under review' : 'Approved design'}\n${p.design}\n\n` : ''}# Test contract
@@ -620,13 +623,13 @@ Return the retro in the fields. Change nothing outside ${paths.dir}. Do not dele
 }
 
 // The fresh challenge of the author's implementation retro, on a checkout of the reviewed snapshot.
-function pairRethinkCheckPrompt(S, author, checkout) {
+function pairRethinkCheckPrompt(S, author, checkout, native = false) {
   const m = S.pair.measurement.snapshot, paths = pairRethinkPaths(S), tag = pairReviewTag(S)
   return `You challenge an implementation retro in a pair workflow. This is a fresh context; you did not author the work. The author built the task below and, with review over, looked back on it: what it learned, the edge cases it met, and what it would do differently, from keeping the build as it is to redesigning it. Your job is to test that retro against the code and the run's record.
 
 ${taskCore(S)}${pairDecisionsBlock(S)}
 # What you have
-- A checkout of the reviewed snapshot: ${checkout}. ${hostMaterializationNote(S, 'rethink', tag, checkout)} Its diff from base is ${m.diff}.
+- A checkout of the reviewed snapshot: ${checkout}. ${hostMaterializationNote(S, 'rethink', tag, checkout, native)} Its diff from base is ${m.diff}.
 - The run's record in ${S.run.room}: each author handoff (<label>/A.md), each review (review-<label>/), the probes, and the author's retro at ${paths.retro}.
 - The author's retro, as it returned it:
 ${JSON.stringify(author)}

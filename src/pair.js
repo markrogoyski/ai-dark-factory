@@ -267,7 +267,7 @@ async function pairLensPass(label) {
 
 function pairLensTurn(a, label) {
   const name = `${label}-${a.lens}`, checkout = `${S.run.runDir}/snap/pair-review-${name}${pairStandInSuffix(a)}`
-  const prompt = pairLensPrompt(S, a, name, checkout)
+  const prompt = pairLensPrompt(S, a, name, checkout, a.vendor === 'claude' && !hostRuntime)
   const ph = S.pair.stage === 'design' ? 'Review design' : 'Review code', tag = `review ${label} ${a.lens}`
   if (a.vendor === 'claude' && !hostRuntime) return ask(prompt, { label: tag, phase: ph, schema: PAIR_LENS_SCHEMA, model: a.model, effort: a.effort }, 'reviewer', a.name)
   return externalTurn({ key: `review-${name}${pairStandInSuffix(a)}`, threadKey: `review-${name}${pairStandInSuffix(a)}`, configKey: `pair-lens-${a.lens}`, fresh: true,
@@ -529,7 +529,7 @@ async function pairSettle(questions, label, kind) {
 // One judge's turn (pairArbiterPrompt), in its own checkout of the reviewed version.
 function pairArbiterTurn(m, slot, o) {
   const name = `arbiter-${slot}`, checkout = `${S.run.runDir}/snap/pair-review-${name}`
-  const prompt = pairArbiterPrompt(S, m, name, checkout, o), tag = `panel ${slot}: ${m.key}`
+  const prompt = pairArbiterPrompt(S, m, name, checkout, o, m.vendor === 'claude' && !hostRuntime), tag = `panel ${slot}: ${m.key}`
   if (m.vendor === 'claude' && !hostRuntime) return ask(prompt, { label: tag, phase: 'Panel', schema: PAIR_ARBITER_SCHEMA, model: m.model, effort: m.effort }, 'panel', m.name)
   return externalTurn({ key: name, threadKey: name, configKey: `pair-arbiter-${panelKey(S, m)}`, fresh: true, vendor: m.vendor, model: m.model, effort: m.effort, role: 'panel', who: m.name,
     sandbox: 'workspace-write', cwd: checkout, writable: [`${S.run.room}/${name}`, `${S.run.runDir}/jobs`, `${S.run.runDir}/logs`],
@@ -571,7 +571,7 @@ async function pairRethink(result) {
     pairMilestone(`${a.name} looked back on the build: ${author.recommendation}${author.rebuild ? ', and build it again' : ''}.`)
     // The challenger is a reviewer-side turn: it gets the reviewer's stand-in as a review does.
     check = await pairStandInTurn(S.auditors, 0, 'the reviewer', 'review rethink', r => {
-      const checkout = `${S.run.runDir}/snap/pair-review-rethink${pairStandInSuffix(r)}`, cp = pairRethinkCheckPrompt(S, author, checkout)
+      const checkout = `${S.run.runDir}/snap/pair-review-rethink${pairStandInSuffix(r)}`, cp = pairRethinkCheckPrompt(S, author, checkout, r.vendor === 'claude' && !hostRuntime)
       return r.vendor === 'claude' && !hostRuntime
         ? ask(cp, { label: 'review rethink', phase: 'Rethink', schema: PAIR_RETHINK_CHECK_SCHEMA, model: r.model, effort: r.effort }, 'reviewer', r.name)
         : externalTurn({ key: `review-rethink${pairStandInSuffix(r)}`, threadKey: `review-rethink${pairStandInSuffix(r)}`, configKey: 'pair-reviewer', fresh: true,
@@ -611,7 +611,7 @@ function pairAuthorTurn(label, correction = '') {
 function pairReviewTurn(label, correction = null) {
   return pairStandInTurn(S.auditors, 0, 'the reviewer', `review ${label.replace(/-corrected$/, '')}`, a => {
     const checkout = `${S.run.runDir}/snap/pair-review-${label}${pairStandInSuffix(a)}`
-    const prompt = pairReviewPrompt(S, label, checkout, correction && correction.by === a.key ? correction : null)
+    const prompt = pairReviewPrompt(S, label, checkout, correction && correction.by === a.key ? correction : null, a.vendor === 'claude' && !hostRuntime)
     const ph = S.pair.stage === 'design' ? 'Review design' : 'Review code'
     if (a.vendor === 'claude' && !hostRuntime) return ask(prompt, {
       label: `review ${label}`, phase: ph, schema: PAIR_REVIEW_SCHEMA, model: a.model, effort: a.effort,
