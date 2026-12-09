@@ -43,7 +43,10 @@ Pair's [implementation retro](pair.md#implementation-retro) works the same way: 
 `--strategy pair --rethink` in a string task (one of these, not both; `--rethink` on the Codex
 runner's command line too). Factory's Pair runs the retro as a standalone Pair run does, and
 Factory's result carries its `rethink` record and the report's "Implementation retro" section;
-Factory never starts the second build. `rethink: false` is no rethink, and any other value that
+Factory never starts the second build. Factory's model retro runs only on a notable run (see
+[Facts on every run](#facts-on-every-run)), so on a clean simple-tier run no process retro reads the
+implementation retro; it is still in the report and the result, and `retro: true` has the model
+retro read it. `rethink: false` is no rethink, and any other value that
 is not true or false is refused. `rethink` without `strategy: "pair"` stops the run before its
 first turn (before the goal brief and intake), whatever intake would have picked, because the
 simple, fix, feature and architecture tiers have no implementation retro:

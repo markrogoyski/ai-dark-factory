@@ -627,7 +627,7 @@ a spec for an author who hasn't seen this build: the same goal, the design direc
 what to avoid, every edge case as an acceptance criterion, and the tests worth carrying over by
 path in `final.snapshotRef`. The run never builds it twice itself, and the result's readiness and
 snapshot don't change. The report gains an "Implementation retro" section (which the process
-retro reads too), and the result carries `rethink`: `recommendation`, `rebuild`, `author`, `check`,
+retro reads too, when there is one: Factory's pair strategy runs it only on a notable run), and the result carries `rethink`: `recommendation`, `rebuild`, `author`, `check`,
 `retroFile` and `briefFile`. To build it twice, keep this run (don't apply its snapshot or clean it
 up yet), run `/dark-factory:pair` from the same HEAD with the task "Build it again from scratch as
 the attached spec says" and `plan: [briefFile]`, then compare the two results before delivering

@@ -180,6 +180,7 @@ function runPlanBrief(S, task) {
     `Run-plan ${S.plan.id}; task ${task.id}. ${task.id === 'acceptance' ? 'Verify the integrated plan without changing code.' : 'Implement only this task.'}`,
     `Read the settled decisions and accepted task evidence in ${S.active.decisionsFile}. Preserve global decisions and inspect relevant prior task artifacts before reopening an approach. Record new implementation decisions and their reasons in your final post.`,
     'Completed dependencies:', ...(task.after || []).map(id => `${id}: ${S.tasks[id].commit || S.head}`),
+    ...(S.tasks[task.id]?.rebuildBrief ? [`An earlier attempt at this task was built and reviewed, and its implementation retro recommended building it again: read the spec ${S.tasks[task.id].rebuildBrief} and build the task from scratch as it says, unless a task answer below says otherwise.`] : []),
     'Task answers:', ...answers.map(d => d.answer)].filter(Boolean).join('\n')
   const spec = task.id === 'acceptance' ? false : options.spec && typeof options.spec === 'object' ? { ...options.spec, ask: true } : 'ask'
   const answer = answers.at(-1) || {}
@@ -200,7 +201,8 @@ function runPlanBrief(S, task) {
   const refs = Array.isArray(options.plan) ? options.plan : options.plan ? [options.plan] : []
   // A groomed ticket is the task text; the task's run re-checks it at its own revision.
   const groomed = task.id !== 'acceptance' && S.groom?.enabled && S.groom.tasks?.[task.id]?.status === 'ready' ? S.groom.tasks[task.id].ticket : null
-  return { ...options, task: groomed || task.task, context, criteria: task.criteria, plan: [...refs, S.active.decisionsFile],
+  const rebuild = S.tasks[task.id]?.rebuildBrief
+  return { ...options, task: groomed || task.task, context, criteria: task.criteria, plan: [...refs, ...(rebuild ? [rebuild] : []), S.active.decisionsFile],
     ...(task.workflow !== 'pair' ? { spec, ...(answer.tier ? { tier: answer.tier, tierConfirmed: true } : {}), ...(answer.noSplit ? { noSplit: true } : {}) } : {}),
     // The runner writes the acceptance task and its criteria: no user wording to shape into a goal.
     ...(task.id === 'acceptance' ? { mode: 'investigate', verify: S.plan.acceptance.verify, brief: false } : {}),
@@ -212,7 +214,19 @@ function runPlanReady(S, result) {
   return ['done', 'converged', 'scorecard'].includes(result?.status) && ready?.state === 'ready' && !ready.blocked?.length && !ready.incomplete?.length
 }
 
+// A task whose implementation retro recommends building it twice parks instead of committing: the
+// author and the challenger both judged its structure worth a second build, and the tasks after it
+// would build on that structure, so they wait. The question carries the verdict and the rebuild
+// spec; an answer reruns the task as a new attempt, with the spec in its plan (runPlanBrief).
+function runPlanRebuild(S, task, result) {
+  const r = result?.rethink
+  if (task.id === 'acceptance' || !r?.rebuild || typeof r.briefFile !== 'string' || !r.briefFile) return null
+  const kept = result.final?.snapshotRef ? ` Its reviewed snapshot ${result.final.snapshotRef} is not committed; it stays in ${result.runDir || 'the attempt\'s run'}.` : ''
+  return { briefFile: r.briefFile, question: `The implementation retro recommends building ${task.id} again (${r.recommendation}; the author and the challenger agree), from the spec ${r.briefFile}.${kept} Answer to rerun the task: the rerun builds it again from scratch as that spec says, and is reviewed as before. To rerun from the original task instead, say so in the answer.` }
+}
+
 function runPlanOutcome(S, task, result) {
+  if (runPlanRebuild(S, task, result)) return 'parked'
   const accepted = task.id === 'acceptance' && result?.mode === 'investigate' && task.criteria.every((_, i) =>
     result.final?.criteria?.filter(c => c.criterion === `C${i + 1}`).length === 1 && result.final.criteria.find(c => c.criterion === `C${i + 1}`).status === 'met')
   if (runPlanReady(S, result) && (task.id === 'acceptance' ? accepted : (result.final.snapshotRef && result.final.snapshotTree && result.delivery?.status === 'pending'))) return 'ready'

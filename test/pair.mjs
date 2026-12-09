@@ -3572,7 +3572,7 @@ for (const native of [true, false]) {
     assert.equal(result.rethink.recommendation, 'restructure')
     assert.equal(result.rethink.rebuild, true)
     assert.equal(result.rethink.briefFile, '/repo/.council/pair-test/room/pair-rethink/REBUILD.md')
-    assert.match(result.report.markdown, /### Implementation retro[\s\S]*An empty input — special-case at src\/example\.js:12; found in P1[\s\S]*\*\*Verdict: restructure; build it twice\.\*\*/)
+    assert.match(result.report.markdown, /### Implementation retro[\s\S]*Edge cases the design did not anticipate:\n\n- An empty input — special-case at src\/example\.js:12; surfaced in P1[\s\S]*\*\*Verdict: restructure; build it twice\.\*\*/)
     assert.match(result.forTheOrchestrator, /Don't start the rebuild/)
     const author = calls.find(c => c.kind === 'rethink'), check = calls.find(c => c.kind === 'rethink-check')
     assert.match(author.prompt, /if you implemented it again, what would you do differently\?/)

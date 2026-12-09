@@ -165,12 +165,12 @@ const PAIR_ARBITER_SCHEMA = strict({ type: 'object', properties: {
 // looks back on what it built, now that it knows what the design could not, and says what it would
 // do differently. Rungs (PAIR_RUNGS) run from the simplest change to the most ambitious.
 const PAIR_RETHINK_SCHEMA = strict({ type: 'object', properties: {
-  summary: { type: 'string', description: 'Your verdict in one or two sentences.' },
+  summary: { type: 'string', description: 'One sentence: the main reason for your recommendation, without restating the rung.' },
   learnings: { type: 'array', description: 'What building it taught you that the design did not know; [] if nothing.', items: { type: 'object', properties: {
     learning: { type: 'string' }, evidence: { type: 'string', description: 'Where the run shows it: a turn label, finding ID, file:line or commit.' },
   } } },
-  edgeCases: { type: 'array', description: 'Edge cases found while building or in review; [] if none.', items: { type: 'object', properties: {
-    edgeCase: { type: 'string' }, foundIn: { type: 'string', description: 'The turn label or finding ID where it came up.' },
+  edgeCases: { type: 'array', description: 'Edge cases the design did not anticipate, which surfaced while building or in review; not the ones it planned for. [] if none.', items: { type: 'object', properties: {
+    edgeCase: { type: 'string' }, foundIn: { type: 'string', description: 'Where it surfaced: a finding ID, a failed check, a reading, a probe or an author turn label.' },
     handled: { type: 'string', enum: ['structure', 'special-case', 'not-handled'], description: 'structure: the design absorbs it; special-case: a branch or patch added for it.' },
     where: { type: 'string', description: 'file:line, or "".' },
   } } },
@@ -181,12 +181,12 @@ const PAIR_RETHINK_SCHEMA = strict({ type: 'object', properties: {
   } } },
   recommendation: { type: 'string', enum: PAIR_RUNGS },
   rebuild: { type: 'boolean', description: 'true only for restructure or redesign: build it again from scratch on the new spec.' },
-  why: { type: 'string', description: 'Why that rung and not the one below it.' },
+  why: { type: 'string', description: 'Why this rung and not the one below it; for keep, why no change is worth making.' },
 } })
 
 // The fresh challenge of the author's implementation retro.
 const PAIR_RETHINK_CHECK_SCHEMA = strict({ type: 'object', properties: {
-  summary: { type: 'string', description: 'Your verdict in one or two sentences.' },
+  summary: { type: 'string', description: 'One sentence: the main reason for your recommendation, without restating the rung.' },
   objections: { type: 'array', description: 'Claims in the retro that the code or the run does not support; [] if none.', items: { type: 'object', properties: {
     claim: { type: 'string' }, objection: { type: 'string' }, evidence: { type: 'string' },
   } } },
@@ -195,5 +195,5 @@ const PAIR_RETHINK_CHECK_SCHEMA = strict({ type: 'object', properties: {
   } } },
   recommendation: { type: 'string', enum: PAIR_RUNGS },
   rebuild: { type: 'boolean' },
-  why: { type: 'string' },
+  why: { type: 'string', description: 'Why this rung and not the one below it; for keep, why no change is worth making.' },
 } })

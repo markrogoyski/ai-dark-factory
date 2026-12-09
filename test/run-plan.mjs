@@ -14,7 +14,7 @@ import { loadLib } from './lib.mjs'
 const root = dirname(dirname(fileURLToPath(import.meta.url)))
 const helper = join(root, 'plugins/dark-factory/bin/dark-factory')
 const ready = { state: 'ready', blocked: [], incomplete: [] }
-const policy = new Function(readFileSync(join(root, 'src/lib/run-plan.js'), 'utf8') + '\nreturn {runPlanDefinition,runPlanNext,runPlanBrief,runPlanAnswer}')()
+const policy = new Function(readFileSync(join(root, 'src/lib/run-plan.js'), 'utf8') + '\nreturn {runPlanDefinition,runPlanNext,runPlanBrief,runPlanAnswer,runPlanOutcome,runPlanRebuild}')()
 const task = (id, after = []) => ({ id, task: `Implement ${id}`, criteria: [`${id} works`], after })
 // Most tests are about scheduling and delivery: their plans skip the grooming pre-pass.
 const plan = tasks => ({ version: 1, id: 'test', tasks, decisions: ['Preserve public behavior.'], acceptance: { verify: 'true', criteria: ['The complete plan works together.'] }, groom: false })
@@ -574,6 +574,49 @@ test('run-plan rethink: a Pair task and a Factory pair-strategy task carry it; t
   assert.deepEqual(acceptance.pair, { reviewer: 'astra' })
   assert.equal('rethink' in acceptance, false)
   assert.deepEqual(p.defaults, { pair: { rethink: true, reviewer: 'astra' } }, 'the plan\'s defaults are not changed')
+})
+
+// A rebuild recommendation parks the task with the spec, rather than committing it; an answer
+// reruns it with the spec in its plan. keep and cleanup verdicts commit as before.
+test('run-plan rethink: a rebuild recommendation parks the task with its spec instead of committing it', () => {
+  const s = { plan: policy.runPlanDefinition(plan([task('one')])), active: { decisionsFile: '/repo/d.json', turns: 20, milliseconds: 60000 },
+    tasks: { one: { status: 'pending', attempts: 1 }, acceptance: { status: 'pending', attempts: 0 } }, decisions: [] }
+  const done = rethink => ({ status: 'done', runDir: '/repo/.council/one-1', rethink, final: { readiness: ready, snapshotRef: 'refs/x', snapshotTree: 't' }, delivery: { status: 'pending' } })
+  const one = s.plan.tasks[0]
+  assert.equal(policy.runPlanOutcome(s, one, done({ recommendation: 'cleanup', rebuild: false, briefFile: '' })), 'ready')
+  assert.equal(policy.runPlanRebuild(s, one, done({ recommendation: 'cleanup', rebuild: false, briefFile: '' })), null)
+  const result = done({ recommendation: 'restructure', rebuild: true, briefFile: '/repo/.council/one-1/room/pair-rethink/REBUILD.md' })
+  assert.equal(policy.runPlanOutcome(s, one, result), 'parked')
+  const rebuild = policy.runPlanRebuild(s, one, result)
+  assert.equal(rebuild.briefFile, '/repo/.council/one-1/room/pair-rethink/REBUILD.md')
+  assert.match(rebuild.question, /building one again \(restructure; the author and the challenger agree\), from the spec \/repo\/.council\/one-1\/room\/pair-rethink\/REBUILD\.md\. Its reviewed snapshot refs\/x is not committed; it stays in \/repo\/.council\/one-1\./)
+  assert.equal(policy.runPlanRebuild(s, { id: 'acceptance' }, result), null, 'acceptance never parks on a rethink')
+  const before = policy.runPlanBrief(s, one)
+  assert.deepEqual(before.plan, ['/repo/d.json'])
+  assert.doesNotMatch(before.context, /build it again/)
+  s.tasks.one.rebuildBrief = rebuild.briefFile
+  const rerun = policy.runPlanBrief(s, one)
+  assert.deepEqual(rerun.plan, [rebuild.briefFile, '/repo/d.json'])
+  assert.match(rerun.context, /implementation retro recommended building it again: read the spec \/repo\/.council\/one-1\/room\/pair-rethink\/REBUILD\.md and build the task from scratch/)
+})
+
+test('run-plan rethink: a rebuild parks without a commit, dependents wait, and the answered rerun builds from the spec', async t => {
+  const f = fixture(t)
+  const brief = join(f.temp, 'REBUILD.md')
+  writeFileSync(brief, 'Build it again.\n')
+  const rebuilding = (S, item, args) => f.runTask(S, item, args).then(r => item.id === 'one' && S.tasks.one.attempts === 1
+    ? { ...r, rethink: { recommendation: 'redesign', rebuild: true, briefFile: brief } } : r)
+  const first = await f.invoke({ runTask: rebuilding })
+  assert.equal(first.tasks.one.status, 'parked')
+  assert.equal(first.tasks.two.status, 'pending')
+  assert.equal(f.git('rev-list', '--count', 'HEAD'), '1', 'nothing is committed')
+  assert.match(first.tasks.one.question[0], /recommends building one again \(redesign/)
+  assert.equal(first.tasks.one.rebuildBrief, brief)
+  const second = await f.invoke({ runTask: rebuilding }, { answers: { one: 'Build it again from the spec.' } })
+  assert.equal(second.final.readiness.state, 'ready', JSON.stringify(second))
+  const rerun = f.calls.filter(c => c.id === 'one').at(-1)
+  assert.ok(rerun.args.plan.includes(brief))
+  assert.match(rerun.args.context, /build the task from scratch as it says/)
 })
 
 test('run-plan rethink: a plan that would hand rethink to a council is refused, as lenses are', () => {

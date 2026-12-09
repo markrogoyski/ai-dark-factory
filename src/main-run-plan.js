@@ -18,10 +18,11 @@ async function runPlanWorkflow(input, runtime) {
   while ((task = runPlanNext(S))) {
     await runtime.reserve(S, task)
     const result = await runtime.execute(S, task, runPlanBrief(S, task))
-    const outcome = runPlanOutcome(S, task, result)
+    const outcome = runPlanOutcome(S, task, result), rebuild = runPlanRebuild(S, task, result)
     runPlanLiveChecks(S, task, result)
+    if (rebuild) S.tasks[task.id].rebuildBrief = rebuild.briefFile
     if (outcome === 'ready' && task.id !== 'acceptance') await runtime.deliver(S, task, result)
-    else await runtime.finish(S, task, result, outcome === 'ready' ? 'done' : outcome)
+    else await runtime.finish(S, task, rebuild ? { ...result, questions: [rebuild.question] } : result, outcome === 'ready' ? 'done' : outcome)
   }
   return { ...runPlanReport(S), ...await runtime.location(S) }
 }

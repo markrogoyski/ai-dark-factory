@@ -593,9 +593,9 @@ ${taskCore(S)}${pairDecisionsBlock(S)}
 - The approved design, the findings and readings ledgers, and how the run went, below.
 
 # How to look
-Ground every point in this run. A point you could make without having built this is general advice, not a learning: leave it out. The strongest evidence of what the design did not know: design revisions, findings that came back or were reopened, fixes that took more than one pass, and edge cases handled by a branch or patch added during review rather than by the structure. List the edge cases and say for each whether the structure absorbs it or a special case does.
+Ground every point in this run. A point you could make without having built this is general advice, not a learning: leave it out. The strongest evidence of what the design did not know: design revisions, findings that came back or were reopened, fixes that took more than one pass, and edge cases handled by a branch or patch added during review rather than by the structure. List only the edge cases the design did not anticipate: those that surfaced while you built it or in review (a finding, a failed check, a reading, a probe), each with where it surfaced. An edge case the design planned for is not a learning: leave it out. Say for each whether the structure absorbs it or a special case does.
 Then propose variations, from the simplest to the most ambitious, on these rungs: keep (it is right as it is), cleanup (local changes inside the current structure), restructure (change one module's boundary or interface), redesign (a different architecture). Leave out a rung with nothing worth proposing. For each, say what changes, what it buys concretely, what it costs and what it risks. Keep every variation inside the task's scope: the most ambitious ones are where a second system grows past what the task needs.
-Recommend one rung. Keep is often the right answer; say so when it is. Set rebuild to true only for restructure or redesign, and only when what you learned would change module boundaries or interfaces, not just the code inside them: that kind of change is cheaper to build again from scratch on a better spec than to refactor into this code.
+Recommend one rung. Keep is often the right answer; say so when it is. In summary give the main reason for it in one sentence, without restating the rung; in why, say only why this rung and not the one below it (for keep, why no change is worth making). Set rebuild to true only for restructure or redesign, and only when what you learned would change module boundaries or interfaces, not just the code inside them: that kind of change is cheaper to build again from scratch on a better spec than to refactor into this code.
 
 # Approved design
 ${p.approvedDesign || p.design || '(this run had no design stage)'}
@@ -633,10 +633,11 @@ ${JSON.stringify(author)}
 # What to check
 - Each learning, edge case and variation against the checkout and the record: object to every claim they do not support, with the evidence.
 - Advice that would hold for any codebase is not a learning: object to it.
+- Edge cases the retro lists that the design already planned for (the design turns' handoffs are in the record): those are not learnings; object to them.
 - What the retro missed: edge cases or learnings the run shows and the retro leaves out, such as findings that came back, or branches in the diff added for one case.
 - A variation that grows past the task's scope is the second-system effect: object to it.${author.rebuild ? `
 - The author wants to build it again and wrote the spec for that at ${paths.brief}. Read it too: object to anything in it beyond the task's scope, a carried-over test that pins this build's mistake, and an edge case above it leaves out.` : ''}
-Then give your own recommendation on the same rungs: keep, cleanup, restructure, redesign. Keep is often right. Set rebuild to true only if you would build it again yourself: what was learned changes module boundaries or interfaces, and a second build from a new spec would beat refactoring this one.
+Then give your own recommendation on the same rungs: keep, cleanup, restructure, redesign. Keep is often right. In summary give the main reason in one sentence, without restating the rung; in why, say only why this rung and not the one below it. Set rebuild to true only if you would build it again yourself: what was learned changes module boundaries or interfaces, and a second build from a new spec would beat refactoring this one.
 
 Do not edit the checkout, the author's worktree or the main checkout. Save any probe under ${paths.check}/probes/, starting its name with \`probe-\`, and run Python probes with \`python3 -I\`. Do not delegate or launch models.${S.auditors[0]?.vendor === 'gemini' ? `\n${GEMINI_REVIEWER}` : ''}`
 }

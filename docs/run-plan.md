@@ -19,7 +19,7 @@ feature branch. The run never publishes, deploys or switches branches.
   |      |-- ready ---> apply -> verify-delivery -> commit code + progress
   |      |              (a failed check or commit hook rolls back and parks)
   |      |-- failed run, attempts left --> tried again
-  |      '-- needs-user / needs-tier / needs-split / not ready --> parked; dependents wait
+  |      '-- needs-user / needs-tier / needs-split / not ready / rebuild --> parked; dependents wait
   +------'
   no eligible task left:
      every task done --> acceptance: acceptance.verify, then a fresh council investigation
@@ -85,7 +85,9 @@ tracked plan also has its `progress` field committed with each task.
   (true or false) for a `pair` task (or `pair: {rethink}`), and `rethink` or `pair: {rethink}`
   with `strategy: "pair"` for a Factory task. A Factory task that would run it without
   `strategy: "pair"` is rejected when the plan is loaded, and so is `rethink` in
-  `acceptance.args`, even false; the final acceptance drops rethink from the defaults.
+  `acceptance.args`, even false; the final acceptance drops rethink from the defaults. Its two
+  turns count toward the task's `taskMaxTurns`. A task whose retro recommends a rebuild is
+  [parked, not committed](#parked-tasks-answers-and-resume).
 - Reference documents named in task or default `plan` options are frozen by hash; changes
   invalidate resume. Don't reference the plan file itself.
 - To use an Architecture result, map its milestones to task IDs and `after` dependencies, keep
@@ -162,6 +164,15 @@ feature, with tasks already attempted, skips the pass.
 `needs-tier`, `needs-split`, `needs-user`, unresolved readiness and exhausted attempts park the
 task with its result; dependents wait while independent tasks continue. Transport failures retry
 only within the attempt and run-plan limits. With no eligible task left, the result is incomplete.
+
+A ready task whose [implementation retro](pair.md#implementation-retro) recommends building it
+twice (the author and the challenger both asked for a rebuild) is parked too, not committed, so no
+task builds on a structure both judged worth redoing. Its question gives the verdict and the
+rebuild spec (`rethink.briefFile`), and its result keeps the reviewed snapshot for you to inspect.
+An answer reruns it as a new attempt with the spec added to its `plan` and told to build the task
+from scratch as the spec says; to rerun from the original task instead, say so in the answer.
+Either way a kept first build costs a rerun, and the rerun gets its own implementation retro. With
+the default two attempts, a rerun that asks for a rebuild again stays parked.
 
 Repeat the same invocation to resume (run-plan doesn't use `--resume`). Answer parked tasks with
 `--args-file`:

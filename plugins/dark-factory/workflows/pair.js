@@ -1344,16 +1344,16 @@ ${i}'s implementation retro failed; there is nothing to report.`;const s=(d,u)=>
 "- (none)";const a=[`### Implementation retro
 
 ${i} looked back on the build; ${r?`${o} challenged it`:`${o}'s challenge failed, so it stands unchecked`}. The full ret\
-ro is in ${t.retroFile}.`,`**${i}:** ${n.recommendation}${n.rebuild?", and build it again":""}. ${n.summary}${n.why?` ${n.
+ro is in ${t.retroFile}.`,`**${i}: ${n.recommendation}${n.rebuild?", and build it again":""}.** ${n.summary}${n.why?` ${n.
 why}`:""}`,`What building it taught:
 
-${s(n.learnings||[],d=>`${d.learning}${d.evidence?` (${d.evidence})`:""}`)}`,`Edge cases:
+${s(n.learnings||[],d=>`${d.learning}${d.evidence?` (${d.evidence})`:""}`)}`,`Edge cases the design did not anticipate:
 
-${s(n.edgeCases||[],d=>`${d.edgeCase} — ${d.handled}${d.where?` at ${d.where}`:""}${d.foundIn?`; found in ${d.foundIn}`:
+${s(n.edgeCases||[],d=>`${d.edgeCase} — ${d.handled}${d.where?` at ${d.where}`:""}${d.foundIn?`; surfaced in ${d.foundIn}`:
 ""}`)}`,`Variations, simplest first:
 
 ${s(n.variations||[],d=>`**${d.rung}: ${d.title}.** ${d.change} Buys: ${d.buys} Costs: ${d.costs} Risks: ${d.risks}`)}`];
-if(r)a.push(`**${o}:** ${r.recommendation}${r.rebuild?", and build it again":""}. ${r.summary}${r.why?` ${r.why}`:""}`,...(r.
+if(r)a.push(`**${o}: ${r.recommendation}${r.rebuild?", and build it again":""}.** ${r.summary}${r.why?` ${r.why}`:""}`,...(r.
 objections||[]).length?[`Objections:
 
 ${s(r.objections,d=>`${d.claim}: ${d.objection}${d.evidence?` (${d.evidence})`:""}`)}`]:[],...(r.missed||[]).length?[`Mi\
@@ -2256,15 +2256,19 @@ obes. Use what you remember of the build as well.
 Ground every point in this run. A point you could make without having built this is general advice, not a learning: leav\
 e it out. The strongest evidence of what the design did not know: design revisions, findings that came back or were reop\
 ened, fixes that took more than one pass, and edge cases handled by a branch or patch added during review rather than by\
- the structure. List the edge cases and say for each whether the structure absorbs it or a special case does.
+ the structure. List only the edge cases the design did not anticipate: those that surfaced while you built it or in rev\
+iew (a finding, a failed check, a reading, a probe), each with where it surfaced. An edge case the design planned for is\
+ not a learning: leave it out. Say for each whether the structure absorbs it or a special case does.
 Then propose variations, from the simplest to the most ambitious, on these rungs: keep (it is right as it is), cleanup (\
 local changes inside the current structure), restructure (change one module's boundary or interface), redesign (a differ\
 ent architecture). Leave out a rung with nothing worth proposing. For each, say what changes, what it buys concretely, w\
 hat it costs and what it risks. Keep every variation inside the task's scope: the most ambitious ones are where a second\
  system grows past what the task needs.
-Recommend one rung. Keep is often the right answer; say so when it is. Set rebuild to true only for restructure or redes\
-ign, and only when what you learned would change module boundaries or interfaces, not just the code inside them: that ki\
-nd of change is cheaper to build again from scratch on a better spec than to refactor into this code.
+Recommend one rung. Keep is often the right answer; say so when it is. In summary give the main reason for it in one sen\
+tence, without restating the rung; in why, say only why this rung and not the one below it (for keep, why no change is w\
+orth making). Set rebuild to true only for restructure or redesign, and only when what you learned would change module b\
+oundaries or interfaces, not just the code inside them: that kind of change is cheaper to build again from scratch on a \
+better spec than to refactor into this code.
 
 # Approved design
 ${n.approvedDesign||n.design||"(this run had no design stage)"}
@@ -2307,14 +2311,17 @@ ${JSON.stringify(t)}
 - Each learning, edge case and variation against the checkout and the record: object to every claim they do not support,\
  with the evidence.
 - Advice that would hold for any codebase is not a learning: object to it.
+- Edge cases the retro lists that the design already planned for (the design turns' handoffs are in the record): those a\
+re not learnings; object to them.
 - What the retro missed: edge cases or learnings the run shows and the retro leaves out, such as findings that came back\
 , or branches in the diff added for one case.
 - A variation that grows past the task's scope is the second-system effect: object to it.${t.rebuild?`
 - The author wants to build it again and wrote the spec for that at ${i.brief}. Read it too: object to anything in it be\
 yond the task's scope, a carried-over test that pins this build's mistake, and an edge case above it leaves out.`:""}
-Then give your own recommendation on the same rungs: keep, cleanup, restructure, redesign. Keep is often right. Set rebu\
-ild to true only if you would build it again yourself: what was learned changes module boundaries or interfaces, and a s\
-econd build from a new spec would beat refactoring this one.
+Then give your own recommendation on the same rungs: keep, cleanup, restructure, redesign. Keep is often right. In summa\
+ry give the main reason in one sentence, without restating the rung; in why, say only why this rung and not the one belo\
+w it. Set rebuild to true only if you would build it again yourself: what was learned changes module boundaries or inter\
+faces, and a second build from a new spec would beat refactoring this one.
 
 Do not edit the checkout, the author's worktree or the main checkout. Save any probe under ${i.check}/probes/, starting \
 its name with \`probe-\`, and run Python probes with \`python3 -I\`. Do not delegate or launch models.${e.auditors[0]?.vendor===
@@ -2579,61 +2586,63 @@ description:"For a question about a criterion: true to drop it; false otherwise.
 "low"],description:"high only when the task, documents or code settle it, or every reasonable choice leads to the same w\
 ork."},reason:{type:"string"}}}},checks:{type:"array",description:"For the checking judge: one for each proposed answer;\
  [] otherwise.",items:{type:"object",properties:{id:{type:"string"},agree:{type:"boolean"},reason:{type:"string"}}}}}});
-const or=x({type:"object",properties:{summary:{type:"string",description:"Your verdict in one or two sentences."},learnings:{
-type:"array",description:"What building it taught you that the design did not know; [] if nothing.",items:{type:"object",
-properties:{learning:{type:"string"},evidence:{type:"string",description:"Where the run shows it: a turn label, finding \
-ID, file:line or commit."}}}},edgeCases:{type:"array",description:"Edge cases found while building or in review; [] if n\
-one.",items:{type:"object",properties:{edgeCase:{type:"string"},foundIn:{type:"string",description:"The turn label or fi\
-nding ID where it came up."},handled:{type:"string",enum:["structure","special-case","not-handled"],description:"structu\
-re: the design absorbs it; special-case: a branch or patch added for it."},where:{type:"string",description:'file:line, \
-or "".'}}}},variations:{type:"array",description:"From the simplest to the most ambitious; omit a rung with nothing wort\
-h proposing.",items:{type:"object",properties:{rung:{type:"string",enum:me},title:{type:"string"},change:{type:"string"},
-buys:{type:"string",description:"What it makes simpler, cleaner or easier to change, concretely."},costs:{type:"string"},
-risks:{type:"string"}}}},recommendation:{type:"string",enum:me},rebuild:{type:"boolean",description:"true only for restr\
-ucture or redesign: build it again from scratch on the new spec."},why:{type:"string",description:"Why that rung and not\
- the one below it."}}});const ar=x({type:"object",properties:{summary:{type:"string",description:"Your verdict in one or\
- two sentences."},objections:{type:"array",description:"Claims in the retro that the code or the run does not support; [\
-] if none.",items:{type:"object",properties:{claim:{type:"string"},objection:{type:"string"},evidence:{type:"string"}}}},
+const or=x({type:"object",properties:{summary:{type:"string",description:"One sentence: the main reason for your recomme\
+ndation, without restating the rung."},learnings:{type:"array",description:"What building it taught you that the design \
+did not know; [] if nothing.",items:{type:"object",properties:{learning:{type:"string"},evidence:{type:"string",description:"\
+Where the run shows it: a turn label, finding ID, file:line or commit."}}}},edgeCases:{type:"array",description:"Edge ca\
+ses the design did not anticipate, which surfaced while building or in review; not the ones it planned for. [] if none.",
+items:{type:"object",properties:{edgeCase:{type:"string"},foundIn:{type:"string",description:"Where it surfaced: a findi\
+ng ID, a failed check, a reading, a probe or an author turn label."},handled:{type:"string",enum:["structure","special-c\
+ase","not-handled"],description:"structure: the design absorbs it; special-case: a branch or patch added for it."},where:{
+type:"string",description:'file:line, or "".'}}}},variations:{type:"array",description:"From the simplest to the most am\
+bitious; omit a rung with nothing worth proposing.",items:{type:"object",properties:{rung:{type:"string",enum:me},title:{
+type:"string"},change:{type:"string"},buys:{type:"string",description:"What it makes simpler, cleaner or easier to chang\
+e, concretely."},costs:{type:"string"},risks:{type:"string"}}}},recommendation:{type:"string",enum:me},rebuild:{type:"bo\
+olean",description:"true only for restructure or redesign: build it again from scratch on the new spec."},why:{type:"str\
+ing",description:"Why this rung and not the one below it; for keep, why no change is worth making."}}});const ar=x({type:"\
+object",properties:{summary:{type:"string",description:"One sentence: the main reason for your recommendation, without r\
+estating the rung."},objections:{type:"array",description:"Claims in the retro that the code or the run does not support\
+; [] if none.",items:{type:"object",properties:{claim:{type:"string"},objection:{type:"string"},evidence:{type:"string"}}}},
 missed:{type:"array",description:"Learnings or edge cases the retro left out; [] if none.",items:{type:"object",properties:{
 point:{type:"string"},evidence:{type:"string"}}}},recommendation:{type:"string",enum:me},rebuild:{type:"boolean"},why:{type:"\
-string"}}});const cr=e=>({type:"string",description:`Feedback on the ${e} process, not on the task: at most two sentence\
-s on anything in this turn's instructions, inputs or tools that got in your way, such as an unclear or conflicting instr\
-uction, missing context, wasted effort, a limit that cut you short, or a command that failed. Name the instruction or in\
-put. "" if nothing did; don't invent feedback.`});const ga=cr("council"),ya=cr("pair");function dr(e){if(!c.retro||!e)return e;
-return{...e,properties:{...e.properties,process:c.pair?ya:ga},required:[...e.required||[],"process"]}}function wa(e,t=""){
-const n=c.workflowName==="council"?"":is(c,lr());log(`${t}${Or(c,e)}${n?` · ${n}`:""}`)}const va=ur();function ur(){try{
-return typeof budget!=="undefined"&&budget&&typeof budget.spent==="function"?budget.spent():null}catch{return null}}function lr(){
-if($?.usage){try{return $.usage()}catch{return null}}const e=ur();const t=U.delegated?U.meterStart:va;return e===null||t===
-null?null:{meter:Math.max(0,e-t)}}function hr(){if(!$?.history)return null;try{return $.history()}catch{return null}}function ba(){
-if(c.controls.maxRunMin&&!$?.now)throw new Error("maxRunMin requires the standalone dark-factory-codex runner; the nativ\
-e workflow runtime has no replay-safe clock. Use maxTurns for native runs.");return $?.now?$.now()-($.elapsedBefore||0):
-null}function Ne(e){return e?.code==="CHECKPOINT_MISMATCH"||e?.code==="RUN_LIMIT"||e?.code==="ENGINE_DRIFT"}function ye(){
-const e=U;if(e.maxTurns&&e.turns>=e.maxTurns||e.maxRunMin&&$.now()-e.started>=e.maxRunMin*6e4){const t=new Error(e.maxTurns&&
-e.turns>=e.maxTurns?`Run turn budget exhausted (${e.maxTurns}).`:`Run time budget exhausted (${e.maxRunMin} minutes).`);
-e.stop=t.message;t.code="RUN_LIMIT";throw t}e.turns++}async function pr(e){try{return await e()}catch(t){if(t.code!=="RU\
-N_LIMIT")throw t;return{status:"blocked",stopReason:t.message,task:c.task,runDir:c.run?.runDir||null,final:{readiness:{state:"\
-incomplete",blocked:[],incomplete:[t.message]}}}}}function fr(e){if(U.stop&&e.final?.readiness?.state!=="ready"){e.status=
-"blocked";e.stopReason=U.stop;e.final={...e.final,readiness:{state:"incomplete",blocked:e.final?.readiness?.blocked||[],
-incomplete:[...e.final?.readiness?.incomplete||[],U.stop]}}}Nr(e);e.plan=e.plan||Ut(c);e.metrics=Kt(c,e,U.started!==null?
-$.now()-U.started:null,U.turns);if(!U.delegated&&c.workflowName!=="council"&&e.report&&typeof e.report.markdown==="strin\
-g"){const t=ss(c,lr());if(t)e.report={...e.report,markdown:`${e.report.markdown}${t}`}}if((c.factory||c.pairOptions)&&e.
-runDir){e.artifactType="dark-factory-result";e.artifactVersion=1;const{summary:t,...n}=e;return{summary:Ti(c,e),...n}}return e}
-async function $a(e){return fr(await pr(e))}function mt(e,t,n,r){const i=r&&typeof r.process==="string"?v(r.process,400):
-"";if(c.retro&&i&&!/^(none|n\/a|nothing)\.?$/i.test(i))c.processNotes.push({turn:e,role:t,who:n,text:i})}function Pe(e,t){
-const n=t&&t.permissionDenials;if(n)c.notes.push(`${e}: ${n.count} tool permission denial(s) (${n.tools.join(", ")}). ${t.
-status==="done"?"The completed submission was accepted for verification and review":"The submission was not accepted"}. \
-Denied checks are not evidence of passing; details: ${n.source}`)}async function M(e,t,n,r){ye();const i=jt(c,n,t);const{
-copies:o,...s}=t;const{measures:a,...d}=s;const u=o?t.schema:dr(t.schema);const l=$?await gt(e,{...s,schema:u},n,r):await agent(
-e,{...d,schema:u});c.turnLog.push({turn:t.label,role:n,vendor:$?i.vendor:"claude",ok:!!l});mt(t.label,n,r||($?i.name:t.model),
-l);return l}async function gt(e,t,n,r,i={}){const o=jt(c,n,t);try{return await $.agent({...t,prompt:e,vendor:o.vendor,model:o.
-model,effort:o.effort,role:n,who:r||o.name,run:c.run,fresh:true,onResult:s=>{Pe(t.label,s);if(s.status!=="done")c.notes.
-push(`${n} turn ${t.label} failed: ${v(s.error||s.status,300)}`)},timeoutMin:mr(n),...n==="setup"?{preflightVendors:Ke(c),
-setupRunId:Ve(c)}:{},...i})}catch(s){if(Ne(s))throw s;c.notes.push(`${n} turn ${t.label} failed: ${v(s&&s.message||s,300)}`);
-return null}}function mr(e){const t=c.raw.timeoutMin;const n=t&&typeof t==="object"?t[e]:t;const r=Math.round(Number(n));
-return r>0?r:null}async function te(e,t,n,r,i){ye();const o=He[e.vendor];if(c.blocked[e.vendor]){c.notes.push(`${o} turn\
- ${e.key} skipped: the ${Q[e.vendor]} can't run in this session's sandbox.`);return null}if(c.exhausted[e.vendor]){c.notes.
-push(`${o} turn ${e.key} skipped: ${o}'s quota ran out earlier in the run.`);return null}const s=`${e.key}-${L(t).split(
-"-")[1]}`;const a=la(dr(n),s);const d=`${t}
+string",description:"Why this rung and not the one below it; for keep, why no change is worth making."}}});const cr=e=>({
+type:"string",description:`Feedback on the ${e} process, not on the task: at most two sentences on anything in this turn\
+'s instructions, inputs or tools that got in your way, such as an unclear or conflicting instruction, missing context, w\
+asted effort, a limit that cut you short, or a command that failed. Name the instruction or input. "" if nothing did; do\
+n't invent feedback.`});const ga=cr("council"),ya=cr("pair");function dr(e){if(!c.retro||!e)return e;return{...e,properties:{
+...e.properties,process:c.pair?ya:ga},required:[...e.required||[],"process"]}}function wa(e,t=""){const n=c.workflowName===
+"council"?"":is(c,lr());log(`${t}${Or(c,e)}${n?` · ${n}`:""}`)}const va=ur();function ur(){try{return typeof budget!=="\
+undefined"&&budget&&typeof budget.spent==="function"?budget.spent():null}catch{return null}}function lr(){if($?.usage){try{
+return $.usage()}catch{return null}}const e=ur();const t=U.delegated?U.meterStart:va;return e===null||t===null?null:{meter:Math.
+max(0,e-t)}}function hr(){if(!$?.history)return null;try{return $.history()}catch{return null}}function ba(){if(c.controls.
+maxRunMin&&!$?.now)throw new Error("maxRunMin requires the standalone dark-factory-codex runner; the native workflow run\
+time has no replay-safe clock. Use maxTurns for native runs.");return $?.now?$.now()-($.elapsedBefore||0):null}function Ne(e){
+return e?.code==="CHECKPOINT_MISMATCH"||e?.code==="RUN_LIMIT"||e?.code==="ENGINE_DRIFT"}function ye(){const e=U;if(e.maxTurns&&
+e.turns>=e.maxTurns||e.maxRunMin&&$.now()-e.started>=e.maxRunMin*6e4){const t=new Error(e.maxTurns&&e.turns>=e.maxTurns?
+`Run turn budget exhausted (${e.maxTurns}).`:`Run time budget exhausted (${e.maxRunMin} minutes).`);e.stop=t.message;t.code=
+"RUN_LIMIT";throw t}e.turns++}async function pr(e){try{return await e()}catch(t){if(t.code!=="RUN_LIMIT")throw t;return{
+status:"blocked",stopReason:t.message,task:c.task,runDir:c.run?.runDir||null,final:{readiness:{state:"incomplete",blocked:[],
+incomplete:[t.message]}}}}}function fr(e){if(U.stop&&e.final?.readiness?.state!=="ready"){e.status="blocked";e.stopReason=
+U.stop;e.final={...e.final,readiness:{state:"incomplete",blocked:e.final?.readiness?.blocked||[],incomplete:[...e.final?.
+readiness?.incomplete||[],U.stop]}}}Nr(e);e.plan=e.plan||Ut(c);e.metrics=Kt(c,e,U.started!==null?$.now()-U.started:null,
+U.turns);if(!U.delegated&&c.workflowName!=="council"&&e.report&&typeof e.report.markdown==="string"){const t=ss(c,lr());
+if(t)e.report={...e.report,markdown:`${e.report.markdown}${t}`}}if((c.factory||c.pairOptions)&&e.runDir){e.artifactType=
+"dark-factory-result";e.artifactVersion=1;const{summary:t,...n}=e;return{summary:Ti(c,e),...n}}return e}async function $a(e){
+return fr(await pr(e))}function mt(e,t,n,r){const i=r&&typeof r.process==="string"?v(r.process,400):"";if(c.retro&&i&&!/^(none|n\/a|nothing)\.?$/i.
+test(i))c.processNotes.push({turn:e,role:t,who:n,text:i})}function Pe(e,t){const n=t&&t.permissionDenials;if(n)c.notes.push(
+`${e}: ${n.count} tool permission denial(s) (${n.tools.join(", ")}). ${t.status==="done"?"The completed submission was a\
+ccepted for verification and review":"The submission was not accepted"}. Denied checks are not evidence of passing; deta\
+ils: ${n.source}`)}async function M(e,t,n,r){ye();const i=jt(c,n,t);const{copies:o,...s}=t;const{measures:a,...d}=s;const u=o?
+t.schema:dr(t.schema);const l=$?await gt(e,{...s,schema:u},n,r):await agent(e,{...d,schema:u});c.turnLog.push({turn:t.label,
+role:n,vendor:$?i.vendor:"claude",ok:!!l});mt(t.label,n,r||($?i.name:t.model),l);return l}async function gt(e,t,n,r,i={}){
+const o=jt(c,n,t);try{return await $.agent({...t,prompt:e,vendor:o.vendor,model:o.model,effort:o.effort,role:n,who:r||o.
+name,run:c.run,fresh:true,onResult:s=>{Pe(t.label,s);if(s.status!=="done")c.notes.push(`${n} turn ${t.label} failed: ${v(
+s.error||s.status,300)}`)},timeoutMin:mr(n),...n==="setup"?{preflightVendors:Ke(c),setupRunId:Ve(c)}:{},...i})}catch(s){
+if(Ne(s))throw s;c.notes.push(`${n} turn ${t.label} failed: ${v(s&&s.message||s,300)}`);return null}}function mr(e){const t=c.
+raw.timeoutMin;const n=t&&typeof t==="object"?t[e]:t;const r=Math.round(Number(n));return r>0?r:null}async function te(e,t,n,r,i){
+ye();const o=He[e.vendor];if(c.blocked[e.vendor]){c.notes.push(`${o} turn ${e.key} skipped: the ${Q[e.vendor]} can't run\
+ in this session's sandbox.`);return null}if(c.exhausted[e.vendor]){c.notes.push(`${o} turn ${e.key} skipped: ${o}'s quo\
+ta ran out earlier in the run.`);return null}const s=`${e.key}-${L(t).split("-")[1]}`;const a=la(dr(n),s);const d=`${t}
 
 Set \`turn\` in your output to exactly "${s}".
 

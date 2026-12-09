@@ -1568,11 +1568,11 @@ function pairRethinkSection(S, rec) {
   if (!a) return `### Implementation retro\n\n${who}'s implementation retro failed; there is nothing to report.`
   const list = (items, f) => items.length ? items.map(x => `- ${f(x)}`).join('\n') : '- (none)'
   const out = [`### Implementation retro\n\n${who} looked back on the build; ${c ? `${by} challenged it` : `${by}'s challenge failed, so it stands unchecked`}. The full retro is in ${rec.retroFile}.`,
-    `**${who}:** ${a.recommendation}${a.rebuild ? ', and build it again' : ''}. ${a.summary}${a.why ? ` ${a.why}` : ''}`,
+    `**${who}: ${a.recommendation}${a.rebuild ? ', and build it again' : ''}.** ${a.summary}${a.why ? ` ${a.why}` : ''}`,
     `What building it taught:\n\n${list(a.learnings || [], l => `${l.learning}${l.evidence ? ` (${l.evidence})` : ''}`)}`,
-    `Edge cases:\n\n${list(a.edgeCases || [], e => `${e.edgeCase} — ${e.handled}${e.where ? ` at ${e.where}` : ''}${e.foundIn ? `; found in ${e.foundIn}` : ''}`)}`,
+    `Edge cases the design did not anticipate:\n\n${list(a.edgeCases || [], e => `${e.edgeCase} — ${e.handled}${e.where ? ` at ${e.where}` : ''}${e.foundIn ? `; surfaced in ${e.foundIn}` : ''}`)}`,
     `Variations, simplest first:\n\n${list(a.variations || [], v => `**${v.rung}: ${v.title}.** ${v.change} Buys: ${v.buys} Costs: ${v.costs} Risks: ${v.risks}`)}`]
-  if (c) out.push(`**${by}:** ${c.recommendation}${c.rebuild ? ', and build it again' : ''}. ${c.summary}${c.why ? ` ${c.why}` : ''}`,
+  if (c) out.push(`**${by}: ${c.recommendation}${c.rebuild ? ', and build it again' : ''}.** ${c.summary}${c.why ? ` ${c.why}` : ''}`,
     ...(c.objections || []).length ? [`Objections:\n\n${list(c.objections, o => `${o.claim}: ${o.objection}${o.evidence ? ` (${o.evidence})` : ''}`)}`] : [],
     ...(c.missed || []).length ? [`Missed:\n\n${list(c.missed, m => `${m.point}${m.evidence ? ` (${m.evidence})` : ''}`)}`] : [])
   out.push(rec.rebuild ? `**Verdict: ${rec.recommendation}; build it twice.** The new spec is ${rec.briefFile}. Nothing has been rebuilt: the second build starts from the same base, from that spec, and is compared with this one before either is delivered.`
