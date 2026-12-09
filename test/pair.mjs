@@ -205,7 +205,7 @@ const PAIR_AB_REQUIRED = {
   'needs-commit': BOTH, ask: BOTH, 'ask-host-run-id': BOTH, 'spec-default': BOTH, 'spec-off': BOTH,
   'meter-on': BOTH, 'meter-off': BOTH, 'child-nonzero': BOTH, 'child-zero': BOTH, 'child-unavailable': BOTH,
   'child-explain': BOTH, 'nested-cli': BOTH, 'turn-cap-7': BOTH, 'turn-cap-5': BOTH, deadline: ['hosted'], infinity: BOTH, 'negative-zero': BOTH,
-  lenses: BOTH,
+  lenses: BOTH, rethink: BOTH, 'rethink-nested': ['native'], 'rethink-string': ['native'], 'rethink-off': BOTH,
 }
 const abSeen = {}
 async function factoryAB(options) {
@@ -2816,6 +2816,138 @@ test('Factory\'s pair strategy runs the lenses it is given', async () => {
     assert.deepEqual(result.plan.lenses.map(l => [l.lens, l.stages.join('+')]), [['security', 'design+code']], why)
     assert.match(result.plan.effort, /Lens reviews: up to 2 turns \(security, once per stage\)/, why)
     assert.match(result.report.markdown, /^Pair: .* reviews\. Lenses: security \(/m, why)
+  }
+})
+
+// Factory rethink: Pair's implementation retro reaches Factory only through its pair strategy, as
+// rethink: true, pair: {rethink: true} or --rethink; every other route refuses it before any turn.
+const FACTORY_RETHINK_NOT_PAIR = 'factory: rethink is Pair\'s implementation retro and runs only with strategy: "pair" (--strategy pair), where Factory runs Pair, or in /dark-factory:pair. Factory\'s simple, fix, feature and architecture tiers take no rethink.'
+const FACTORY_RETHINK_TYPE = 'factory: rethink must be true or false (--rethink in a string task).'
+const caught = f => { try { f() } catch (e) { return e.message } return null }
+
+test('Factory rethink: the pair strategy runs the implementation retro, as rethink or pair: {rethink}', async () => {
+  const cases = [['rethink', 'native', { strategy: 'pair', rethink: true }], ['rethink', 'hosted', { strategy: 'pair', rethink: true }], ['rethink-nested', 'native', { strategy: 'pair', pair: { rethink: true } }]]
+  for (const [abCase, host, args] of cases) {
+    const { result, events, ab } = await run({ native: host === 'native', factory: true, abCase, abHosts: [host], args, rethink: rebuildAll })
+    const why = `${host} ${JSON.stringify(args)}`
+    assert.deepEqual([result.status, result.workflow, result.strategy], ['done', 'factory', 'pair'], why)
+    // A clean Simple-tier Factory run only records its facts (retroWanted), so the retro turns
+    // end the run here; with retro: true below, the process retro follows them.
+    assert.deepEqual(events.filter(k => ['rethink', 'rethink-check', 'retro'].includes(k)), ['rethink', 'rethink-check'], why)
+    assert.ok(events.slice(events.indexOf('rethink-check') + 1).every(k => k === 'record'), `${why}: ${events.join(' ')}`)
+    assert.equal(result.rethink.rebuild, true, why)
+    assert.equal(result.rethink.briefFile, '/repo/.council/pair-test/room/pair-rethink/REBUILD.md', why)
+    assert.match(result.report.markdown, /### Implementation retro[\s\S]*\*\*Verdict: restructure; build it twice\.\*\*/, why)
+    assert.ok(ab.length > 0, why)
+  }
+  const retro = await runOnce({ native: true, factory: true, args: { strategy: 'pair', rethink: true, retro: true }, rethink: rebuildAll })
+  assert.deepEqual(retro.events.filter(k => ['rethink', 'rethink-check', 'retro'].includes(k)), ['rethink', 'rethink-check', 'retro'])
+  assert.ok(retro.calls.find(c => c.kind === 'retro').prompt.includes('### Implementation retro'), 'the process retro reads the implementation retro')
+})
+
+test('Factory rethink: a string task\'s --strategy pair --rethink runs it too', async () => {
+  const { result, events, ab } = await run({ native: true, factory: true, abCase: 'rethink-string', abHosts: ['native'],
+    stringArgs: '--no-brief --no-arbiter --strategy pair --rethink Implement the behavior', rethink: rebuildAll })
+  assert.deepEqual([result.status, result.strategy], ['done', 'pair'])
+  const at = events.indexOf('rethink')
+  assert.ok(at >= 0 && events.indexOf('rethink-check') > at, events.join(' '))
+  assert.equal(result.rethink.rebuild, true)
+  assert.match(result.report.markdown, /### Implementation retro/)
+  assert.deepEqual(result.factory.args, { task: 'Implement the behavior', brief: false, arbiter: false, strategy: 'pair', rethink: true })
+  assert.ok(ab.length > 0)
+})
+
+test('Factory rethink: Factory parses --rethink and passes rethink to its Pair as Pair parses it', () => {
+  const pick = o => ({ task: o.task, rethink: o.rethink, strategy: o.strategy, lenses: o.lenses, brief: o.brief, arbiter: o.arbiter })
+  for (const s of ['--rethink Fix it', '--strategy pair --rethink Fix it', '--rethink --strategy pair Fix it', '--no-brief --rethink --lenses tests,security Fix it',
+    '--no-arbiter --strategy pair --rethink --no-brief Fix it', 'Fix it --rethink', 'Fix it']) {
+    const factory = pick(L.parseArgs(s, L.FACTORY_SWITCHES, { lenses: 'lenses' }))
+    assert.deepEqual(factory, pick(L.parsePairArgs(s)), s)
+    assert.equal(factory.rethink, s.startsWith('Fix it') ? undefined : true, s)
+  }
+  const roles = {}
+  for (const v of [true, false, undefined, 'yes', 'true', 1, 0, null, {}, []]) {
+    const why = JSON.stringify(v) ?? 'undefined'
+    const factory = caught(() => L.factoryRethink({ task: 'x', strategy: 'pair', rethink: v }))
+    const pair = caught(() => L.parsePairConfig({ task: 'x', rethink: v }))
+    assert.equal(factory === null, pair === null, why)
+    if (pair !== null) {
+      assert.equal(factory, FACTORY_RETHINK_TYPE, why)
+      assert.equal(pair, 'pair: rethink must be true or false (--rethink in a string task).', why)
+      continue
+    }
+    const expected = L.parsePairConfig({ task: 'x', rethink: v }).pairOptions.rethink
+    assert.deepEqual(L.factoryPairConfig({ raw: { task: 'x', strategy: 'pair', rethink: v }, roles }).pairOptions.rethink, expected, why)
+    assert.deepEqual(L.factoryPairConfig({ raw: { task: 'x', strategy: 'pair', pair: { rethink: v } }, roles }).pairOptions.rethink, expected, why)
+    assert.equal(expected, v === true ? true : undefined, why)
+  }
+})
+
+test('Factory rethink: every route but the pair strategy refuses it, as it refuses lenses', () => {
+  const routes = [{}, { strategy: 'auto' }, { strategy: 'independent' }, { tier: 'simple' }, { tier: 'feature' }, { tier: 'fix', strategy: 'auto' }, { strategy: 'pair' }, { strategy: 'pair', tier: 'simple' }]
+  const forms = [o => o, o => ({ pair: o })]
+  for (const r of routes) {
+    for (const form of forms) {
+      const rethink = caught(() => L.factoryRethink({ task: 'x', ...r, ...form({ rethink: true }) }))
+      const lenses = caught(() => L.factoryLenses({ task: 'x', ...r, ...form({ lenses: ['tests'] }) }))
+      const why = JSON.stringify({ ...r, ...form({ rethink: true }) })
+      assert.equal(rethink === null, lenses === null, why)
+      assert.equal(rethink, r.strategy === 'pair' ? null : FACTORY_RETHINK_NOT_PAIR, why)
+    }
+    for (const off of [{ rethink: false }, {}, { pair: { rethink: false } }]) assert.equal(L.factoryRethink({ task: 'x', ...r, ...off }), undefined, JSON.stringify({ ...r, ...off }))
+  }
+  assert.equal(caught(() => L.factoryRethink({ task: 'x', strategy: 'pair', rethink: true, pair: { rethink: false } })), 'factory: give rethink once, as rethink or as pair: {rethink}, not both.')
+  assert.equal(caught(() => L.factoryLenses({ task: 'x', strategy: 'pair', lenses: ['tests'], pair: { lenses: [] } })), 'factory: give lenses once, as lenses or as pair: {lenses}, not both.')
+})
+
+test('Factory rethink: without the pair strategy the run stops before its first turn', async () => {
+  const cases = [[{ brief: false, rethink: true }, FACTORY_RETHINK_NOT_PAIR], [{ brief: false, strategy: 'auto', rethink: true }, FACTORY_RETHINK_NOT_PAIR],
+    [{ brief: false, strategy: 'independent', pair: { rethink: true } }, FACTORY_RETHINK_NOT_PAIR], [{ brief: false, tier: 'simple', rethink: true }, FACTORY_RETHINK_NOT_PAIR],
+    [{ rethink: true }, FACTORY_RETHINK_NOT_PAIR], [{ brief: false, strategy: 'pair', rethink: 'yes' }, FACTORY_RETHINK_TYPE], [{ brief: false, rethink: 1 }, FACTORY_RETHINK_TYPE]]
+  for (const native of [false, true]) {
+    const calls = []
+    const agent = async (prompt, opts) => { calls.push(opts.label); throw new Error('no turn may run') }
+    const host = { agent, parallel: () => { throw new Error('no panel') }, pipeline: null, phase: () => {}, log: () => {}, budget: {},
+      factoryRuntime: native ? undefined : { agent: r => agent(r.prompt, r), turn: r => agent(r.prompt, r), measure: () => { throw new Error('no measure') } } }
+    const launches = cases.map(([extra, message]) => [{ task: 'Implement the behavior', repo: '/repo', ...extra, ...(native ? {} : { host: 'codex' }) }, message])
+    if (native) for (const s of ['--rethink Implement the behavior', '--tier simple --rethink Implement the behavior']) launches.push([s, FACTORY_RETHINK_NOT_PAIR])
+    for (const [args, message] of launches) {
+      calls.length = 0
+      let got = null
+      try { await runHosted(executeFactory, host, args) } catch (e) { got = e.message }
+      const why = `${native ? 'native' : 'hosted'} ${JSON.stringify(args)}`
+      assert.equal(got, message, why)
+      assert.deepEqual(calls, [], why)
+    }
+  }
+})
+
+test('Factory rethink: rethink false or absent changes nothing', async () => {
+  for (const host of ['native', 'hosted']) {
+    const { result, events, ab } = await run({ native: host === 'native', factory: true, abCase: 'rethink-off', abHosts: [host], args: { strategy: 'pair', rethink: false } })
+    assert.equal(result.status, 'done', host)
+    assert.ok(!events.includes('rethink') && !events.includes('rethink-check'), host)
+    assert.equal(result.rethink, undefined, host)
+    assert.ok(ab.length > 0, host)
+  }
+  const unrouted = await runOnce({ native: true, factory: true, args: { rethink: false } })
+  assert.equal(unrouted.result.status, 'done')
+  assert.ok(!unrouted.events.includes('rethink'))
+  assert.equal(unrouted.result.rethink, undefined)
+  assert.equal('rethink' in L.factoryPairConfig({ raw: { task: 'x', strategy: 'pair', rethink: false }, roles: {} }).pairOptions, false)
+})
+
+test('Factory rethink: the standalone runner takes --rethink for pair and factory only', async () => {
+  const { parseCLI } = await import('../plugins/dark-factory/lib/cli-options.mjs')
+  assert.deepEqual(parseCLI(['--strategy', 'pair', '--rethink', 'Do it']).args, { strategy: 'pair', rethink: true, task: 'Do it' })
+  assert.equal(parseCLI(['--workflow', 'pair', '--rethink', 'Do it']).args.rethink, true)
+  const dir = mkdtempSync(join(tmpdir(), 'factory-rethink-'))
+  const file = join(dir, 'args.json')
+  writeFileSync(file, JSON.stringify({ task: 'x', strategy: 'pair', rethink: true }))
+  assert.deepEqual(parseCLI(['--workflow', 'factory', '--args-file', file]).args, { task: 'x', strategy: 'pair', rethink: true })
+  for (const w of ['council', 'ensemble', 'brief']) {
+    assert.equal(caught(() => parseCLI(['--workflow', w, '--rethink', 'Do it'])), 'rethink requires --workflow pair, or --workflow factory with --strategy pair', w)
+    assert.equal(caught(() => parseCLI(['--workflow', w, '--lenses', 'tests', 'Do it'])), 'lenses require --workflow pair, or --workflow factory with --strategy pair', w)
   }
 })
 

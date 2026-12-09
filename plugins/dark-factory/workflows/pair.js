@@ -94,7 +94,7 @@ Mr.test(o)?"implement":Lr.test(o)?"design":"investigate";const u=(s?[E(s.impleme
 seats):r==="codex"?Wr:_r).map(p=>E(p,n.effort))).map(p=>F(r,p));if(!s&&(u.length<2||u.length>6))throw new Error("council\
 : use between 2 and 6 seats.");const l=r==="codex"?Kr:Ue;const h=r==="codex"?Vr:Ct;const g=r==="codex"?zr:Et;const w=s?{
 reviewers:[],ask:false}:Xr(n.spec,r==="codex"?{coverage:"astra",intent:"astra"}:Ot);return{raw:n,host:r,roles:i,task:o,modeGiven:a,
-mode:d,controls:es(n),rounds:Math.max(1,Math.min(3,Number(n.rounds)||2)),context:String(n.context||"").trim(),plan:(Array.
+mode:d,controls:ts(n),rounds:Math.max(1,Math.min(3,Number(n.rounds)||2)),context:String(n.context||"").trim(),plan:(Array.
 isArray(n.plan)?n.plan:n.plan?[n.plan]:[]).map(p=>String(p).trim()).filter(Boolean),cli:String(n.cli||"dark-factory"),allowDirty:n.
 allowDirty===true,evidence:n.evidence===true,narrow:n.narrow!==false,retro:n.retro!==false,approval:n.approval===true,ballot:n.
 ballot===true,clarifications:(Array.isArray(n.clarifications)?n.clarifications:[]).filter(p=>p&&p.id&&p.answer).map(p=>({
@@ -146,7 +146,7 @@ ${e.task}
 # Context from the user
 
 ${e.context}
-`;t+=Pi(e);t+=`
+`;t+=Mi(e);t+=`
 # Acceptance criteria (fixed before any work began)
 
 ${e.criteria.map(n=>`- ${n.id}: ${n.text}`).join("\n")||"- (none recorded)"}
@@ -377,12 +377,12 @@ const a=l=>String(l||"").toLowerCase().replace(/\s+/g," ").trim().replace(/^c\d+
 [l.about,...`${l.question} ${l.answer}`.match(/\bC\d+\b/g)||[]]:[]));const u=new Set;s.forEach((l,h)=>{const g=a(l);if(!g||
 d.has(`C${h+1}`))return;const w=(t||[]).findIndex((p,y)=>!u.has(y)&&p&&a(p.text).includes(g));if(w>=0)u.add(w);else r.push(
 `supplied criterion ${h+1} ("${v(l,200)}")`)});return r}const gi=e=>e.state==="ready"?"ready: the final version was chec\
-ked and nothing known stands against it":`${e.state}: ${[...e.blocked,...e.incomplete].join("; ")}`;function Ha(e,t,n){const r=e.
+ked and nothing known stands against it":`${e.state}: ${[...e.blocked,...e.incomplete].join("; ")}`;function Ga(e,t,n){const r=e.
 pos[t];const i=[];if(e.mode==="implement"&&e.baselineOk&&r.suite&&r.suite.ran&&!r.suite.passed)i.push("verification comm\
 and fails");const o=e.ledger.filter(s=>s.author===t&&s.round===n&&s.kind==="verification"&&s.status==="fabricated");if(o.
-length)i.push(`fabricated verification claim ${o.map(s=>s.id).join(", ")}`);r.gated=i.length>0;r.gateReasons=i}function Ga(e,t){
+length)i.push(`fabricated verification claim ${o.map(s=>s.id).join(", ")}`);r.gated=i.length>0;r.gateReasons=i}function Ja(e,t){
 const n=si(e);return e.questions.filter(r=>!oi(e,r.id,t)&&ai(e,r)>=n)}function yi(e,t){return{version:1,executor:t?.executor||
-null,evaluator:t?.evaluator||null,invocation:t?.invocation||null,candidate:t?.candidate||null,inputs:t?.inputs||null}}function Ja(e,t){
+null,evaluator:t?.evaluator||null,invocation:t?.invocation||null,candidate:t?.candidate||null,inputs:t?.inputs||null}}function Ua(e,t){
 const n=ti(e,t),r=ei(e,t);return n?`${t} (${n.name})`:r?`the ${r.lens} auditor (${r.name})`:String(t)}function wi(e){const t=e.
 spec.findings;return`${e.specReviewers.map(n=>`${n.lens} by ${n.name}${e.spec.reviews[n.lens]?"":" (no review)"}`).join(
 ", ")}; ${j(t.length,"finding")}${t.length?` (${Y(t,n=>`${n.severity} ${n.status}`)})`:""}; criteria ${e.spec.before?"am\
@@ -400,10 +400,10 @@ uestions for the user: ${t.asked.map(i=>`${i.id} (about ${i.about}, asked in ${i
 map(i=>i.id).join(", ")||"none"}.`:"")}function Mt(e,t){const n=e.turnLog.filter(s=>s.vendor==="claude");const r=["codex",
 "gemini","openrouter"].map(s=>[s,e.turnLog.filter(a=>a.vendor===s)]).filter(([,s])=>s.length);const i=e.turnLog.filter(s=>!s.
 ok).map(s=>s.turn);const o=e.ledger.filter(s=>String(s.ruledBy||"").startsWith("panel")).length;return[`- Run ${e.run.runId}\
- in ${e.run.repoRoot}, ${e.mode} mode. Task: ${v(e.task,300)}`,_i(e),`- Seats: ${e.seats.map(s=>`${s.L}=${s.name} (${s.effort}\
+ in ${e.run.repoRoot}, ${e.mode} mode. Task: ${v(e.task,300)}`,Wi(e),`- Seats: ${e.seats.map(s=>`${s.L}=${s.name} (${s.effort}\
 )${s.active?"":", dropped"}`).join(", ")}. Panel: ${e.panel.map(s=>s.name).join(", ")}. Checkers: ${e.checkModel}.`,e.pair?
 vi(e):!t.outcome?`- Outcome: the Simple change by ${t.W.L}${t.audit&&t.audit.fixPass?", with one fix pass":""}.`:e.build?
-Xi(e,t):ne(e).architecture?Si(e,t):`- Outcome: ${t.outcome.kind==="consensus"?`consensus on ${t.outcome.W} in round ${t.
+Zi(e,t):ne(e).architecture?es(e,t):`- Outcome: ${t.outcome.kind==="consensus"?`consensus on ${t.outcome.W} in round ${t.
 outcome.round}${t.outcome.via==="blind"?`, before any debate, because ${t.outcome.same.join(", ")} were byte-identical`:
 t.outcome.via==="identical"?` by pooling the votes for identical versions ${t.outcome.same.join(", ")}`:t.outcome.via===
 "approval"?" by approval":""}`:`no consensus after ${j(t.outcome.round,"round")}; the scorecard picked ${t.outcome.W}`},\
@@ -586,11 +586,16 @@ i!==""&&!(Array.isArray(i)&&!i.length);const n=t(e.lenses),r=t(e.pair?.lenses);i
 pair?.lenses!==void 0)throw new Error("factory: give lenses once, as lenses or as pair: {lenses}, not both.");if(e.strategy!==
 "pair")throw new Error(`factory: lenses are Pair's focused reviews and run only with strategy: "pair" (--strategy pair),\
  where Factory runs Pair, or in /dark-factory:pair. Factory's simple, fix, feature and architecture tiers review through\
- their own auditors and take no lenses.`);Tt(n?e.lenses:e.pair.lenses,{key:"astra"})}function Ni(e,t,n){const r={...e};delete r.
-tier;delete r.tierConfirmed;delete r.noSplit;delete r.simple;if(t==="simple"&&e.simple)r.simple=e.simple;if(!r.mode&&n&&
-ce.includes(n.mode))r.mode=n.mode;if(t==="architecture")r.mode="design";if(t==="simple"||t==="feature")r.mode="implement";
-const i=e.host==="codex"?Ci:Ii;if(i[t]&&!ue(r.seats).length)r.seats=i[t];return r}function Pi(e){const t=e.escalation;if(!t)
-return"";if(t.from==="feature"){return`
+ their own auditors and take no lenses.`);Tt(n?e.lenses:e.pair.lenses,{key:"astra"})}function Ni(e){const t=e.rethink,n=e.
+pair?.rethink;if([t,n].some(r=>r!==void 0&&typeof r!=="boolean"))throw new Error("factory: rethink must be true or false\
+ (--rethink in a string task).");if(t!==true&&n!==true)return;if(t!==void 0&&n!==void 0)throw new Error("factory: give r\
+ethink once, as rethink or as pair: {rethink}, not both.");if(e.strategy!=="pair")throw new Error(`factory: rethink is P\
+air's implementation retro and runs only with strategy: "pair" (--strategy pair), where Factory runs Pair, or in /dark-f\
+actory:pair. Factory's simple, fix, feature and architecture tiers take no rethink.`)}function Pi(e,t,n){const r={...e};
+delete r.tier;delete r.tierConfirmed;delete r.noSplit;delete r.simple;if(t==="simple"&&e.simple)r.simple=e.simple;if(!r.
+mode&&n&&ce.includes(n.mode))r.mode=n.mode;if(t==="architecture")r.mode="design";if(t==="simple"||t==="feature")r.mode="\
+implement";const i=e.host==="codex"?Ci:Ii;if(i[t]&&!ue(r.seats).length)r.seats=i[t];return r}function Mi(e){const t=e.escalation;
+if(!t)return"";if(t.from==="feature"){return`
 # An earlier attempt
 
 This task was first planned as one feature, and was handed up because ${t.why}. You are not shown that plan, on purpose:\
@@ -602,30 +607,30 @@ This task was first planned as one feature, and was handed up because ${t.why}. 
 This task was first tried as a simple change, by one implementer with one reviewer, and was handed up because ${t.why}. \
 You are not shown that attempt's change, on purpose: work out your own. What it ran into is evidence about the task:
 `+[...t.findings.map(n=>`- Upheld finding: ${n}`),...t.tests.map(n=>`- A test it failed, which you may read: ${n}`),t.suiteTail?
-`- The verification command's failing tail: ${t.suiteTail}`:""].filter(Boolean).join("\n")+"\n"}function Mi(e,t){const n=[];
+`- The verification command's failing tail: ${t.suiteTail}`:""].filter(Boolean).join("\n")+"\n"}function Li(e,t){const n=[];
 if(!e.factory||e.factory.tier==="simple")return n;if(t.outcome&&t.outcome.via==="blind")n.push("every seat wrote the sam\
 e change in round 0");const r=t.W?e.pos[t.W.L]:null;const i=r&&r.stats?r.stats.added+r.stats.removed:null;const o=t.audit;
 if(o&&o.ran&&!o.fixPass&&!e.ledger.some(s=>be(s.author)&&s.kind==="finding")&&i!==null&&i<Ei){n.push(`a clean audit on a\
- ${i}-line change`)}return n}function Li(e,t){const n=e.factory||{};const r=e.turnLog.filter(s=>s.vendor==="claude");const i=e.
+ ${i}-line change`)}return n}function Fi(e,t){const n=e.factory||{};const r=e.turnLog.filter(s=>s.vendor==="claude");const i=e.
 ledger.filter(s=>be(s.author)&&s.kind==="finding");const o=(s,a)=>s.reduce((d,u)=>{const l=a(u);d[l]=(d[l]||0)+1;return d},
 {});return{metrics:{...Kt(e,{final:{readiness:t.ready}},null,e.turnLog.length),scope:"before-retrospective"},runId:e.run?
 e.run.runId:"",repo:e.run?e.run.repoRoot:"",workflow:e.workflowName,tier:n.tier||null,chosenBy:n.chosenBy||null,asked:n.
-asked||null,recommended:n.recommended||null,signals:n.intake?n.intake.signals:null,escalation:n.escalation?Fi(n.escalation):
+asked||null,recommended:n.recommended||null,signals:n.intake?n.intake.signals:null,escalation:n.escalation?_i(n.escalation):
 null,split:n.split||null,mode:e.mode,readiness:t.ready?t.ready.state:null,turns:{claude:r.length,byRole:o(e.host==="code\
 x"?e.turnLog:r,s=>s.role),external:e.turnLog.filter(s=>s.vendor!=="claude").length,...e.host==="codex"?{byVendor:o(e.turnLog,
 s=>s.vendor)}:{}},reviewFindings:o(i,s=>s.severity),fabricated:e.ledger.filter(s=>s.status==="fabricated").length,relayFailures:e.
-relayFailures.length,overTierHints:Mi(e,t),...ne(e).architecture?{milestones:(e.milestones||[]).length}:{}}}function Ft(e){
-const t=[];for(let n=e;n;n=n.earlier)t.unshift(n);return t}function Fi(e){const t=Ft(e);return{from:t[0].from,to:e.to,trigger:e.
+relayFailures.length,overTierHints:Li(e,t),...ne(e).architecture?{milestones:(e.milestones||[]).length}:{}}}function Ft(e){
+const t=[];for(let n=e;n;n=n.earlier)t.unshift(n);return t}function _i(e){const t=Ft(e);return{from:t[0].from,to:e.to,trigger:e.
 trigger,...t.length>1?{steps:t.map(n=>({from:n.from,to:n.to,trigger:n.trigger}))}:{}}}function _t(e,t){if(e.raw.retro===
 true)return true;if(!e.retro)return false;const n=e.factory||{};return n.tier!=="simple"||!!n.escalation||n.chosenBy==="\
 overruled"||!!n.split||!t.ready||t.ready.state!=="ready"||e.ledger.some(r=>r.status==="fabricated")||e.relayFailures.length>
-0}function _i(e){const t=e.factory;if(!t)return"";const n={intake:"chosen by intake",pinned:"pinned by the user, and int\
+0}function Wi(e){const t=e.factory;if(!t)return"";const n={intake:"chosen by intake",pinned:"pinned by the user, and int\
 ake agreed",overruled:`pinned by the user over intake's ${t.recommended}`}[t.chosenBy]||"";const r=t.intake&&t.intake.signals;
 const i=Ft(t.escalation);return[`- Factory tier: ${i.length?`started ${i[0].from}, ${i.map(o=>`escalated to ${o.to} (${o.
 trigger}: ${v(o.why,300)})`).join(", then ")}`:t.tier}${n?`, ${n}`:""}.`,t.intake?`- Intake: ${t.intake.tier}, ${t.intake.
 mode}; ${v(t.intake.reasons,400)}${r?` Signals: ${Object.entries(r).map(([o,s])=>`${o}=${s}`).join(", ")}.`:""}`:"",t.split?
 `- Intake proposed ${j(t.split.pieces,"separate run")} for this task; the user ran it as one.`:"",...i.filter(o=>o.runDir).
-map(o=>`- The ${qr(o.from)} attempt: ${o.runDir}. Turn counts below include its turns.`)].filter(Boolean).join("\n")}function Wi(e,t,n){
+map(o=>`- The ${qr(o.from)} attempt: ${o.runDir}. Turn counts below include its turns.`)].filter(Boolean).join("\n")}function Bi(e,t,n){
 if(e.host==="codex")return`Save this run's facts. Run this with the shell tool, exactly as written:
 ${e.cli} retro --facts-only --run-dir ${b(e.run.runDir)} --payload-file ${b(`${e.run.runDir}/retro-data.md`)} --expect ${n}\
 
@@ -639,7 +644,7 @@ The last line it prints is JSON. "ok": set saved to its "path". "sandboxed": run
 
 =====BEGIN PAYLOAD ${n}=====
 ${t}
-=====END PAYLOAD ${n}=====`}function Bi(e){return`Original task: ${e.task}
+=====END PAYLOAD ${n}=====`}function Hi(e){return`Original task: ${e.task}
 Context: ${e.context||"(none)"}
 Documents: ${JSON.stringify(e.plan)}
 Explicit constraints: ${JSON.stringify({mode:e.raw.mode,criteria:e.raw.criteria,verify:e.raw.verify})}
@@ -654,29 +659,29 @@ e);if(!n)return"";const r=n.brief;const i=[`Outcome: ${r.outcome}`,`Purpose: ${r
 `Non-goals: ${r.nonGoals}`,"Acceptance examples:",...r.acceptanceExamples.map(o=>"- "+o),`Verification: ${r.verification}`,
 `Delegated decisions: ${r.delegated.join(", ")}.`,...n.decisions.map(o=>`User decision ${o.id} (${o.question}): ${o.answer}`));
 return"\n# Goal brief\n\n"+i.join("\n")+"\n"}function Qe(e,t){const n=re(e);if(!n||!t)return false;return t.source===n||
-!!e.run?.runDir&&t.path===`${e.run.runDir}/refs/${n.slice(n.lastIndexOf("/")+1)}`}function Hi(e){return re(e)?e.refs.filter(
+!!e.run?.runDir&&t.path===`${e.run.runDir}/refs/${n.slice(n.lastIndexOf("/")+1)}`}function Gi(e){return re(e)?e.refs.filter(
 t=>!Qe(e,t)).length:e.refs.length}function Wt(e,t){const n=Ze(e);if(!n)return t;const r=e.refs.find(l=>Qe(e,l));const i=r?.
 path||re(e);const o=(H(e).droppedDecisions||[]).map(l=>`Earlier decision ${l.id} no longer applies (${l.status}): ${v(l.
 reason,300)}`);const s=Re(e,true).replace("\n# Goal brief\n\n","").trimEnd()+(o.length?"\n"+o.join("\n"):"")+"\nBrief fil\
 e: "+i;let a=t.report?.markdown||"";const d=/^(?:### )?How the run went:?$/m;a=d.test(a)?a.replace(d,l=>l+"\n\n"+s):"###\
- How the run went\n\n"+s+(a?"\n\n"+a:"");const u=H(e).ticketTitle;return{...t,brief:n,briefFile:i,...u?{ticket:Ki(u,n)}:
+ How the run went\n\n"+s+(a?"\n\n"+a:"");const u=H(e).ticketTitle;return{...t,brief:n,briefFile:i,...u?{ticket:Vi(u,n)}:
 {},report:{...t.report,markdown:a}}}const Bt="Groomed by dark-factory";const Xe=[{field:"outcome",heading:"Outcome"},{field:"\
 purpose",heading:"Why"},{field:"scope",heading:"Scope"},{field:"nonGoals",heading:"Out of scope"},{field:"acceptanceExam\
 ples",heading:"Acceptance examples",list:true},{field:"verification",heading:"How we'll know it's done"},{field:"delegat\
-ed",heading:"Left to the implementers",list:true},{field:"decisions",heading:"Decisions",list:true,optional:true}];function Gi(e){
+ed",heading:"Left to the implementers",list:true},{field:"decisions",heading:"Decisions",list:true,optional:true}];function Ji(e){
 const t=e.trim().replace(/^#{1,6}\s+/,"").replace(/^h[1-6]\.\s+/i,"").replace(/^[*_]+|[*_]+$/g,"").replace(/:$/,"").trim().
-replace(/[‘’]/g,"'").toLowerCase();return Xe.find(n=>n.heading.toLowerCase()===t)||null}function Ji(e){return e.trim().
+replace(/[‘’]/g,"'").toLowerCase();return Xe.find(n=>n.heading.toLowerCase()===t)||null}function Ui(e){return e.trim().
 replace(/^[*_]+|[*_]+$/g,"").toLowerCase().startsWith(Bt.toLowerCase())}const Ht=/^\s*(?:[-*•]|#|\d+[.)])\s+/;function Gt(e){
 const t=[];for(const n of e){if(!n.trim())continue;if(Ht.test(n))t.push(n.replace(Ht,"").trim());else if(t.length)t[t.length-
-1]+=" "+n.trim();else t.push(n.trim())}return t}function Ui(e){const t=/^([A-Z][1-9][0-9]*)\s*[:.]\s*(.+?)\s+(?:→|->)\s+(.+)$/.
-exec(e);return t?{id:t[1],question:t[2].trim(),answer:t[3].trim()}:null}function Yi(e){const t=String(e||"").replace(/\r\n?/g,
-"\n").split("\n");const n=t.findIndex(Ji);if(n<0)return null;const r={},i=[];let o=null;for(const d of t.slice(0,n)){if(/^\s*-{3,}\s*$/.
-test(d))continue;const u=Gi(d);if(u){if(r[u.field])return null;o=u;r[u.field]=[];continue}if(o)r[o.field].push(d);else if(d.
+1]+=" "+n.trim();else t.push(n.trim())}return t}function Yi(e){const t=/^([A-Z][1-9][0-9]*)\s*[:.]\s*(.+?)\s+(?:→|->)\s+(.+)$/.
+exec(e);return t?{id:t[1],question:t[2].trim(),answer:t[3].trim()}:null}function Ki(e){const t=String(e||"").replace(/\r\n?/g,
+"\n").split("\n");const n=t.findIndex(Ui);if(n<0)return null;const r={},i=[];let o=null;for(const d of t.slice(0,n)){if(/^\s*-{3,}\s*$/.
+test(d))continue;const u=Ji(d);if(u){if(r[u.field])return null;o=u;r[u.field]=[];continue}if(o)r[o.field].push(d);else if(d.
 trim())i.push(d.trim().replace(/^#{1,6}\s+/,"").replace(/^h[1-6]\.\s+/i,""))}const s={};let a=[];for(const d of Xe){const u=r[d.
 field];if(!u){if(d.optional)continue;return null}if(d.field==="decisions"){const l=Gt(u).filter(h=>!/^none\.?$/i.test(h));
-a=l.map(Ui);if(a.some(h=>!h))return null}else s[d.field]=d.list?Gt(u):u.map(l=>l.trim()).filter(Boolean).join("\n")}if(!he(
+a=l.map(Yi);if(a.some(h=>!h))return null}else s[d.field]=d.list?Gt(u):u.map(l=>l.trim()).filter(Boolean).join("\n")}if(!he(
 s)||!s.delegated.length)return null;if(new Set(a.map(d=>d.id)).size!==a.length)return null;return{title:i.join(" "),brief:s,
-decisions:a}}function Ki(e,t){const n=t.brief;const r=s=>s.map(a=>`- ${a}`).join("\n");const i=t.decisions.length?t.decisions.
+decisions:a}}function Vi(e,t){const n=t.brief;const r=s=>s.map(a=>`- ${a}`).join("\n");const i=t.decisions.length?t.decisions.
 map(s=>`- ${s.id}: ${s.question} → ${s.answer}`).join("\n"):"None.";const o={...n,acceptanceExamples:r(n.acceptanceExamples),
 delegated:r(n.delegated),decisions:i};return`# ${e}
 
@@ -687,29 +692,29 @@ ${o[s.field]}`).join("\n\n")+`
 ---
 
 ${Bt}
-`}function Vi(e){return v(String(e||"").split("\n").find(t=>t.trim())||"Untitled",100)}function zi(e,t,n){const r=Math.max(
+`}function zi(e){return v(String(e||"").split("\n").find(t=>t.trim())||"Untitled",100)}function Qi(e,t,n){const r=Math.max(
 0,...e.map(i=>String(i.id)).filter(i=>i.startsWith(t)).map(i=>Number(i.slice(t.length))||0));return Array.from({length:n},
-(i,o)=>`${t}${r+o+1}`)}const Jt=["holds","superseded","obsolete"];function Qi(e,t){if(!Array.isArray(t)||t.length!==e.length)
+(i,o)=>`${t}${r+o+1}`)}const Jt=["holds","superseded","obsolete"];function Xi(e,t){if(!Array.isArray(t)||t.length!==e.length)
 return null;const n=new Map;for(const r of t){if(!r||typeof r.id!=="string"||n.has(r.id)||!Jt.includes(r.status)||!B(r.reason))
 return null;n.set(r.id,r)}if(!e.every(r=>n.has(r.id)))return null;return e.filter(r=>n.get(r.id).status==="holds")}function H(e){
-return e.factory||e.goal||null}function Ze(e){return H(e)?.brief||null}function re(e){return H(e)?.briefFile||""}function Xi(e,t){
+return e.factory||e.goal||null}function Ze(e){return H(e)?.brief||null}function re(e){return H(e)?.briefFile||""}function Zi(e,t){
 const n=e.build,r=t.outcome;return[`- Plan: ${r.kind==="consensus"?`consensus on ${r.W} in round ${r.round}${r.via==="ap\
 proval"?" by approval":""}`:`no consensus after ${j(r.round,"round")}; the scorecard picked ${r.W}`}, with up to ${j(e.rounds,
 "round")} allowed. No ratification: the audit reviews the change.`,`- Build: ${j(n.increments.length,"increment")} by ${t.
-W.L}: ${n.increments.map(i=>`inc${i.n} ${!i.reported?"no report":!i.check?"not measured":Zi(i.check.suite)}${i.deviations.
+W.L}: ${n.increments.map(i=>`inc${i.n} ${!i.reported?"no report":!i.check?"not measured":Si(i.check.suite)}${i.deviations.
 length?`, ${j(i.deviations.length,"deviation")}`:""}`).join("; ")}${t.audit&&t.audit.fixPass?`; then ${t.audit.refix?"tw\
-o audit fix passes":"one audit fix pass"}`:""}.`].join("\n")}const Zi=e=>!e||!e.ran?"no suite":e.passed?"suite PASS":"su\
-ite FAIL";function Si(e,t){const n=t.outcome,r=e.milestones||[];return[`- Design: ${n.kind==="consensus"?`consensus on ${n.
+o audit fix passes":"one audit fix pass"}`:""}.`].join("\n")}const Si=e=>!e||!e.ran?"no suite":e.passed?"suite PASS":"su\
+ite FAIL";function es(e,t){const n=t.outcome,r=e.milestones||[];return[`- Design: ${n.kind==="consensus"?`consensus on ${n.
 W} in round ${n.round}${n.via==="approval"?" by approval":""}`:`no consensus after ${j(n.round,"round")}; the scorecard \
 picked ${n.W}`}, with up to ${j(e.rounds,"round")} allowed. No ratification: the review checks the milestone plan.`,`- M\
 ilestones: ${r.length}${r.length?` (${Y(r,i=>i.tier)})`:""} by ${t.W.L}${t.audit&&t.audit.fixPass?`, revised ${t.audit.refix?
 "twice":"once"} after the review`:""}.`].join("\n")}function Se(e,t,n,r=1e4){if(e===void 0)return t;const i=Number(e);if(!Number.
-isSafeInteger(i)||i<1||i>r)throw new Error(`${n} must be an integer from 1 to ${r}.`);return i}function es(e){const t=e.
+isSafeInteger(i)||i<1||i>r)throw new Error(`${n} must be an integer from 1 to ${r}.`);return i}function ts(e){const t=e.
 repair===void 0?null:e.repair;if(t!==null&&(!t||typeof t!=="object"||Array.isArray(t)))throw new Error("repair must be a\
 n object.");if(t?.minor!==void 0&&!["block","report"].includes(t.minor))throw new Error("repair.minor must be block or r\
 eport.");return{maxTurns:Se(e.maxTurns,null,"maxTurns"),maxRunMin:Se(e.maxRunMin,null,"maxRunMin",10080),repair:t&&{maxPasses:Se(
-t.maxPasses,2,"repair.maxPasses",20),minor:t.minor||"block"}}}function ts(e){qi(e.raw);const t={...e.raw,...e.raw.pair};
-for(const s of["tier","seats","simple","panel","spec","audit","roles","evidence","strategy","pair","design"])delete t[s];
+t.maxPasses,2,"repair.maxPasses",20),minor:t.minor||"block"}}}function ns(e){qi(e.raw);Ni(e.raw);const t={...e.raw,...e.
+raw.pair};for(const s of["tier","seats","simple","panel","spec","audit","roles","evidence","strategy","pair","design"])delete t[s];
 if(e.raw.pair?.spec!==void 0)t.spec=e.raw.pair.spec;const n=Zt(t);const r=Object.fromEntries(["retro","record"].filter(s=>e.
 roles&&e.roles[s]).map(s=>[s,e.roles[s]]));const{intake:i,...o}=n.roles;return{...n,retro:e.retro,roles:{...o,...r}}}function Ut(e){
 const t=n=>n.map(r=>({model:r.key,vendor:r.vendor,effort:r.effort}));return{workflow:e.factory?"factory":e.workflowName,
@@ -727,7 +732,7 @@ ode turns, up to the review budget; measurements between code revisions.`+(e.pai
 e.pairOptions.lenses.length*(e.pairOptions.design===false?1:2),"turn")} (${e.pairOptions.lenses.join(", ")}, once per st\
 age), plus the author and review rounds their findings need.`:""):"Depends on findings, retries and escalation. Limits a\
 re caps, not cost forecasts.",intake:e.factory?.intake||null}}function Yt(e,t=null){const n=Ut(e);return{status:"explain\
-ed",task:e.task,plan:{...n,estimate:as(e,n,t)},execution:"not-started",final:{readiness:{state:"not-assessed",blocked:[],
+ed",task:e.task,plan:{...n,estimate:cs(e,n,t)},execution:"not-started",final:{readiness:{state:"not-assessed",blocked:[],
 incomplete:["Explanation only; no implementation or review ran."]}}}}function Kt(e,t,n,r){const i={};for(const s of e.spec.
 findings){const a=i.specification||(i.specification={found:0,upheld:0,refuted:0,amended:0});a.found++;if(s.status==="acc\
 epted")a.upheld++;if(s.status==="rejected")a.refuted++;if(e.spec.applied.some(d=>d.id===s.id))a.amended++}for(const s of e.
@@ -747,18 +752,18 @@ fromEntries(e.pairOptions.lenses.map(s=>{const a=e.pair.findings.filter(d=>d.len
 filter(d=>d.severity!=="minor").length,fixed:a.filter(d=>d.status==="fixed").length,refuted:a.filter(d=>d.status==="refu\
 ted").length}]}))}:{},...e.pair?{userDecisions:{asked:e.pair.asked?.length||0,answered:e.pair.decisions?.length||0,unused:(t.
 unusedAnswers||[]).length}}:{}}}function G(e){if(!Number.isFinite(e))return"?";const t=n=>String(n<10?Math.round(n*10)/10:
-Math.round(n));return e<1e3?String(Math.round(e)):e<1e6?`${t(e/1e3)}k`:`${t(e/1e6)}M`}const ns=e=>Math.round(e/6e4);function Vt(e){
-return`${G(e.input)} in${e.cachedInput?` (${G(e.cachedInput)} cached)`:""} / ${G(e.output)} out`}function rs(e,t){if(!t)
+Math.round(n));return e<1e3?String(Math.round(e)):e<1e6?`${t(e/1e3)}k`:`${t(e/1e6)}M`}const rs=e=>Math.round(e/6e4);function Vt(e){
+return`${G(e.input)} in${e.cachedInput?` (${G(e.cachedInput)} cached)`:""} / ${G(e.output)} out`}function is(e,t){if(!t)
 return"";if(t.meter!==void 0)return t.meter>0?`Claude output so far ≈ ${G(t.meter)} (budget meter)`:"";const n=t.total,
 r=(t.missing||[]).length;if(!n||!n.turns&&!r)return"";return`tokens so far: ${Vt(n)}${r?`; ${j(r,"turn")} not counted ye\
-t`:""}`}function is(e,t){if(!t)return"";if(t.meter!==void 0){return t.meter>0?`
+t`:""}`}function ss(e,t){if(!t)return"";if(t.meter!==void 0){return t.meter>0?`
 
 ### Token use
 
 Claude Code's budget meter counted about ${G(t.meter)} output tokens while this workflow ran (its own agents and anythin\
 g else in the session). Input, cache and per-model counts, Codex and Gemini turns included: \`${e.cli} usage --run-dir ${b(
 e.run?.runDir||"RUN")}\`.`:""}const n=Object.entries(t.byModel||{});const r=t.missing||[];if(!n.length&&!r.length)return"";
-const i=(a,d)=>`| ${a} | ${d.turns} | ${G(d.input)} | ${G(d.cachedInput)} | ${G(d.cacheCreation)} | ${G(d.output)} | ${ns(
+const i=(a,d)=>`| ${a} | ${d.turns} | ${G(d.input)} | ${G(d.cachedInput)} | ${G(d.cacheCreation)} | ${G(d.output)} | ${rs(
 d.seconds*1e3)} min |`;const o=n.length?["| Model | Turns | Input | Cached | Cache writes | Output | Turn time |","|---|\
 ---|---|---|---|---|---|",...n.sort((a,d)=>d[1].input-a[1].input).map(([a,d])=>i(a,d)),i("**Total**",t.total)].join("\n"):
 "";const s=r.length?`
@@ -768,11 +773,11 @@ s.tokens reads them back from the vendors' logs where it can, and lists the rest
 
 ### Token use
 
-${o}${s}`}function ss(e){return[e.participants,e.reviewers].map(t=>(t||[]).map(n=>n.model||"?").join("+")).join(" / ")}const zt=3;
-function os(e,t){const n=[...e].sort((s,a)=>s-a);if(!n.length)return null;const r=(n.length-1)*t,i=Math.floor(r),o=Math.
-ceil(r);return n[i]+(n[o]-n[i])*(r-i)}const je=e=>e.length?{median:os(e,.5),low:Math.min(...e),high:Math.max(...e)}:null;
-function as(e,t,n){if(!Array.isArray(n))return{runs:0,basis:null,text:"No history here: this runtime cannot read past ru\
-ns. The standalone runner's --explain (dark-factory-codex --explain) reads them from the repository's .council."};const r=ss(
+${o}${s}`}function os(e){return[e.participants,e.reviewers].map(t=>(t||[]).map(n=>n.model||"?").join("+")).join(" / ")}const zt=3;
+function as(e,t){const n=[...e].sort((s,a)=>s-a);if(!n.length)return null;const r=(n.length-1)*t,i=Math.floor(r),o=Math.
+ceil(r);return n[i]+(n[o]-n[i])*(r-i)}const je=e=>e.length?{median:as(e,.5),low:Math.min(...e),high:Math.max(...e)}:null;
+function cs(e,t,n){if(!Array.isArray(n))return{runs:0,basis:null,text:"No history here: this runtime cannot read past ru\
+ns. The standalone runner's --explain (dark-factory-codex --explain) reads them from the repository's .council."};const r=os(
 t);const i=[["workflow, tier, strategy and lineup",f=>f.tier===t.tier&&f.strategy===t.strategy&&f.lineup===r],["workflow\
 , tier and strategy",f=>f.tier===t.tier&&f.strategy===t.strategy],["workflow",()=>true]].map(([f,m])=>({basis:f,runs:n.filter(
 k=>k&&k.workflow===t.workflow&&m(k))}));const o=i.find(f=>f.runs.length>=zt)||i.reduce((f,m)=>m.runs.length>f.runs.length?
@@ -790,8 +795,8 @@ me ${o.basis}`,tokens:h,minutes:g,text:`Estimate from ${j(s,`past ${t.workflow} 
 join("; ")}.`}}function Qt(){return{stage:"design",design:"",approvedDesign:"",testContract:null,approvedContract:null,replayMapping:[],
 findings:[],readings:[],liveChecks:[],reviews:[],author:null,measurement:null,label:null,lastReview:null,signatures:[],stop:"",
 questions:[],asked:[],decisions:[],resumable:false,skipRetro:false,fallback:false,setupAttempt:0,replies:[],designRounds:[],
-spec:{passes:[],findings:[]},arbitrations:[]}}const cs={"no-design":["design",false],"no-retro":["retro",false],"no-brie\
-f":["brief",false],"no-arbiter":["arbiter",false],rethink:["rethink",true]};function Xt(e){return Rt(e,cs,{lenses:"lense\
+spec:{passes:[],findings:[]},arbitrations:[]}}const ds={"no-design":["design",false],"no-retro":["retro",false],"no-brie\
+f":["brief",false],"no-arbiter":["arbiter",false],rethink:["rethink",true]};function Xt(e){return Rt(e,ds,{lenses:"lense\
 s"})}function I(e){return e.pairOptions?.design!==false}function Zt(e){const t=Xt(e);for(const k of["tier","seats","simp\
 le","panel","audit","roles","evidence"]){if(t[k]!==void 0)throw new Error(`pair: ${k} is not a pair option; use author, \
 reviewer, and maxReviews.`)}if(t.mode&&t.mode!=="implement")throw new Error("pair: this workflow delivers an implementat\
@@ -801,42 +806,42 @@ ion.");const n=E(t.author||(t.host==="codex"?"astra":"opus"),t.effort);const r=E
 "pair: design must be true or false (--no-design in a string task).");const o=t.design!==false;if(t.rethink!==void 0&&typeof t.
 rethink!=="boolean")throw new Error("pair: rethink must be true or false (--rethink in a string task).");const s=Math.max(
 1,i-1),a=Math.min(3,Math.max(1,i-2));const d=t.maxDesignReviews===void 0?a:Number(t.maxDesignReviews);if(!Number.isSafeInteger(
-d)||d<1||d>s)throw new Error(`pair: maxDesignReviews must be an integer from 1 to maxReviews - 1 (${s}).`);const u=us(t.
-spec,r);const l=Tt(t.lenses,r);const h=ds(t.arbiter,n,r);const g=qt({...t,mode:"implement",simple:{implementer:n.key,reviewer:r.
+d)||d<1||d>s)throw new Error(`pair: maxDesignReviews must be an integer from 1 to maxReviews - 1 (${s}).`);const u=ls(t.
+spec,r);const l=Tt(t.lenses,r);const h=us(t.arbiter,n,r);const g=qt({...t,mode:"implement",simple:{implementer:n.key,reviewer:r.
 key}},{workflow:"pair",tier:"simple"});const w=g.host==="codex"&&n.vendor!=="claude"?n.key:"opus";const p=t.effort===void 0?
 E(w,de.setup):w===n.key?n:E(w,n.effort);const y=[n.vendor,r.vendor,p.vendor];const f=!g.roles.retro?null:y.includes(g.roles.
 retro.vendor)?g.roles.retro:E(y.includes("claude")?"sonnet":n.key,de.retro);const m=t.brief===false?null:E(w,de.intake);
 return{...g,raw:t,tier:"pair",simple:null,panel:h.map(k=>F(g.host,k)),specReviewers:u?[{...F(g.host,u),lens:"criteria"}]:
 [],roles:{...f?{retro:f}:{},...m?{intake:m}:{},setup:p},lineup:[F(g.host,n)],auditors:[{...F(g.host,r),lens:"review",id:"\
 PR"},...l.map(k=>({...F(g.host,k),lens:k.lens,id:`PL-${k.lens}`}))],pairOptions:{author:n,reviewer:r,maxReviews:i,maxDesignReviews:d,
-design:o,answers:Is(t.clarifications),...l.length?{lenses:l.map(k=>k.lens)}:{},arbiter:h.length>0,...t.rethink===true?{rethink:true}:
-{}}}}function ds(e,t,n){if(e===false)return[];if(e!==void 0&&e!==true&&(!e||typeof e!=="object"||Array.isArray(e)||Object.
+design:o,answers:Cs(t.clarifications),...l.length?{lenses:l.map(k=>k.lens)}:{},arbiter:h.length>0,...t.rethink===true?{rethink:true}:
+{}}}}function us(e,t,n){if(e===false)return[];if(e!==void 0&&e!==true&&(!e||typeof e!=="object"||Array.isArray(e)||Object.
 keys(e).some(i=>!["judges","effort"].includes(i))))throw new Error("pair: arbiter must be false, to stop for the user in\
 stead, or {judges: [two models], effort}.");const r=e&&typeof e==="object"?e:{};if(r.judges!==void 0&&(!Array.isArray(r.
 judges)||r.judges.length!==2||r.judges.some(i=>typeof i!=="string"||!i.trim())))throw new Error("pair: arbiter.judges mu\
-st name exactly two models.");return(r.judges||[t.key,n.key]).map(i=>E(i,r.effort||"high"))}function us(e,t){if(e===false)
+st name exactly two models.");return(r.judges||[t.key,n.key]).map(i=>E(i,r.effort||"high"))}function ls(e,t){if(e===false)
 return null;if(e!==void 0&&e!==true&&(!e||typeof e!=="object"||Array.isArray(e)||Object.keys(e).some(r=>!["model","effor\
 t"].includes(r))))throw new Error("pair: spec must be false, to skip the spec review, or {model, effort}.");const n=e&&typeof e===
 "object"?e:{};return E(n.model||t.key,n.effort||de.spec)}function V(e){const t=e.pair.decisions?.length?`:u${L(JSON.stringify(
 e.pair.decisions))}`:"";return(e.pair.stage==="design"?`design:${L(JSON.stringify([e.pair.design,e.pair.testContract]))}\
 :${e.pair.measurement?.snapshot?.tree||"base"}`:`code:${e.pair.measurement?.snapshot?.tree||"unmeasured"}${I(e)?"":`:${L(
 JSON.stringify(e.pair.approvedContract))}`}`)+t}function _(e){return e.pair.measurement?.snapshot?.ref?.slice(`refs/coun\
-cil/${e.run.runId}/A-`.length)||"base"}function ls(e,t,n){if(!t)return null;const r=(s,a)=>a.type==="object"?Object.fromEntries(
+cil/${e.run.runId}/A-`.length)||"base"}function hs(e,t,n){if(!t)return null;const r=(s,a)=>a.type==="object"?Object.fromEntries(
 Object.entries(a.properties).map(([d,u])=>[d,r(s&&typeof s==="object"&&!Array.isArray(s)?s[d]:void 0,u)])):a.type==="arr\
 ay"?Array.isArray(s)?s.map(d=>r(d,a.items)):[]:s??(a.type==="string"?"":a.type==="boolean"?false:0);const i={...r(t,n),status:t.
 status==="done"?"done":"error"};const o=t.verification?.env;if(i.suite&&"overrides"in i.suite&&o&&typeof o==="object"&&!Array.
-isArray(o))i.suite.overrides=Object.keys(o).sort().map(s=>({name:s,value:String(o[s])}));return i}function hs(e){return`\
+isArray(o))i.suite.overrides=Object.keys(o).sort().map(s=>({name:s,value:String(o[s])}));return i}function ps(e){return`\
 The task builds on changes that are not in HEAD${v(e,300)?` (${v(e,300)})`:""}. Worktrees, the baseline measurement and \
 every review start from HEAD, so the run cannot see them. Commit them first (a work-in-progress commit on the branch is \
 fine; it can be squashed after delivery), then rerun. Don't stash them and hand the run a patch, diff or stash to apply.`}
-function ps(e,t){const n=d=>String(d??"").replace(/\s+/g," ").trim();const r=(d,u)=>d.length<=u?d:`${d.slice(0,u-1)}…`;
+function fs(e,t){const n=d=>String(d??"").replace(/\s+/g," ").trim();const r=(d,u)=>d.length<=u?d:`${d.slice(0,u-1)}…`;
 const i=(d,u)=>d.length<=u?d:`…${d.slice(d.length-u+1)}`;const o=n(e),s=n(t);if(!s)return r(o,300);const a=r(o,120);return`${a}\
-; failing tail: ${i(s,300-a.length-16)}`}function fs(e,t){if(!e.verify){e.baselineOk=true;e.baselineNote="";return true}
+; failing tail: ${i(s,300-a.length-16)}`}function ms(e,t){if(!e.verify){e.baselineOk=true;e.baselineNote="";return true}
 const n=t?.suite;const r=!t?"the baseline measurement returned nothing":t.status!=="done"?`the baseline measurement fail\
 ed: ${t.error||t.status||"no reason given"}`:!n?.ran?`the verification command did not run (${n?.failureKind||"no reason\
  recorded"})`:String(n.command||"").trim()!==e.verify?`the baseline ran ${n.command}, not the verification command`:n.timedOut?
 "the verification command timed out":!n.passed?`the verification command exited ${n.exitCode??"without an exit code"}`:"";
-e.baselineOk=!r;e.baselineNote=r?ps(r,n?.tail):"";return e.baselineOk}function z(e){const t=_(e);return t==="base"?"":`${e.
+e.baselineOk=!r;e.baselineNote=r?fs(r,n?.tail):"";return e.baselineOk}function z(e){const t=_(e);return t==="base"?"":`${e.
 run.runDir}/jobs/measure-A-${t}/status.json`}function O(e){return e.pair.findings.filter(t=>t.status==="open")}function pe(e){
 return O(e).filter(t=>t.severity!=="minor"&&(e.pair.stage==="code"||t.stage==="design"))}function et(e,t){return typeof t===
 "string"&&!!t&&!t.includes("\\")&&!t.includes("\0")&&!/^[A-Za-z]:/.test(t)&&t.split("/").every(n=>n&&n!=="."&&n!=="..")}
@@ -860,7 +865,7 @@ id} needs a purpose, test file, command, and fixtures under accepted test roots.
 ck ${a.id} must preserve behavior using the exact designated gate, with no file or fixtures.`}else if(a.kind!=="inspecti\
 on"||!String(a.inspection||"").trim()||!String(a.reason||"").trim())return`Check ${a.id} needs a concrete alternative in\
 spection and reason.`}if(e.criteria.some(s=>!t.checks.some(a=>a.criteria.includes(s.id))))return"The contract must cover\
- every acceptance criterion.";return null}function ms(e,t){const n=e.criteria.map(i=>i.id);const r=i=>{if(typeof i!=="st\
+ every acceptance criterion.";return null}function gs(e,t){const n=e.criteria.map(i=>i.id);const r=i=>{if(typeof i!=="st\
 ring"||n.includes(i.trim()))return typeof i==="string"?i.trim():i;const o=n.filter(s=>i.trim().startsWith(s)&&/^\W/.test(
 i.trim().slice(s.length)));return o.length===1?o[0]:i};for(const i of[t?.criteria,t?.challenges]){if(Array.isArray(i)){for(const o of i)
 if(o&&typeof o==="object")o.criterion=r(o.criterion)}}return t}function St(e,t){const n=e.criteria.map(a=>a.id);const r=Array.
@@ -868,7 +873,7 @@ isArray(t?.criteria)?t.criteria.map(a=>a?.criterion):[];const i=n.filter(a=>!r.i
 a));const s=r.filter((a,d)=>n.includes(a)&&r.indexOf(a)!==d);if(!i.length&&!o.length&&!s.length)return null;return`The r\
 eview needs exactly one criteria assessment for each acceptance criterion, under its bare ID (${n.join(", ")}).${i.length?
 ` Missing: ${i.join(", ")}.`:""}${o.length?` Not a criterion ID: ${o.map(a=>JSON.stringify(v(String(a),80))).join(", ")}\
-.`:""}${s.length?` Repeated: ${[...new Set(s)].join(", ")}.`:""}`}function gs(e,t){return(e.pair.stage==="design"||Te(e))&&
+.`:""}${s.length?` Repeated: ${[...new Set(s)].join(", ")}.`:""}`}function ys(e,t){return(e.pair.stage==="design"||Te(e))&&
 gn(e,t)||St(e,t)||cn(e,t)||dn(e,t)||tn(e,t)||en(e,t)}function en(e,t){const n=e.pair;const r=new Set((Array.isArray(t?.challenges)?
 t.challenges:[]).filter(a=>Array.isArray(a?.rejectingCheckIds)&&!a.rejectingCheckIds.length).map(a=>a.criterion));const i=(Array.
 isArray(t?.criteria)?t.criteria:[]).filter(a=>["partial","unmet"].includes(a?.status)&&!r.has(a.criterion));if(!i.length||
@@ -886,7 +891,7 @@ uted"].includes(i.status)||!String(i.evidence||"").trim()){return`The reviewer r
 g resolution${i?.id?` (${String(i.id).slice(0,40)})`:""}: each resolution names an existing finding ID (${n.findings.map(
 o=>o.id).join(", ")||"there are none yet"}) once, with status open, fixed or refuted and its evidence.`}if(n.stage==="de\
 sign"&&i.status==="fixed"&&n.findings.find(o=>o.id===i.id).stage==="code"){return"Implementation findings must be verifi\
-ed against code, not closed by a revised design."}r.add(i.id)}return""}function ys(e,t){const n=e.pair,r=s=>String(s??"").
+ed against code, not closed by a revised design."}r.add(i.id)}return""}function ws(e,t){const n=e.pair,r=s=>String(s??"").
 trim(),i=s=>r(s).replace(/\s+/g," ");const o=[];for(const s of Array.isArray(t?.readings)?t.readings:[]){if(!r(s?.requirement)||
 !r(s?.reading))continue;if(n.readings.some(d=>i(d.requirement)===i(s.requirement)&&i(d.reading)===i(s.reading)))continue;
 const a=`R${n.readings.length+1}`;n.readings.push({id:a,stage:n.stage,turn:n.label,requirement:r(s.requirement),literal:r(
@@ -894,23 +899,23 @@ s.literal),reading:r(s.reading),reason:r(s.reason),status:"proposed",evidence:""
 function nn(e,t,n){const r=e.pair,i=a=>String(a??"").trim(),o=a=>i(a).replace(/\s+/g," ");r.liveChecks||=[];const s=[];for(const a of Array.
 isArray(t)?t:[]){if(!i(a?.criterion)||!i(a?.check))continue;if(r.liveChecks.some(u=>["criterion","check","reason"].every(
 l=>o(u[l])===o(a[l]))))continue;const d={criterion:i(a.criterion),check:i(a.check),reason:i(a.reason),source:n};r.liveChecks.
-push(d);s.push(d)}return s}const ws=2;const vs=new Set("a an the to of in into on or and nor but be is are was were been\
+push(d);s.push(d)}return s}const vs=2;const bs=new Set("a an the to of in into on or and nor but be is are was were been\
  being should must may might can could would will shall do does did it its they them their this that these those we you \
 your for with as at by from which what whether there here so if then than either neither also any all each every still y\
 et just only about own same other".split(" "));function rn(e){const t=new Set,n=new Set;for(const r of String(e??"").split(
 /\s+/)){const i=r.replace(/^[^\w./:-]+|[^\w-]+$/g,"").replace(/'s$/,"");if(!i||/^[A-Z]\d+$/.test(i))continue;if(/^-|\w[./:_]+\w|\d|[a-z][A-Z]/.
 test(i)){const o=(i.split("/").filter(Boolean).at(-1)||i).toLowerCase();t.add(o);n.add(o);continue}for(const o of i.toLowerCase().
-split(/[^a-z0-9]+/))if(o.length>1&&!vs.has(o))n.add(o.length>3&&/[^s]s$/.test(o)?o.slice(0,-1):o)}return{names:t,words:n}}
-function bs(e,t){const n=rn(e),r=rn(t);if(n.names.size!==r.names.size||[...n.names].some(o=>!r.names.has(o)))return false;
+split(/[^a-z0-9]+/))if(o.length>1&&!bs.has(o))n.add(o.length>3&&/[^s]s$/.test(o)?o.slice(0,-1):o)}return{names:t,words:n}}
+function $s(e,t){const n=rn(e),r=rn(t);if(n.names.size!==r.names.size||[...n.names].some(o=>!r.names.has(o)))return false;
 const i=[...n.words].filter(o=>r.words.has(o)).length;return i>=2&&i>=.6*Math.min(n.words.size,r.words.size)&&2*i>=.4*(n.
-words.size+r.words.size)}function $s(e){const t=e.pair.spec;return(e.pair.decisions||[]).map(n=>({id:n.id,question:t?.findings.
-find(r=>r.asked===n.id)?.question||n.question}))}function ks(e,t,n){const r=e.pair,i=r.spec,o=h=>String(h??"").trim(),s=h=>o(
+words.size+r.words.size)}function ks(e){const t=e.pair.spec;return(e.pair.decisions||[]).map(n=>({id:n.id,question:t?.findings.
+find(r=>r.asked===n.id)?.question||n.question}))}function xs(e,t,n){const r=e.pair,i=r.spec,o=h=>String(h??"").trim(),s=h=>o(
 h).replace(/\s+/g," ");const a=h=>(Array.isArray(h)?h:[]).map(o).filter(Boolean);const d={label:n,reviewer:e.specReviewers[0]?.
 name||"",ok:!!t,summary:o(t?.summary),findings:[],stopped:false};i.passes.push(d);const u=i.passes.filter(h=>h.stopped).
-length;const l=$s(e);for(const h of(Array.isArray(t?.findings)?t.findings:[]).slice(0,8)){if(!o(h?.statement))continue;const g=h.
+length;const l=ks(e);for(const h of(Array.isArray(t?.findings)?t.findings:[]).slice(0,8)){if(!o(h?.statement))continue;const g=h.
 settle==="user";const w=g?o(h.question)||o(h.statement):"";const p=g?(o(h.revisits).match(/\bQ\d+\b/g)||[]).find(q=>l.some(
-Ba=>Ba.id===q))||"":"";const y=p?o(h.leftOpen):"";const f=!g?"":p&&!y?p:l.find(q=>q.id!==p&&(s(q.question)===s(w)||bs(q.
-question,w)))?.id||"";const m=g&&u<ws&&!f?"user":"author";const k=`S${i.findings.length+1}`;i.findings.push({id:k,pass:n,
+Ha=>Ha.id===q))||"":"";const y=p?o(h.leftOpen):"";const f=!g?"":p&&!y?p:l.find(q=>q.id!==p&&(s(q.question)===s(w)||$s(q.
+question,w)))?.id||"";const m=g&&u<vs&&!f?"user":"author";const k=`S${i.findings.length+1}`;i.findings.push({id:k,pass:n,
 criteria:a(h.criteria),statement:o(h.statement),quoted:a(h.quoted),evidence:o(h.evidence),settle:g?"user":"reading",reading:o(
 h.reading),question:w,revisits:p,leftOpen:y,repeats:f,to:m,asked:""});d.findings.push(k)}return d}function tt(e){const t=e.
 pair.spec,n=t?.passes.at(-1);return n?t.findings.filter(r=>r.pass===n.label&&r.to==="author"):[]}const sn=(e,t)=>new RegExp(
@@ -918,9 +923,9 @@ pair.spec,n=t?.passes.at(-1);return n?t.findings.filter(r=>r.pass===n.label&&r.t
 pair.reviews.length)return null;const n=[...e.pair.readings,...Array.isArray(t?.readings)?t.readings:[]];const r=tt(e).filter(
 i=>!n.some(o=>sn(o,i.id))).map(i=>i.id);if(!r.length)return null;return`The readings answer no spec ${r.length===1?"find\
 ing":"findings"} ${r.join(", ")}. List a reading for each, citing its ID in requirement (for example "${r[0]}, C1"), wit\
-h what the work does about it.`}function xs(e,t){return t.criteria.find(n=>e.criteria.some(r=>r.id===n))||"none"}function Rs(e){
+h what the work does about it.`}function Rs(e,t){return t.criteria.find(n=>e.criteria.some(r=>r.id===n))||"none"}function js(e){
 return`${e.question}${e.revisits?` Your answer to ${e.revisits} leaves this open: ${C(e.leftOpen)}`:""}${e.quoted.length?
-` Requirements as written: ${e.quoted.join("; ")}`:""}`}function js(e,t){const n=`Spec review by ${t.reviewer}`;if(!t.ok)
+` Requirements as written: ${e.quoted.join("; ")}`:""}`}function As(e,t){const n=`Spec review by ${t.reviewer}`;if(!t.ok)
 return`${n} returned nothing; the criteria stand as setup wrote them.`;const r=t.findings.map(o=>e.pair.spec.findings.find(
 s=>s.id===o));if(!r.length)return`${n}: no problems in the criteria.`;const i=(o,s)=>{const a=r.filter(d=>d.to===o);return a.
 length?` ${s}: ${a.map(d=>`${d.id}${d.criteria.length?` (${d.criteria.join(", ")})`:""} ${R(d.statement,140)}${d.repeats?
@@ -939,23 +944,23 @@ ${o.join("\n")}`}function cn(e,t){const n=e.pair.readings.filter(l=>l.status==="
 t?.rulings)?t.rulings:[];const i=r.map(l=>l?.id);const o=n.filter(l=>!i.includes(l));const s=i.filter(l=>!n.includes(l));
 const a=i.filter((l,h)=>n.includes(l)&&i.indexOf(l)!==h);const d=r.filter(l=>n.includes(l?.id)&&(!["accepted","rejected",
 "needs-user"].includes(l.ruling)||!String(l.evidence||"").trim())).map(l=>l.id);const u=r.filter(l=>n.includes(l?.id)&&l.
-ruling==="needs-user"&&!As(e,t,l.id)).map(l=>l.id);if(!o.length&&!s.length&&!a.length&&!d.length&&!u.length)return null;
+ruling==="needs-user"&&!Ts(e,t,l.id)).map(l=>l.id);if(!o.length&&!s.length&&!a.length&&!d.length&&!u.length)return null;
 return`The review needs exactly one ruling, accepted or rejected with evidence, for each proposed reading (${n.join(", ")||
 "none is proposed, so rulings=[]"}).${o.length?` Missing: ${o.join(", ")}.`:""}${s.length?` Not a proposed reading: ${s.
 map(l=>JSON.stringify(v(String(l),80))).join(", ")}.`:""}${a.length?` Repeated: ${[...new Set(a)].join(", ")}.`:""}${d.length?
 ` Without a valid ruling or evidence: ${[...new Set(d)].join(", ")}.`:""}${u.length?` Ruled needs-user with no question \
-citing it: ${[...new Set(u)].join(", ")}; ask the question, or accept or reject the reading.`:""}`}function As(e,t,n){const r=new RegExp(
+citing it: ${[...new Set(u)].join(", ")}; ask the question, or accept or reject the reading.`:""}`}function Ts(e,t,n){const r=new RegExp(
 `\\b${n}\\b`);return(Array.isArray(t?.questions)?t.questions:[]).some(i=>r.test(String(i?.question||""))||Array.isArray(
 i?.quoted)&&i.quoted.some(o=>r.test(String(o||""))))}function dn(e,t){const n=Array.isArray(t?.questions)?t.questions:[];
 const r=n.map((i,o)=>!String(i?.question||"").trim()||!Array.isArray(i?.quoted)||!i.quoted.some(s=>String(s||"").trim())?
 o+1:0).filter(Boolean);return r.length?`Each question needs its text and, in quoted, the exact words of every requiremen\
 t involved. ${r.length===1?"Question":"Questions"} ${r.join(", ")} ${r.length===1?"lacks":"lack"} one or the other.`:null}
-function Ts(e,t){return(Array.isArray(t?.questions)?t.questions:[]).map(n=>`${String(n.question).trim()} Requirements as\
+function Is(e,t){return(Array.isArray(t?.questions)?t.questions:[]).map(n=>`${String(n.question).trim()} Requirements as\
  written: ${n.quoted.map(r=>String(r||"").trim()).filter(Boolean).join("; ")}`)}function un(e,t,n,r){const i=e.pair;const o=s=>i.
 findings.some(a=>a.id===s)||(e.criteria||[]).some(a=>a.id===s)||i.readings.some(a=>a.id===s);i.questions=[];for(const s of Array.
 isArray(n)?n:[]){const a=s&&typeof s==="object";const d=String((a?s.question:s)??"").replace(/\s+/g," ").trim();if(!d)continue;
 const u=a&&s.about?String(s.about):t==="setup"?"none":(d.match(/\b[PCR]\d+\b/g)||[]).find(o)||"none";const l={id:`Q${i.asked.
-length+1}`,about:u,kind:t,question:d};i.asked.push({...l,label:r});i.questions.push(l)}return i.questions}function Is(e){
+length+1}`,about:u,kind:t,question:d};i.asked.push({...l,label:r});i.questions.push(l)}return i.questions}function Cs(e){
 return(Array.isArray(e)?e:[]).map(t=>t&&typeof t==="object"&&!Array.isArray(t)?{id:t.id,answer:t.answer,...t.criterion!==
 void 0?{criterion:t.criterion}:{},...t.drop!==void 0?{drop:t.drop}:{},...t.implement!==void 0?{implement:t.implement}:{}}:
 {id:void 0,answer:void 0})}const ln=e=>typeof e==="string"&&/^Q[1-9][0-9]*$/.test(e)?e:e===void 0||e===null||e===""?"(no\
@@ -971,13 +976,13 @@ g));continue}if(s.has(g)){d.push(`${g} (repeated)`);continue}s.add(g);if(!i.has(
 continue}const w=n.find(y=>y.id===g);if(!w)continue;const p=hn(h,w);if(p){u.push(`${g} (${p})`);continue}a.push({id:g,answer:h.
 answer.trim(),...typeof h.criterion==="string"?{criterion:h.criterion.trim()}:{},...h.drop===true?{drop:true}:{},...h.implement===
 true?{implement:true}:{}})}return{answered:a,missing:n.map(h=>h.id).filter(h=>!a.some(g=>g.id===h)),unknown:d,invalid:u,
-held:l}}function Cs(e,t){const n=(r,i)=>i.length?` ${r}: ${i.join(", ")}.`:"";return`The answers do not settle this stop\
+held:l}}function Ds(e,t){const n=(r,i)=>i.length?` ${r}: ${i.join(", ")}.`:"";return`The answers do not settle this stop\
  (${t.map(r=>r.id).join(", ")}).${n("Missing",e.missing)}${n("Unknown",e.unknown)}${n("Invalid",e.invalid)} Answer every\
- question at this stop under its ID, and only questions this run asked.`}function Ds(e,t=[]){const n=e.pair;const r=pn(e.
+ question at this stop under its ID, and only questions this run asked.`}function Es(e,t=[]){const n=e.pair;const r=pn(e.
 pairOptions.answers||[],n.asked.map(s=>s.id),n.questions,true);const i=(e.pairOptions.answers||[]).map(s=>s?.id).filter(
 s=>t.includes(s));r.unknown.push(...[...new Set(i)].map(s=>`${s} (answered by the panel at an earlier stop; only a new r\
 un can change it)`));const o=r.unknown.length||r.invalid.length||r.answered.length&&r.missing.length?"incomplete":r.answered.
-length?"answered":"unanswered";return{...r,state:o}}function Es(e,t){return L(JSON.stringify(t.map(n=>[n.id,n.answer,n.criterion??
+length?"answered":"unanswered";return{...r,state:o}}function Os(e,t){return L(JSON.stringify(t.map(n=>[n.id,n.answer,n.criterion??
 null,n.drop??null,...n.implement?[true]:[]])))}function nt(e,t,n=""){const r=e.pair;for(const i of t){const o=r.asked.find(
 a=>a.id===i.id);r.decisions.push({id:o.id,about:o.about,kind:o.kind,question:o.question,answer:i.answer,label:o.label,...i.
 criterion!==void 0?{criterion:i.criterion}:{},...i.drop?{drop:true}:{},...i.implement?{implement:true}:{},...n?{by:n,reason:i.
@@ -985,11 +990,11 @@ reason||"",check:i.check||""}:{},...i.overrules?{overrules:i.overrules}:{}});if(
 e.criteria=e.criteria.map(a=>a.id===o.about?{...a,text:i.criterion}:a);if(o.kind==="criterion"&&i.drop)e.criteria=e.criteria.
 filter(a=>a.id!==o.about);const s=new Set(o.question.match(/\bR\d+\b/g)||[]);for(const a of r.readings.filter(d=>d.status===
 "needs-user"&&s.has(d.id))){a.status="proposed";a.history.push({decision:o.id,status:"proposed",evidence:`The ${n?"panel":
-"user"} answered ${o.id}; the next review rules on the reading again.`})}}r.questions=[];r.stop=""}function Os(e,t,n){const r=t.
+"user"} answered ${o.id}; the next review rules on the reading again.`})}}r.questions=[];r.stop=""}function qs(e,t,n){const r=t.
 filter(a=>n.some(d=>d.id===a.id));const i=pn(e.pairOptions.answers||[],e.pair.asked.map(a=>a.id),r,true);for(const a of i.
 invalid)e.notes.push(`${a}: the user's answer to a question the panel answered cannot be applied, so the panel's answer \
 stands.`);const o=[],s=[];for(const a of n){const d=i.answered.find(u=>u.id===a.id);if(d)o.push({...d,overrules:{answer:a.
-answer,reason:a.reason||""}});else s.push(a)}return{user:o,panel:s}}function qs(e){const t=e.pair,n=new Set([...t.decisions.
+answer,reason:a.reason||""}});else s.push(a)}return{user:o,panel:s}}function Ns(e){const t=e.pair,n=new Set([...t.decisions.
 filter(r=>r.by!=="panel").map(r=>r.id),...t.questions.map(r=>r.id)]);return[...new Set((e.pairOptions.answers||[]).map(r=>ln(
 r?.id)).filter(r=>!n.has(r)))]}function fn(e,t=e.pair.label&&e.run?`${e.run.room}/${e.pair.label}/A.md`:null){return`sta\
 rt a new run with the same task and the user's answers in context${t?`, passing the last handoff (${t}) in plan`:""}`}function mn(e,t,n,r=e.
@@ -1008,7 +1013,7 @@ t it is about, and ask for an answer to every one (${a}). An answer is {id, answ
 o a question of kind design continues the design with the answer as a scope decision, or, with implement: true, starts t\
 he implementation with the open design findings carried into code review; to stop, don't continue the run. ":"")+`${u} D\
 on't run dark-factory cleanup on the stopped run, and don't change its worktree or the checkout: continuing needs them a\
-s they are. If the run cannot continue (a refused check${t==="native"?", or a new session":""}), ${fn(e,i)}.`}function Ns(e,t){
+s they are. If the run cannot continue (a refused check${t==="native"?", or a new session":""}), ${fn(e,i)}.`}function Ps(e,t){
 const n=e.pair.testContract?.checks;if(!Array.isArray(n)||!Array.isArray(t?.challenges))return[];const r=[];for(const i of t.
 challenges){if(!Array.isArray(i?.rejectingCheckIds))continue;const o=i.rejectingCheckIds.filter(s=>n.some(a=>a.id===s&&Array.
 isArray(a.criteria)&&a.criteria.includes(i.criterion)));if(!o.length||o.length===i.rejectingCheckIds.length)continue;r.push(
@@ -1098,28 +1103,28 @@ if(!s||s.status!=="done"||!/^[0-9a-f]{40,64}$/.test(s.snapshot?.tree||""))i.push
 plementation.");if(e.verify&&!s?.suite?.ran)i.push("Required verification did not run.");else if(e.verify&&!s.suite.passed)
 r.push("Required verification failed on the reviewed snapshot.");vn(e,r,i)}if(n?.requiresDesignRevision)r.push("The revi\
 ewer requires a revised design.");return{state:r.length?"blocked":o.length?"unverified":i.length?"incomplete":"ready",blocked:r,
-incomplete:i,infrastructure:o,liveChecks:(t.liveChecks||[]).map(s=>({...s}))}}function Ps(e){const t=e.pair;if(Z(e).state===
+incomplete:i,infrastructure:o,liveChecks:(t.liveChecks||[]).map(s=>({...s}))}}function Ms(e){const t=e.pair;if(Z(e).state===
 "ready")return false;const n=JSON.stringify([V(e),O(e).map(r=>[r.id,r.statement]),t.lastReview?.requiresDesignRevision,t.
 measurement?.suite?.ran,t.measurement?.suite?.passed,Ie(e),t.measurement?.replay?.exclusions,t.measurement?.replay?.records?.
 map(r=>[r.side,r.file,r.command,r.checkIds,r.attempted,r.ran,r.hasExitCode,r.exitCode,r.signal,r.timedOut,r.launchError,
-r.passed,r.mutated])]);t.signatures.push(n);return t.signatures.length>=2&&t.signatures.at(-2)===n}function Ms(e){const t=e.
+r.passed,r.mutated])]);t.signatures.push(n);return t.signatures.length>=2&&t.signatures.at(-2)===n}function Ls(e){const t=e.
 pair.lastReview;return t?.complete&&t.version===V(e)&&!t.requiresDesignRevision&&!pe(e).length&&e.criteria.every(n=>t.criteria.
-filter(r=>r.criterion===n.id).length===1&&t.criteria.some(r=>r.criterion===n.id&&r.status==="met"&&r.note?.trim()))}function Ls(e){
+filter(r=>r.criterion===n.id).length===1&&t.criteria.some(r=>r.criterion===n.id&&r.status==="met"&&r.note?.trim()))}function Fs(e){
 const t=e.pair;return t.stage==="code"&&!t.polish&&O(e).some(n=>n.severity==="minor")&&Z(e).state==="ready"}const $n=["l\
-abel","author","measurement","lastReview","findings"];function Fs(e){const t=e.pair,n=t.measurement.snapshot;t.polish={active:true,
+abel","author","measurement","lastReview","findings"];function _s(e){const t=e.pair,n=t.measurement.snapshot;t.polish={active:true,
 from:{label:t.label,ref:n.ref,tree:n.tree,diff:n.diff},minors:O(e).filter(r=>r.severity==="minor").map(r=>r.id),review:null,
-discarded:"",saved:JSON.parse(JSON.stringify(Object.fromEntries($n.map(r=>[r,t[r]??null]))))}}function _s(e,t){const n=e.
-pair;if(t){for(const r of $n)n[r]=n.polish.saved[r];n.polish.discarded=t}n.polish.active=false;delete n.polish.saved}function Ws(e){
+discarded:"",saved:JSON.parse(JSON.stringify(Object.fromEntries($n.map(r=>[r,t[r]??null]))))}}function Ws(e,t){const n=e.
+pair;if(t){for(const r of $n)n[r]=n.polish.saved[r];n.polish.discarded=t}n.polish.active=false;delete n.polish.saved}function Bs(e){
 const t=e.pair.replies.filter(o=>o.turn===e.pair.label);const n=[`${e.pairOptions.author.name} made the polish pass.`];const r=t.
 filter(o=>o.action==="changed").map(o=>o.id);if(r.length)n.push(`Changed ${r.join(", ")}.`);for(const o of t.filter(s=>s.
 action==="disputed"))n.push(`Declined ${o.id}: ${C(R(o.response,200)||"no reason given")}`);const i=An(e);if(i)n.push(i);
-return n.join(" ")}function Bs(e,t,n){const r=e.pair,i=Z(e);const o=[`Polish check by ${e.pairOptions.reviewer.name}: ${i.
+return n.join(" ")}function Hs(e,t,n){const r=e.pair,i=Z(e);const o=[`Polish check by ${e.pairOptions.reviewer.name}: ${i.
 state==="ready"?"confirmed":"the polish broke something"}.`];for(const[u,l]of[["fixed","Fixed"],["refuted","Refuted"]]){
 const h=fe(e,t).filter(g=>g.status===u).map(g=>g.id);if(h.length)o.push(`${l} ${h.join(", ")}.`)}const s=r.polish.minors.
 filter(u=>r.findings.find(l=>l.id===u)?.status==="open");if(s.length)o.push(`Still open: ${s.join(", ")}.`);const a=r.findings.
 slice(n);if(a.length)o.push(`New: ${a.map(u=>`${u.id} (${u.severity}) ${R(u.statement,140)}`).join("; ")}.`);const d=(t.
 criteria||[]).filter(u=>u.status!=="met").map(u=>`${u.criterion} ${u.status}`);if(d.length)o.push(`Criteria: ${d.join(",\
- ")}.`);return o.join(" ")}function Hs(e){const t=e.pair,n=t.polish;const r=t.findings.filter(a=>a.severity==="minor"&&(a.
+ ")}.`);return o.join(" ")}function Gs(e){const t=e.pair,n=t.polish;const r=t.findings.filter(a=>a.severity==="minor"&&(a.
 status==="open"||n?.minors.includes(a.id)));if(!r.length)return"";const i=a=>t.replies.find(d=>d.id===a&&d.turn==="pair-\
 polish"&&d.action==="disputed");const o=a=>{if(!n||!n.minors.includes(a.id))return a.status==="open"?"open":a.status;if(n.
 discarded)return"open; the polish pass was set aside";if(a.status==="fixed")return"fixed in the polish pass";if(a.status===
@@ -1131,8 +1136,8 @@ aside (${R(n.discarded,240)}), so the result is the snapshot reviewed in ${n.fro
 `:"";return`Minor findings (they never block readiness; the user decides on any left open):
 
 ${s}${r.map(a=>`- ${a.id}: ${o(a).replace(/\.$/,"")}. ${C(R(a.statement,240))}`).join("\n")}`}function rt(e){return e.pairOptions?.
-lenses?e.auditors.slice(1):[]}function Gs(e){return rt(e).length>0&&!(e.pair.lensPasses||[]).some(t=>t.stage===e.pair.stage)}
-function Js(e,t,n){const r=e.pair,i=h=>String(h??"").trim(),o=h=>i(h).replace(/\s+/g," ");r.lensPasses||=[];const s=V(e),
+lenses?e.auditors.slice(1):[]}function Js(e){return rt(e).length>0&&!(e.pair.lensPasses||[]).some(t=>t.stage===e.pair.stage)}
+function Us(e,t,n){const r=e.pair,i=h=>String(h??"").trim(),o=h=>i(h).replace(/\s+/g," ");r.lensPasses||=[];const s=V(e),
 a=r.stage==="code"?r.measurement?.snapshot?.ref||"":"",d=r.findings.length;const u=t.map(({seat:h,res:g})=>{const w={lens:h.
 lens,model:h.name,stage:r.stage,label:n,version:s,ref:a,ok:false,summary:i(g?.summary),findings:[],suggestions:[]};r.lensPasses.
 push(w);if(!g||g.complete!==true||g.version!==s){e.notes.push(`The ${h.lens} lens (${n}, ${h.name}) ${!g?"returned nothi\
@@ -1149,12 +1154,12 @@ p.evidence)});w.findings.push(f.id)}continue}const m=`P${r.findings.length+1}`;r
 statement),evidence:i(p.evidence),failure:i(p.failure),id:m,stage:r.stage,status:"open",resolution:"",history:[],lens:h.
 lens});w.findings.push(m)}return w});const l=r.stage==="design"?r.designRounds?.at(-1):null;if(l&&u.some(h=>h.findings.length))
 Object.assign(l,{lens:(l.lens||0)+r.findings.length-d,...it(O(e).filter(h=>h.stage==="design"))});return u}const Ce={minor:0,
-major:1,blocker:2};function Us(e,t){const n=`${t.lens[0].toUpperCase()}${t.lens.slice(1)} lens by ${t.model} (${t.stage}\
+major:1,blocker:2};function Ys(e,t){const n=`${t.lens[0].toUpperCase()}${t.lens.slice(1)} lens by ${t.model} (${t.stage}\
 )`;if(!t.ok)return`${n} returned no usable review; the run went on without it.`;const r=t.findings.map(i=>e.pair.findings.
 find(o=>o.id===i));return r.length?`${n}: ${r.map(i=>`${i.id} (${i.severity}) ${R(i.statement,140)}`).join("; ")}.`:`${n}\
 : no findings.`}function De(e){const t=(e.pair.decisions||[]).filter(n=>n.kind==="design"&&!n.implement).length;return e.
 pairOptions.maxDesignReviews*(1+t)+(e.pair.lensGrants||[]).filter(n=>n.stage==="design").length}function W(e){return e.pairOptions.
-maxReviews+(e.pair.lensGrants||[]).length+(e.pair.arbitrations||[]).reduce((t,n)=>t+(n.grant||0),0)}function Ys(e,t){const n=e.
+maxReviews+(e.pair.lensGrants||[]).length+(e.pair.arbitrations||[]).reduce((t,n)=>t+(n.grant||0),0)}function Ks(e,t){const n=e.
 pair;const r=n.stage==="design"?n.reviews.filter(o=>o.stage==="design").length>=De(e):n.reviews.length>=W(e);if(!r||(n.lensGrants||
 []).some(o=>o.stage===n.stage))return null;const i={stage:n.stage,label:t,review:n.reviews.length};(n.lensGrants||=[]).push(
 i);return i}function kn(e){const t=e.pair;return I(e)&&t.stage==="design"&&t.reviews.length<W(e)&&t.reviews.filter(n=>n.
@@ -1162,7 +1167,7 @@ stage==="design").length>=De(e)}const it=e=>Object.fromEntries(["blocker","major
 t).length]));const xn=e=>["blocker","major","minor"].filter(t=>e[t]).map(t=>`${e[t]} ${t}`).join(", ");function st(e){const t=e.
 pair,n=O(e).filter(i=>i.stage==="design");const r=t.reviews.filter(i=>i.stage==="design").length;return`The design used \
 its review allowance (${r} of ${De(e)} design reviews) without approval${n.length?`, with ${j(n.length,"design finding")}\
- open (${xn(it(n))})`:""}.`}function Ks(e){const t=e.pair,n=e.pairOptions,r=O(e).filter(a=>a.stage==="design");const i=(t.
+ open (${xn(it(n))})`:""}.`}function Vs(e){const t=e.pair,n=e.pairOptions,r=O(e).filter(a=>a.stage==="design");const i=(t.
 designRounds||[]).map(a=>`review ${a.review}: ${j(a.fresh,"new finding")}${a.lens?`, and ${a.lens} from the lenses after\
  it`:""}; open ${xn(a)||"none"}; design ${a.words} words`).join(". ");const o=W(e),s=o-t.reviews.length;return`${st(e)} \
 Design rounds: ${i}. Open design findings: ${r.map(a=>`${a.id} (${a.severity}) ${R(a.statement,160)}`).join("; ")||"none"}${r.
@@ -1170,26 +1175,26 @@ length?".":""} ${j(s,"review")} of ${o} remain. Choose one. (a) Continue the des
 thor and reviewer then follow, for example narrow the scope, or accept named findings as documented residuals; the desig\
 n gets up to ${j(n.maxDesignReviews,"more review")}. (b) Start the implementation now: answer with implement: true; the \
 open design findings carry into code review as open items, and each blocker or major one still blocks readiness until th\
-e reviewer closes it. (c) Stop: don't continue this run.`}function Vs(e,t){return(e.pair.decisions||[]).some(n=>n.id===t&&
-n.kind==="design"&&n.implement)?"implement":"continue"}const zs=2;const Qs=3;function Rn(e,t){const n=e.pair,r=n.arbitrations||
+e reviewer closes it. (c) Stop: don't continue this run.`}function zs(e,t){return(e.pair.decisions||[]).some(n=>n.id===t&&
+n.kind==="design"&&n.implement)?"implement":"continue"}const Qs=2;const Xs=3;function Rn(e,t){const n=e.pair,r=n.arbitrations||
 [];if(!e.pairOptions.arbiter||e.panel.length<2||!e.run)return false;if(t==="questions")return r.filter(i=>i.kind==="ques\
-tions").length<Qs;return!r.some(i=>i.kind!=="questions"&&i.stage===n.stage)&&pe(e).length>0}function Xs(e,t,n){return t.
+tions").length<Xs;return!r.some(i=>i.kind!=="questions"&&i.stage===n.stage)&&pe(e).length>0}function Zs(e,t,n){return t.
 map(r=>{const i=n.map(a=>(Array.isArray(a?.rulings)?a.rulings:[]).find(d=>d?.id===r));const o=i.map(a=>["uphold","dismis\
 s","downgrade"].includes(a?.ruling)&&String(a.reason||"").trim()?a.ruling:"uphold");const s=o.every(a=>a==="dismiss")?"d\
 ismiss":o.every(a=>a!=="uphold")?"downgrade":"uphold";return{id:r,ruling:s,reasons:i.map((a,d)=>({judge:e.panel[d].name,
-ruling:o[d],reason:v(a?.reason||"no ruling given",600)}))}})}function Zs(e,t,n){const r=e.pair;for(const i of t){const o=r.
+ruling:o[d],reason:v(a?.reason||"no ruling given",600)}))}})}function Ss(e,t,n){const r=e.pair;for(const i of t){const o=r.
 findings.find(a=>a.id===i.id);o.arbiter={ruling:i.ruling,label:n,from:o.severity,reasons:i.reasons};const s=i.reasons.map(
 a=>`${a.judge}: ${a.reason}`).join(" ");if(i.ruling==="dismiss"){o.status="dismissed";o.resolution=`Dismissed by the pan\
 el. ${s}`;o.history.push({review:r.reviews.length,status:"dismissed",evidence:s})}else if(i.ruling==="downgrade"){o.severity=
-"minor";o.history.push({review:r.reviews.length,status:"open",evidence:`Made minor by the panel. ${s}`})}}}function Ss(e){
-return Math.max(0,e.pair.reviews.length+zs-W(e))}function eo(e,t,n,r){const i=[],o=[];for(const s of t){const a=(Array.isArray(
+"minor";o.history.push({review:r.reviews.length,status:"open",evidence:`Made minor by the panel. ${s}`})}}}function eo(e){
+return Math.max(0,e.pair.reviews.length+Qs-W(e))}function to(e,t,n,r){const i=[],o=[];for(const s of t){const a=(Array.isArray(
 n?.answers)?n.answers:[]).find(g=>g?.id===s.id);const d=(Array.isArray(r?.checks)?r.checks:[]).find(g=>g?.id===s.id);const u=a?
 {id:s.id,answer:String(a.answer||"").trim(),...s.kind==="criterion"&&String(a.criterion||"").trim()?{criterion:String(a.
 criterion).trim()}:{},...s.kind==="criterion"&&a.drop===true?{drop:true}:{}}:null;const l=u&&hn(u,s);const h=!a?"the pro\
 posing judge gave no answer":a.confidence!=="high"?`the proposing judge was not confident: ${v(a.reason,300)||"no reason\
  given"}`:l?`its answer could not be applied (${l})`:d?.agree!==true?`the checking judge did not agree: ${v(d?.reason,300)||
 "no check returned"}`:"";if(h)o.push({...s,why:h,proposed:u?.answer||""});else i.push({...u,reason:v(a.reason,600),check:v(
-d.reason,600)})}return{answered:i,left:o}}const R=(e,t)=>v(e,t).replace(/[.\s]+$/,"");function to(e){const t=e.criteria.
+d.reason,600)})}return{answered:i,left:o}}const R=(e,t)=>v(e,t).replace(/[.\s]+$/,"");function no(e){const t=e.criteria.
 map(r=>r.id);const n=!e.verify?"no automated gate":`gate \`${v(e.verify,160)}\` ${e.baselineOk===false?`already failing \
 at base (${R(e.baselineNote,200)})`:"passing at base"}`;return`Setup: ${t.length} acceptance ${t.length===1?"criterion":
 "criteria"} (${t.join(", ")}); ${n}.`}function jn(e,t){const n=e.pair,r=new Set;for(const i of Array.isArray(t?.addressed)?
@@ -1205,7 +1210,7 @@ action==="changed").map(d=>d.id);if(o.length)i.push(`Changed ${o.join(", ")}.`);
 isputed"))i.push(`Disputed ${d.id}: ${C(R(d.response,200)||"no reason given")}`);const s=O(e).filter(d=>!r.some(u=>u.id===
 d.id)).map(d=>d.id);if(s.length)i.push(`No reply to ${s.join(", ")}.`);for(const d of t.readings.filter(u=>u.turn===t.label))
 i.push(`Proposed reading ${d.id} of ${R(d.requirement,60)}: ${C(R(d.reading,160))}`);const a=An(e);if(a)i.push(a);return i.
-join(" ")}function no(e,t,n){const r=e.pair,i=Z(e);const o=i.state==="ready"?"approved":i.state==="blocked"?"changes req\
+join(" ")}function ro(e,t,n){const r=e.pair,i=Z(e);const o=i.state==="ready"?"approved":i.state==="blocked"?"changes req\
 uested":i.state==="unverified"?"nothing open, but the snapshot could not be measured":`incomplete (${R(i.incomplete[0]||
 "no reason recorded",160)})`;const s=[`${r.stage==="design"?"Design":"Code"} review ${r.reviews.length}/${W(e)} by ${e.pairOptions.
 reviewer.name}: ${o}.`];for(const[h,g]of[["fixed","Fixed"],["refuted","Refuted"]]){const w=fe(e,t).filter(p=>p.status===
@@ -1219,13 +1224,13 @@ h=>h.status!=="met").map(h=>`${h.criterion} ${h.status}`);s.push(u.length?`Crite
 `Minor ${l.length===1?"finding":"findings"} ${l.join(", ")} ${l.length===1?"stays":"stay"} open for code review.`);if(r.
 stage==="code"&&t.requiresDesignRevision&&I(e))s.push("Requires a revised design.");return s.join(" ")}function In(e,t){
 return t==="reviewer"?e.pairOptions.reviewer.name:t==="author"?e.pairOptions.author.name:t==="spec"?"The spec review":"S\
-etup"}function ro(e,t,n){if(t==="design")return`${st(e)} The run asked the user ${n.map(i=>i.id).join(", ")}: continue t\
+etup"}function io(e,t,n){if(t==="design")return`${st(e)} The run asked the user ${n.map(i=>i.id).join(", ")}: continue t\
 he design with a scope decision, start the implementation with the open design findings, or stop.`;const r=In(e,t);return`${r}\
  asked the user ${n.length===1?"a question":`${n.length} questions`}: ${n.map(i=>`${i.id}${i.about!=="none"?` (about ${i.
-about})`:""} ${R(i.question.split(" Requirements as written:")[0],200)}`).join("; ")}`.replace(/[^.!?…]$/,"$&.")}function io(e,t,n){
+about})`:""} ${R(i.question.split(" Requirements as written:")[0],200)}`).join("; ")}`.replace(/[^.!?…]$/,"$&.")}function so(e,t,n){
 const r=e.pair,i=`${j(r.reviews.length,"review")} of ${W(e)}`;if(t==="done"&&n.state==="ready")return`Ready after ${i}.`;
 if(t==="needs-user")return`Stopped after ${i} for the user's answers.`;return`Stopped after ${i} (${t}, readiness ${n.state}\
-): ${C(R(r.stop,300)||"no reason recorded")}`}function so(e){const t=e.pair,n=e.pairOptions.author.name,r=e.pairOptions.
+): ${C(R(r.stop,300)||"no reason recorded")}`}function oo(e){const t=e.pair,n=e.pairOptions.author.name,r=e.pairOptions.
 reviewer.name,i=[],o=new Set;const s=d=>d.status==="refuted"?`${r} accepted that and refuted it`:d.status==="fixed"?"it \
 was later fixed":d.status==="dismissed"?"the panel dismissed it":"it is still open";const a=[...new Map(t.replies.filter(
 d=>d.action==="disputed").map(d=>[d.id,d])).values()];for(const d of a){const u=t.findings.find(l=>l.id===d.id);o.add(u.
@@ -1265,9 +1270,9 @@ owngrade"?"made minor":"upheld"}: ${i.reasons.map(o=>`${o.judge} (${o.ruling}): 
 ${n.join("\n")}`:""}function En(e,t){return Object.fromEntries((Array.isArray(t?.suite?.overrides)?t.suite.overrides:[]).
 map(n=>[n.name,n.value]))}function T(e,t="blocked"){const n=e.pair,r=n.stage==="code"?n.measurement:null;const i=Z(e),o=En(
 e,r);if(n.stage!=="code"&&i.state==="ready"){i.state="incomplete";i.incomplete.push("Implementation has not been reviewe\
-d.")}const s=n.questions||[],a=qs(e);const d=t==="needs-user"&&n.resumable&&s.length>0;const u=e.host==="codex"&&e.raw.repo&&
+d.")}const s=n.questions||[],a=Ns(e);const d=t==="needs-user"&&n.resumable&&s.length>0;const u=e.host==="codex"&&e.raw.repo&&
 e.raw.hostRunId?`${e.raw.repo}/.council/${e.raw.hostRunId}`:"<hostRunDir>";const l=d?mn(e,e.host==="codex"?"codex":"nati\
-ve",u):"";const h=i.liveChecks,g=[...new Set(h.map(m=>m.criterion))];const w=so(e),p=Hs(e);const y=rt(e);const f=[`Pair:\
+ve",u):"";const h=i.liveChecks,g=[...new Set(h.map(m=>m.criterion))];const w=oo(e),p=Gs(e);const y=rt(e);const f=[`Pair:\
  ${e.pairOptions.author.name} authors; ${e.pairOptions.reviewer.name} reviews.${y.length?` Lenses: ${y.map(m=>`${m.lens}\
  (${m.name})`).join(", ")}.`:""}`,`Readiness: ${i.state}${g.length?`; live checks pending: ${g.join(", ")}`:""}. Reviews\
 : ${n.reviews.length}/${W(e)}.`,...h.map(m=>`Live check for ${m.criterion}: ${m.check}${m.reason?` (${m.reason})`:""}`),
@@ -1278,7 +1283,7 @@ rification overrides: the gate ran with explicit environment overrides from veri
  exclusions. Base outcomes require reviewer interpretation.`,...i.infrastructure,...i.blocked,...i.incomplete,`How the r\
 un went:
 
-${[...e.story||[],io(e,t,i)].map((m,k)=>`${k+1}. ${m}`).join("\n")}`,...w.length?[`Points of interest:
+${[...e.story||[],so(e,t,i)].map((m,k)=>`${k+1}. ${m}`).join("\n")}`,...w.length?[`Points of interest:
 
 ${w.map(m=>`- ${m}`).join("\n")}`]:[],...p?[p]:[],...an(e)?[an(e)]:[],...s.length?[`Questions for the user (answer each \
 under its ID):
@@ -1326,13 +1331,13 @@ decisions,unusedAnswers:a,...d?{resumable:true,resumeSteps:l}:{},notes:e.notes,r
 pairOptions.author.name,summary:n.author?.summary||"",worktree:e.seats[0]?.wt||null,post:n.label&&e.run?`${e.run.room}/${n.
 label}/A.md`:null,snapshotRef:r?.snapshot?.ref||null,snapshotTree:r?.snapshot?.tree||null,diff:r?.snapshot?.diff||null,suite:r?.
 suite?{...r.suite,overrides:En(e,r)}:null,replay:r?.replay||null,criteria:n.lastReview?.criteria||[],readiness:i},delivery:{
-status:t==="done"&&i.state==="ready"?"pending":"not-ready"}}}const me=["keep","cleanup","restructure","redesign"];function oo(e,t){
+status:t==="done"&&i.state==="ready"?"pending":"not-ready"}}}const me=["keep","cleanup","restructure","redesign"];function ao(e,t){
 return!!(e.pairOptions?.rethink&&e.run&&t&&!["needs-user","failed"].includes(t.status)&&e.pair.stage==="code"&&e.pair.measurement?.
 snapshot?.ref)}function ot(e){const t=`${e.run.room}/pair-rethink`;return{dir:t,retro:`${t}/A.md`,brief:`${t}/REBUILD.md`,
-check:`${e.run.room}/review-rethink`}}function ao(e,t){const n=s=>Math.max(0,me.indexOf(s));const r=[e,t].filter(Boolean).
+check:`${e.run.room}/review-rethink`}}function co(e,t){const n=s=>Math.max(0,me.indexOf(s));const r=[e,t].filter(Boolean).
 map(s=>s.recommendation);const i=r.length?me[Math.min(...r.map(n))]:"keep";const o=!!(e?.rebuild&&t?.rebuild&&n(i)>=n("r\
-estructure"));return{recommendation:i,rebuild:o}}function co(e,t,n){const r=ao(t,n),i=ot(e);const o={...r,author:t||null,
-check:n||null,retroFile:t?i.retro:"",briefFile:r.rebuild?i.brief:""};return{...o,markdown:uo(e,o)}}function uo(e,t){const n=t.
+estructure"));return{recommendation:i,rebuild:o}}function uo(e,t,n){const r=co(t,n),i=ot(e);const o={...r,author:t||null,
+check:n||null,retroFile:t?i.retro:"",briefFile:r.rebuild?i.brief:""};return{...o,markdown:lo(e,o)}}function lo(e,t){const n=t.
 author,r=t.check,i=e.pairOptions.author.name,o=e.pairOptions.reviewer.name;if(!n)return`### Implementation retro
 
 ${i}'s implementation retro failed; there is nothing to report.`;const s=(d,u)=>d.length?d.map(l=>`- ${u(l)}`).join("\n"):
@@ -1357,7 +1362,7 @@ ssed:
 ${s(r.missed,d=>`${d.point}${d.evidence?` (${d.evidence})`:""}`)}`]:[]);a.push(t.rebuild?`**Verdict: ${t.recommendation}\
 ; build it twice.** The new spec is ${t.briefFile}. Nothing has been rebuilt: the second build starts from the same base\
 , from that spec, and is compared with this one before either is delivered.`:`**Verdict: ${t.recommendation}.** ${n.rebuild||
-r?.rebuild?"Only one of them asked for a second build, so there is none.":"No second build."}`);return a.join("\n\n")}const lo='\
+r?.rebuild?"Only one of them asked for a second build, so there is none.":"No second build."}`);return a.join("\n\n")}const ho='\
 Before step 2 creates the run, check that the work starts from HEAD. Stop when the task, the context or a reference docu\
 ment tells the author to apply a patch, diff, stash or saved snapshot before starting, or says the work to fix or extend\
  is uncommitted (for example "fix the review findings in my uncommitted change"): return status "needs-commit", with err\
@@ -1366,9 +1371,9 @@ every review start from HEAD, so the run would measure and review code without t
 ncommitted, check `git status --short` first: if it lists no tracked changes and HEAD\'s code already has the work, it wa\
 s committed after the task was written, so continue and say so in repositoryNotes. Work already in history does not coun\
 t (a commit, a branch, or an earlier change the task names), nor do reference documents, committed or not, which the aut\
-hor and reviewer read by path, nor a patch or diff given only to read rather than to apply first.';function ho(e){return pi(
+hor and reviewer read by path, nor a patch or diff given only to read rather than to apply first.';function po(e){return pi(
 e)+"\n\nPair also requires head: copy the full original commit from the helper init output (head), or run.json. Do not use\
- a later author commit or snapshot. This identity will be checked against every baseline replay.\n"+lo+"\nKeep the origin\
+ a later author commit or snapshot. This identity will be checked against every baseline replay.\n"+ho+"\nKeep the origin\
 al task unchanged, including in TASK.md. Return repositoryNotes with observations from HEAD, configuration/tool paths, a\
 nd proposed interpretations of outdated wording. These are proposals for the author and reviewer to check, not replaceme\
 nt requirements. Explicit user decisions and required plan filenames override the default separate-test-file preference.\
@@ -1396,7 +1401,7 @@ l thing, and why the stand-in can't show it. Don't list such a criterion in unve
 he stand-in, and the user runs the live check before delivery. Return liveChecks=[] when there are none."+(N(e)&&`
 This setup runs again because ${e.pair.decisions.some(t=>t.by==="panel")?"questions the run asked were answered":"the us\
 er answered questions the run asked"}, listed below: write the acceptance criteria so that they follow every answer.
-${N(e)}`)}function N(e){return po(e)+fo(e)}function po(e){const t=(e.pair?.decisions||[]).filter(n=>n.by!=="panel");if(!t.
+${N(e)}`)}function N(e){return fo(e)+mo(e)}function fo(e){const t=(e.pair?.decisions||[]).filter(n=>n.by!=="panel");if(!t.
 length)return"";return`
 # Explicit user decisions
 
@@ -1406,7 +1411,7 @@ ision settles under its existing ID.
 `+t.map(n=>`- ${n.id} (about ${n.about}; asked in ${n.label}): ${n.question} Answer: ${n.answer}${typeof n.criterion==="\
 string"?` ${n.about} now reads: ${n.criterion}`:n.drop===true?` ${n.about} was dropped.`:n.implement===true?" The user c\
 hose to start the implementation with the open design findings carried into code review as open items.":""}`).join("\n")+
-"\n"}function fo(e){const t=e.pair,n=(t?.decisions||[]).filter(s=>s.by==="panel"),r=(t?.findings||[]).filter(s=>s.arbiter);
+"\n"}function mo(e){const t=e.pair,n=(t?.decisions||[]).filter(s=>s.by==="panel"),r=(t?.findings||[]).filter(s=>s.arbiter);
 if(!n.length&&!r.length)return"";const i=n.length?`
 The run did not stop for ${n.length===1?"this question":"these questions"}: an independent panel answered, one judge pro\
 posing and another checking, and the user reads ${n.length===1?"the answer":"the answers"} in the report. ${n.length===1?
@@ -1440,7 +1445,7 @@ ${i}
   Requirements as written: ${o.quoted.join("; ")}`]:[],...o.evidence?[`  Evidence: ${o.evidence}`]:[],o.reading?`  Propo\
 sed reading: ${o.reading}`:o.question?`  No reading settles it, the spec reviewer found: ${o.question}`:"  No reading pr\
 oposed.",...o.repeats?[`  It repeats ${o.repeats}, which the user answered above; read it by that answer.`]:[]].join("\n")).
-join("\n")+"\n"}function mo(e){return[`- The author works in its own git worktree, checked out from HEAD, and changes no\
+join("\n")+"\n"}function go(e){return[`- The author works in its own git worktree, checked out from HEAD, and changes no\
 thing outside it until delivery.${I(e)?" It designs first: the design and its test contract are reviewed before any code\
  is written.":" This run has no design stage: the author writes the deliverable and its test contract together."}`,"- Ev\
 ery criterion is covered by a test, by the verification command, or by a named inspection. Each test file and fixture li\
@@ -1450,7 +1455,7 @@ unless the user or a plan names the files.","- The added and modified test files
 al base revision, without the production, configuration or dependency changes, and on the final snapshot. A test of chan\
 ged behaviour is expected to fail on base and pass at the end; a test of preserved behaviour passes on both.",`- ${e.verify?
 "The verification command runs on the final snapshot and must pass. ":""}A specified exception or error message is asser\
-ted exactly. Tests, criteria and the verification configuration are never weakened to obtain a pass.`].join("\n")}function go(e){
+ted exactly. Tests, criteria and the verification configuration are never weakened to obtain a pass.`].join("\n")}function yo(e){
 const t=Array.isArray(e.raw.criteria)&&e.raw.criteria.length,n=!!e.pair.decisions.length;return`You are reviewing the ac\
 ceptance criteria of a pair run before its author starts. One author will ${I(e)?"design the task below and then impleme\
 nt it":"do the task below"}, and an independent reviewer will hold every version to these criteria. When two requirement\
@@ -1481,7 +1486,7 @@ ${e.repositoryNotes||"(none)"}
 
 # The rules this run holds the work to
 
-${mo(e)}
+${go(e)}
 
 The repository is at ${e.run.repoRoot}, at the commit the author starts from. Read the code each criterion depends on, t\
 he reference documents and the repository instructions, and no more than that needs.
@@ -1557,8 +1562,8 @@ thing outside the run that the run can check only against a stand-in, where the 
 work service, credentials, the machine's certificate store, an external CLI's login), check it in this run with the stan\
 d-in and add it to liveChecks for the user to run before delivery: the criterion ID, the command or action that checks i\
 t against the real thing, and why the stand-in can't show it. List only checks not already in the live checks list; retu\
-rn liveChecks=[] otherwise.";function yo(e,t,n=""){const r=e.pair,i=r.stage==="design";if(r.polish?.active)return Do(e,t);
-if(!I(e))return wo(e,t,n);return`You are the sole author in a pair workflow. Own the task through completion; an indepen\
+rn liveChecks=[] otherwise.";function wo(e,t,n=""){const r=e.pair,i=r.stage==="design";if(r.polish?.active)return Eo(e,t);
+if(!I(e))return vo(e,t,n);return`You are the sole author in a pair workflow. Own the task through completion; an indepen\
 dent reviewer checks each stage.
 
 ${K(e)}${N(e)}${at(e,"author")}
@@ -1632,7 +1637,7 @@ ckout. Start each probe file's name with \`probe-\` so it cannot shadow a standa
 on probes with \`python3 -I\`.
 Write a concise handoff at ${e.run.room}/${t}/A.md (create the directory). Include the ${i?"full design":"change summary\
  and actual checks"}, responses to findings, and important remaining work. Return private notes sufficient for a fresh a\
-uthor context to continue. Keep implementation and design artifacts inside this run until delivery.`}function wo(e,t,n=""){
+uthor context to continue. Keep implementation and design artifacts inside this run until delivery.`}function vo(e,t,n=""){
 const r=e.pair;return`You are the sole author in a pair workflow. Own the task through completion; an independent review\
 er checks each version.
 
@@ -1706,8 +1711,8 @@ ckout. Start each probe file's name with \`probe-\` so it cannot shadow a standa
 on probes with \`python3 -I\`.
 Write a concise handoff at ${e.run.room}/${t}/A.md (create the directory). Include the change summary and actual checks,\
  responses to findings, and important remaining work. Return private notes sufficient for a fresh author context to cont\
-inue. Keep implementation artifacts inside this run until delivery.`}function vo(e,t,n,r=null){if(e.pair.polish?.active)
-return Eo(e,t,n,r);const i=e.pair,o=i.stage==="design",s=I(e),a=Te(e);const d=_(e);return`You are the independent review\
+inue. Keep implementation artifacts inside this run until delivery.`}function bo(e,t,n,r=null){if(e.pair.polish?.active)
+return Oo(e,t,n,r);const i=e.pair,o=i.stage==="design",s=I(e),a=Te(e);const d=_(e);return`You are the independent review\
 er in a pair workflow. This is a fresh review context. You did not author the work. Review the current artifact yourself\
 , using repository evidence, and verify every proposed finding resolution. Resolve existing findings under their current\
  IDs in both design and code reviews; never refile an unresolved issue under a new ID.
@@ -1763,7 +1768,7 @@ ew it here as part of the artifact. Verify every test root against the BASE repo
 d evidence, check that the contract covers the entire original request and every criterion, and ${a?`file a finding for \
 each gap. No review has challenged this contract yet. ${_n(false)}`:"judge for each criterion whether its checks would r\
 eject a plausible wrong implementation; file a finding for each gap."} Inspection checks must name a concrete inspection\
-; perform each one yourself.`} Inspect the whole diff at ${i.measurement.snapshot.diff}, not only the latest fixes. ${$o(
+; perform each one yourself.`} Inspect the whole diff at ${i.measurement.snapshot.diff}, not only the latest fixes. ${ko(
 e)} Look for incorrect behavior, regressions, missing requirements, and tests that would miss the defect. The neutral he\
 lper measured this exact snapshot. This summary leaves out what each execution printed: read that in the helper's full r\
 ecord, ${z(e)}, where every replay record and the suite carry the tail of their output, and in the logs they name:
@@ -1790,21 +1795,21 @@ That measurement is the gate result for this snapshot: don't rerun the verificat
 y targeted probes, such as one test or one analyser on the changed files. Sandboxes can block the sockets that parallel \
 workers use: if a probe fails that way, run the tool single-process.`}
 
-${bo}
+${$o}
 
 # Findings and proposed responses
 ${JSON.stringify({findings:i.findings,addressed:i.author.addressed})}
 
 # Readings ledger
 ${JSON.stringify(i.readings)}
-${Ao(e)}
+${To(e)}
 Use resolutions to update existing IDs: open if still actionable, fixed only after inspecting the correction, refuted on\
 ly with evidence that the finding was mistaken. Give concrete evidence for every resolution. Reopen an old ID when its d\
 efect recurs. Missing resolutions leave findings open.${s?" In design review, leave code findings open until the impleme\
-ntation is fixed; check that the revised design explains their correction.":""}${Fn(e,"reviewer")}${xo(e)} Add only genu\
+ntation is fixed; check that the revised design explains their correction.":""}${Fn(e,"reviewer")}${Ro(e)} Add only genu\
 inely new defects in findings; the engine assigns their IDs. When the same defect appears in more than one place (a clai\
 m restated, a pattern repeated, a call copied), file it once and list every place; resolve it fixed only after checking \
-each one.${o?` ${ko}`:""} Put optional preferences and unrelated improvements in suggestions; do not manufacture finding\
+each one.${o?` ${xo}`:""} Put optional preferences and unrelated improvements in suggestions; do not manufacture finding\
 s to fill a quota.
 In rulings, rule on every reading the ledger lists as proposed, exactly one ruling each, with evidence. Accept a reading\
  only when it keeps the requirement's intent and the original task, reference documents or explicit user decisions suppo\
@@ -1838,18 +1843,18 @@ Give every blocker and major finding a failure: the concrete input or situation,
 at cannot name one is minor, and the engine files it as minor. Leave failure empty for a minor finding.`;const ut="A pro\
 blem the work neither introduced nor touched is out of scope unless the task requires fixing it. Preferences without a r\
 eason are suggestions, not findings. Finding nothing is a good outcome when it is true: an empty list from a careful rev\
-iew is worth more than a padded one.";const bo=`# Severity
+iew is worth more than a padded one.";const $o=`# Severity
 
 ${dt}
 Minor findings never hold the work for a review round of their own: once only minor ones are open, every criterion is me\
 t and verification passes, the author gets one pass to fix or decline them, a short check confirms that pass, and what i\
 s left goes to the user. So assess a criterion partial or unmet only when a blocker or major finding, open or new in thi\
 s review, or a failing required check shows what fails it; a criterion with only minor findings against it is met.
-${ut}`;function $o(e){return`The author's handoff, notes and probes under ${e.run.room} are evidence, not the deliverabl\
+${ut}`;function ko(e){return`The author's handoff, notes and probes under ${e.run.room} are evidence, not the deliverabl\
 e: use and spot-check them, but a flaw in them is a finding only when it hides a defect in the deliverable or weakens a \
 check the contract relies on. When the deliverable is a document or a plan, hold it to what its reader needs: a false cl\
 aim, a missing requirement, or a step the reader would have to guess at. Analysis it carries is checked for the claims t\
-he rest relies on, not polished.`}const ko="Minor findings do not block design approval: they stay open, and code review\
+he rest relies on, not polished.`}const xo="Minor findings do not block design approval: they stay open, and code review\
  checks them against the implementation. Blocker and major findings block design approval. At design, raise a new findin\
 g for a defect that affects an acceptance criterion, correctness or scope; leave benchmark, documentation and wording de\
 tail to code review unless a criterion depends on it.";function Fn(e,t){const n=e.pair;const r=n.stage==="code"&&I(e)?O(
@@ -1857,13 +1862,13 @@ e).filter(o=>o.stage==="design").map(o=>o.id):[];if(!r.length)return"";const i=r
 `Design findings ${r.join(", ")} are`;return t==="author"?` ${i} still open and carried into this implementation: fix ea\
 ch in the code, tests or documentation, or dispute it with evidence; the reviewer checks ${r.length===1?"it":"them"} aga\
 inst the code.`:` ${i} still open and carried into code review: resolve ${r.length===1?"it":"each"} against the implemen\
-tation, fixed once the code, tests or documentation address it, open otherwise.`}function xo(e){const t=e.pair.findings.
+tation, fixed once the code, tests or documentation address it, open otherwise.`}function Ro(e){const t=e.pair.findings.
 filter(r=>r.lens);if(!t.length)return"";const n=[...new Set(t.map(r=>r.lens))];return` Findings with a lens field (${n.join(
 ", ")}) came from a focused review through that lens, which reviewed this stage once and will not check the fix. Resolve\
  them like any other finding, under their IDs, and don't refile them. For a blocker or major one, fixed needs the failur\
 e it names checked against the revised ${e.pair.stage==="design"?"design":"snapshot"}: rerun its probe or one of your ow\
 n, saved under your probes directory, and cite the result; refuted needs the concrete reason the lens's argument fails, \
-not a judgement that the concern is small.`}const Ro={performance:`# Your lens: performance
+not a judgement that the concern is small.`}const jo={performance:`# Your lens: performance
 
 Find where this change makes the work slower or heavier than the task can afford, or satisfy yourself that it doesn't:
 - Complexity on the paths the task names: loops nested over inputs that grow, work repeated that could be done once, a l\
@@ -1974,7 +1979,7 @@ Evidence: repository evidence for each finding: the file:line or design passage,
 at goes wrong, shown by a probe in your checkout where you can. At the design stage, argue from the design and the code \
 it builds on. Major: a requirement or criterion the work does not meet, a regression, or a wrong result on a plausible i\
 nput; blocker when it happens on the task's main path. A preference, or a concern with no input that shows it, is minor \
-at most.`};function jo(e,t,n,r){const i=e.pair,o=i.stage==="design",s=I(e),a=_(e);const d=i.readings.filter(l=>l.status===
+at most.`};function Ao(e,t,n,r){const i=e.pair,o=i.stage==="design",s=I(e),a=_(e);const d=i.readings.filter(l=>l.status===
 "accepted").map(({id:l,requirement:h,reading:g})=>({id:l,requirement:h,reading:g}));const u=O(e).map(({id:l,severity:h,statement:g,
 lens:w})=>({id:l,severity:h,statement:g,...w?{lens:w}:{}}));return`You are a focused reviewer in a pair workflow, review\
 ing through one lens: ${t.lens}. This is a fresh review context. You did not author the work. The main reviewer has just\
@@ -2015,7 +2020,7 @@ diff}. The neutral helper measured this exact snapshot and the main reviewer app
 n't rerun the verification command or the checks in it: run only targeted probes. Sandboxes can block the sockets that p\
 arallel workers use: if a probe fails that way, run the tool single-process.`}
 
-${Ro[t.lens]}
+${jo[t.lens]}
 
 The approved test contract fixes which files hold the tests: the author implements that layout and the closing polish pa\
 ss keeps it, so a minor finding about where tests live, or how they are split across files, can't be acted on. Put such \
@@ -2035,7 +2040,7 @@ These are already filed. Don't file a defect one of them already covers; file on
 ${t.lens==="general"?"":"Return findings through your lens only: correctness against the criteria, and every other conce\
 rn, is the main reviewer's. "}Keep the scope to what the change introduced or touched, or what the task makes relevant: \
 a problem that was already there, in code the change doesn't touch, is out of scope. Put optional improvements in sugges\
-tions. Return complete=false if you cannot finish the review.`}function Ao(e){const t=e.pair.liveChecks||[];return t.length?
+tions. Return complete=false if you cannot finish the review.`}function To(e){const t=e.pair.liveChecks||[];return t.length?
 `
 # Live checks
 ${JSON.stringify(t)}
@@ -2061,7 +2066,7 @@ e: a single test file or filter, one analyser on the files in question, or a pro
 says which of the full command's checks the implementation must pass and how the new tests are checked."}function ge(e,t,n,r){
 return`If that checkout does not exist, create it with ${e.cli} materialize --run-dir ${b(e.run.runDir)} --seat A --labe\
 l ${b(n)} --name ${b(`pair-review-${t}`)}. The CLI transport normally creates it before your turn. Inspect this checkout\
-, not the main repository's working files.`}function To(e,t){return`You are transporting a deterministic verification re\
+, not the main repository's working files.`}function Io(e,t){return`You are transporting a deterministic verification re\
 sult for the pair workflow. Do not review, change, or judge the implementation. Run exactly:
 ${e.cli} measure --run-dir ${b(e.run.runDir)} --seat A --label ${b(t)} --replay-json ${b(JSON.stringify(Ie(e)))} --brief\
  --max-wait 5
@@ -2071,13 +2076,13 @@ The finished result is one line of JSON in exactly the shape you return. Return 
  including the whole replay object and every record, with nothing added, dropped, reformatted or summarized. Never inter\
 pret base failures. If the command fails without printing that result, return status error with the actual message in er\
 ror and empty snapshot, suite and replay values. Do not substitute results from the live worktree or remove required che\
-cks.`}function Io(e,t,n){return Bn(e,`${e.cli} resume-check --run-dir ${b(e.run.runDir)} --stop ${t} --snapshot ${b(n)} \
---record`)}function Co(e,t,n,r){return Bn(e,`${e.cli} resume-check --run-dir ${b(e.run.runDir)} --stop ${t} --snapshot ${b(
+cks.`}function Co(e,t,n){return Bn(e,`${e.cli} resume-check --run-dir ${b(e.run.runDir)} --stop ${t} --snapshot ${b(n)} \
+--record`)}function Do(e,t,n,r){return Bn(e,`${e.cli} resume-check --run-dir ${b(e.run.runDir)} --stop ${t} --snapshot ${b(
 n)} --answers ${b(r)}`)}function Bn(e,t){return`You are transporting a deterministic check for the pair workflow. Do not\
  review, change, or judge anything. Make one Bash call, exactly as written:
 ${t}
 It prints one line of JSON with status and reason. Return status and reason exactly as printed. If the command fails wit\
-hout printing that JSON, return status error with the actual message in reason.`}function Do(e,t){const n=e.pair,r=n.polish.
+hout printing that JSON, return status error with the actual message in reason.`}function Eo(e,t){const n=e.pair,r=n.polish.
 from;const i=O(e).filter(o=>n.polish.minors.includes(o.id)).map(({id:o,statement:s,evidence:a})=>({id:o,statement:s,evidence:a}));
 return`You are the sole author in a pair workflow. The last review (${r.label}) found no blocker or major defect in your\
  work: every acceptance criterion is met and verification passes. Only minor findings are open. This is the polish pass:\
@@ -2115,7 +2120,7 @@ ract with empty testRoots and checks, replayMapping exactly as the current one: 
 readings=[], liveChecks=[], questions=[].
 Save any probe under ${e.run.room}/${t}/probes/, starting its name with \`probe-\`. Write a short handoff at ${e.run.room}\
 /${t}/A.md (create the directory): what you changed and declined, and the checks you ran. Return private notes sufficien\
-t for a fresh author context to continue.`}function Eo(e,t,n,r=null){const i=e.pair,o=i.polish.from,s=_(e);const a=i.findings.
+t for a fresh author context to continue.`}function Oo(e,t,n,r=null){const i=e.pair,o=i.polish.from,s=_(e);const a=i.findings.
 filter(d=>i.polish.minors.includes(d.id));return`You are the independent reviewer in a pair workflow, checking its polis\
 h pass. This is a fresh review context. You did not author the work.
 
@@ -2157,7 +2162,7 @@ ${JSON.stringify(i.measurement)}
 ${JSON.stringify({findings:a,addressed:i.author.addressed})}
 
 Return challenges=[], rulings=[], questions=[], requiresDesignRevision=false, and suggestions for anything else you noti\
-ced.`}function Oo(e,t,n,r,i){const o=e.pair,s=o.stage==="design",a=I(e),d=_(e);const u=(i.ids||[]).map(w=>o.findings.find(
+ced.`}function qo(e,t,n,r,i){const o=e.pair,s=o.stage==="design",a=I(e),d=_(e);const u=(i.ids||[]).map(w=>o.findings.find(
 p=>p.id===w));const l=w=>o.replies.filter(p=>p.id===w).map(({turn:p,action:y,response:f})=>({turn:p,action:y,response:f}));
 const h={stall:"Review has stalled: the author changed nothing more and the reviewer kept the findings below open.",design:"\
 The design used its review allowance without approval.",budget:"The run used its review budget with the findings below s\
@@ -2231,7 +2236,7 @@ p false. '}Set confidence high only when the task, its documents or the code set
 utside the repository), and that question goes to the user. Give your reason. Another judge checks each answer. Return c\
 hecks=[].`}
 `:"Return answers=[] and checks=[].\n"}
-Say in summary what you decided and why, in one or two sentences.`}function qo(e,t){const n=e.pair,r=n.measurement.snapshot,
+Say in summary what you decided and why, in one or two sentences.`}function No(e,t){const n=e.pair,r=n.measurement.snapshot,
 i=ot(e);return`You are the author in a pair workflow, and the build is finished${t.stopReason?` (${v(t.stopReason,300)})`:
 ": review passed"}. This is the implementation retro. You designed this work before you started on it, when you knew the\
  least about it. Now you know what the design did not: the edge cases, the dead ends, what review found, what turned out\
@@ -2284,7 +2289,7 @@ he same base and has not seen this build: the goal (the task's, unchanged in sco
  and why, what you would avoid and why, every edge case above as an acceptance criterion, and the tests worth carrying o\
 ver, by path in ${r.ref} (git show ${r.ref}:<path>), with the behaviour each one pins. Don't paste this build's code int\
 o it.
-Return the retro in the fields. Change nothing outside ${i.dir}. Do not delegate or launch other models.`}function No(e,t,n){
+Return the retro in the fields. Change nothing outside ${i.dir}. Do not delegate or launch other models.`}function Po(e,t,n){
 const r=e.pair.measurement.snapshot,i=ot(e),o=_(e);return`You challenge an implementation retro in a pair workflow. This\
  is a fresh context; you did not author the work. The author built the task below and, with review over, looked back on \
 it: what it learned, the edge cases it met, and what it would do differently, from keeping the build as it is to redesig\
@@ -2314,8 +2319,8 @@ econd build from a new spec would beat refactoring this one.
 Do not edit the checkout, the author's worktree or the main checkout. Save any probe under ${i.check}/probes/, starting \
 its name with \`probe-\`, and run Python probes with \`python3 -I\`. Do not delegate or launch models.${e.auditors[0]?.vendor===
 "gemini"?`
-${le}`:""}`}const Po=1;const Hn={pair:"pair",independent:"council"};const Gn=["version","strategy","tier","factory","car\
-ried","control"];const Mo=["turnLog","processNotes","notes","relayFailures","vendorTimes"];const lt="$factoryWire";const Jn={
+${le}`:""}`}const Mo=1;const Hn={pair:"pair",independent:"council"};const Gn=["version","strategy","tier","factory","car\
+ried","control"];const Lo=["turnLog","processNotes","notes","relayFailures","vendorTimes"];const lt="$factoryWire";const Jn={
 Infinity:Infinity,"-Infinity":-Infinity,NaN:NaN,"-0":-0,undefined:void 0};const Ee=Object.freeze({});function Un(e,t=new WeakMap){
 if(e===null||typeof e!=="object")return e;if(t.has(e))return t.get(e);if(!Array.isArray(e)&&Object.hasOwn(e,lt)){const n=e[lt],
 r=Reflect.ownKeys(e).length;if(n==="object"&&r===2&&J(e.value)&&Object.hasOwn(e.value,lt))return Yn(e.value,t);return r===
@@ -2323,21 +2328,21 @@ r=Reflect.ownKeys(e).length;if(n==="object"&&r===2&&J(e.value)&&Object.hasOwn(e.
 e);let n=null;for(const r of Object.keys(e)){const i=Un(e[r],t);if(i===Ee)return Ee;if(Object.is(i,e[r]))continue;n||=Array.
 isArray(e)?e.slice():Object.defineProperties({},Object.fromEntries(Reflect.ownKeys(e).map(o=>[o,{...Object.getOwnPropertyDescriptor(
 e,o),configurable:true}])));Object.defineProperty(n,r,{value:i,writable:true,enumerable:true,configurable:true})}if(n)t.
-set(e,n);return n||e}function Lo(e){return{...e.control,delegated:true}}function J(e){return e!==null&&typeof e==="objec\
-t"&&!Array.isArray(e)}function Fo(e,t){return e==="simple"&&(t==="fix"||t==="feature")||e==="feature"&&t==="architecture"}
-function _o(e,t){for(let n=e;n!==null&&n!==void 0;n=n.earlier){if(!J(n)||!Fo(n.from,n.to))return"illegal escalation edge";
-if(n.to!==t)return"escalation chain does not lead to this tier";t=n.from}return""}function Wo(e){if(!J(e))return"carried\
- must be an object";const t=Mo.find(r=>!Array.isArray(e[r]));if(t)return`carried.${t} must be an array`;const n=e.exhausted;
+set(e,n);return n||e}function Fo(e){return{...e.control,delegated:true}}function J(e){return e!==null&&typeof e==="objec\
+t"&&!Array.isArray(e)}function _o(e,t){return e==="simple"&&(t==="fix"||t==="feature")||e==="feature"&&t==="architecture"}
+function Wo(e,t){for(let n=e;n!==null&&n!==void 0;n=n.earlier){if(!J(n)||!_o(n.from,n.to))return"illegal escalation edge";
+if(n.to!==t)return"escalation chain does not lead to this tier";t=n.from}return""}function Bo(e){if(!J(e))return"carried\
+ must be an object";const t=Lo.find(r=>!Array.isArray(e[r]));if(t)return`carried.${t} must be an array`;const n=e.exhausted;
 return J(n)&&Object.values(n).every(r=>typeof r==="string")?"":"carried.exhausted must be an object of strings"}function Oe(e){
 return Reflect.ownKeys(e).every(t=>Object.prototype.propertyIsEnumerable.call(e,t))}function Kn(e){return e===null||Number.
-isSafeInteger(e)&&e>0}function Bo(e){if(e.brief===void 0)return e.briefFile===void 0?"":"factory.briefFile without facto\
+isSafeInteger(e)&&e>0}function Ho(e){if(e.brief===void 0)return e.briefFile===void 0?"":"factory.briefFile without facto\
 ry.brief";if(!ze(e.brief,"settled"))return"factory.brief must be a settled goal brief";const t=e.briefFile;if(typeof t!==
 "string"||!t.startsWith("/")||!t.endsWith("/BRIEF.json"))return"factory.briefFile must be the absolute path of a settled\
- brief";return""}function Ho(e,t){if(t)return e.started===null?"control.started must be set on a host with a clock":"";if(e.
+ brief";return""}function Go(e,t){if(t)return e.started===null?"control.started must be set on a host with a clock":"";if(e.
 started!==null)return"control.started needs a clock, which the native workflow runtime lacks";if(e.maxRunMin!==null)return"\
-control.maxRunMin needs a clock, which the native workflow runtime lacks";return""}function Go(e,t,n){if(!J(e))return"en\
+control.maxRunMin needs a clock, which the native workflow runtime lacks";return""}function Jo(e,t,n){if(!J(e))return"en\
 velope must be an object";const r=Reflect.ownKeys(e);if(r.some(u=>!Gn.includes(u)))return"unknown envelope field";if(r.length!==
-Gn.length)return"missing envelope field";if(!Oe(e))return"non-enumerable envelope field";if(e.version!==Po)return"versio\
+Gn.length)return"missing envelope field";if(!Oe(e))return"non-enumerable envelope field";if(e.version!==Mo)return"versio\
 n must be 1";if(typeof e.strategy!=="string"||!Object.hasOwn(Hn,e.strategy))return"unknown strategy";if(Hn[e.strategy]!==
 t)return"strategy does not match child workflow";if(!ke.includes(e.tier))return"unknown tier";const i=e.factory;if(!J(i))
 return"factory must be an object";if(!Oe(i))return"non-enumerable factory field";if(i.tier!==e.tier)return"factory.tier \
@@ -2346,26 +2351,26 @@ ctory.args must be an object";if(!Oe(i.args))return"non-enumerable factory.args 
 take must be an object";if(!ke.includes(i.intake.tier))return"unknown factory.intake.tier";if(!ce.includes(i.intake.mode))
 return"unknown factory.intake.mode";if(!["intake","pinned","overruled"].includes(i.chosenBy))return"unknown factory.chos\
 enBy";if(e.strategy==="pair"){if(e.tier==="architecture")return"Pair cannot run at Architecture";if(i.escalation!==null)
-return"Pair cannot run after escalation"}const o=_o(i.escalation,e.tier);if(o)return o;const s=Bo(i);if(s)return s;const a=Wo(
+return"Pair cannot run after escalation"}const o=Wo(i.escalation,e.tier);if(o)return o;const s=Ho(i);if(s)return s;const a=Bo(
 e.carried);if(a)return a;const d=e.control;if(!J(d))return"control must be an object";if(!Oe(d))return"non-enumerable co\
 ntrol field";if(!Number.isInteger(d.turns)||d.turns<0)return"control.turns must be a non-negative integer";if(d.started!==
 null&&!Number.isFinite(d.started))return"control.started must be finite or null";if(!Kn(d.maxTurns))return"control.maxTu\
 rns must be a positive safe integer or null";if(!Kn(d.maxRunMin))return"control.maxRunMin must be a positive safe intege\
 r or null";if(d.meterStart!==null&&(!Number.isFinite(d.meterStart)||d.meterStart<0)){return"control.meterStart must be f\
-inite and non-negative or null"}return Ho(d,!!n)}function Jo(e,t,n){if(!J(e))return null;const r=Reflect.ownKeys(e);if(r.
-length!==1||r[0]!=="factoryHandoff")return null;const i=Un(e.factoryHandoff);const o=i===Ee?"malformed wire value":Go(i,
+inite and non-negative or null"}return Go(d,!!n)}function Uo(e,t,n){if(!J(e))return null;const r=Reflect.ownKeys(e);if(r.
+length!==1||r[0]!=="factoryHandoff")return null;const i=Un(e.factoryHandoff);const o=i===Ee?"malformed wire value":Jo(i,
 t,n);if(o)throw new Error(`${t}: malformed factory handoff (${o}); this input comes only from dark-factory:factory.`);return i}
-function Uo(e){const t=e.factory;const n=Ye(qt(Ni(t.args,e.tier,t.intake),{workflow:"factory",tier:e.tier,escalation:t.escalation}));
-return Object.assign(n,Nt(e.carried),{factory:{...t}})}function Yo(e){const t=Uo(e);const n=Ye(ts(t));return Object.assign(
-n,Nt(t),{factory:t.factory,pair:Qt()})}function Ko(e,t){return{factoryChild:1,final:e,usage:t}}function Vo(e){return typeof e?.
-report?.markdown==="string"}function zo(e,t){const n=Xt(e);const{runtime:r,resume:i,...o}=n;if(r===void 0&&i===void 0)return{
+function Yo(e){const t=e.factory;const n=Ye(qt(Pi(t.args,e.tier,t.intake),{workflow:"factory",tier:e.tier,escalation:t.escalation}));
+return Object.assign(n,Nt(e.carried),{factory:{...t}})}function Ko(e){const t=Yo(e);const n=Ye(ns(t));return Object.assign(
+n,Nt(t),{factory:t.factory,pair:Qt()})}function Vo(e,t){return{factoryChild:1,final:e,usage:t}}function zo(e){return typeof e?.
+report?.markdown==="string"}function Qo(e,t){const n=Xt(e);const{runtime:r,resume:i,...o}=n;if(r===void 0&&i===void 0)return{
 args:e,cli:null};if(r!=="cli")throw new Error(r===void 0?'pair: resume takes the hostRunDir of an earlier runtime: "cli"\
  run, with runtime: "cli".':'pair: runtime must be "cli" (the standalone runtime) or omitted.');if(t||n.host==="codex")throw new Error(
 "pair: runtime applies only in Claude Code; the Codex host already runs the standalone runtime.");if(i!==void 0&&(typeof i!==
 "string"||!i.trim()))throw new Error('pair: resume takes the hostRunDir of an earlier runtime: "cli" run.');return{args:o,
-cli:{resume:i||""}}}const $=typeof factoryRuntime==="undefined"?null:factoryRuntime;const S=Jo(args,"pair",!!$?.now);const se=S?
-{args:null,cli:null}:zo(args,typeof factoryRuntime!=="undefined");let c=S?Yo(S):Ye(Zt(se.args));if(!S)c.pair=Qt();const Vn=S?
-null:Pr(args,se.cli?se.args:c.raw);if(Vn)c.launchArgs=Vn;const U=S?Lo(S):{started:va(),turns:0,...c.controls};const oe={
+cli:{resume:i||""}}}const $=typeof factoryRuntime==="undefined"?null:factoryRuntime;const S=Uo(args,"pair",!!$?.now);const se=S?
+{args:null,cli:null}:Qo(args,typeof factoryRuntime!=="undefined");let c=S?Ko(S):Ye(Zt(se.args));if(!S)c.pair=Qt();const Vn=S?
+null:Pr(args,se.cli?se.args:c.raw);if(Vn)c.launchArgs=Vn;const U=S?Fo(S):{started:ba(),turns:0,...c.controls};const oe={
 type:"string",enum:["blocker","major","minor"]};const qe={type:"object",properties:{kind:{type:"string",enum:["fact","ve\
 rification"],description:'"verification": what you ran and what it showed (tests, builds, scripts). "fact": any other ch\
 eckable claim.'},statement:{type:"string"},evidence:{type:"string",description:"file:line, a command plus the real tail \
@@ -2384,7 +2389,7 @@ our position in 2-4 sentences."},claims:{type:"array",items:qe,description:"At m
 he load-bearing facts that bear on an acceptance criterion."},tests:{type:"array",items:ht,description:"Tests you publis\
 hed. Empty unless this is an implement task."},questions:{type:"array",items:zn,description:"Only genuine ambiguities in\
  the request itself. Usually empty."},confidence:{type:"integer",description:"1-5. An honest low beats a fake high."}}});
-const Qo=x({type:"object",properties:{summary:{type:"string",description:"Your current position after this round, 2-4 se\
+const Xo=x({type:"object",properties:{summary:{type:"string",description:"Your current position after this round, 2-4 se\
 ntences."},changed:{type:"boolean",description:"Did your position change materially this round?"},changeBasis:{type:"arr\
 ay",items:{type:"string"},description:"Ledger IDs that justified the change. Empty if unchanged."},changeNote:{type:"str\
 ing",description:'What changed and why, or "" if nothing did.'},findings:{type:"array",items:{type:"object",properties:{
@@ -2397,9 +2402,9 @@ items:{type:"string"},description:"IDs of your own earlier claims or tests that 
 claims:{type:"array",items:qe,description:"At most 12 new claims about your revised position: verification claims, and f\
 acts that bear on an acceptance criterion."},tests:{type:"array",items:ht},vote:Xn,questions:{type:"array",items:zn},seconds:{
 type:"array",items:{type:"string"},description:"IDs of open user questions (Q1, Q2, …) that you agree genuinely block th\
-e work."}}});const Xo={type:"string",description:"Private notes for your next turn, under about 400 words. Nobody else s\
-ees them."};function Zo(e){return{...e,properties:{...e.properties,notes:Xo},required:[...e.required,"notes"]}}const So={
-type:"string",enum:["verified","refuted","fabricated","unverifiable","n/a"]};const ea=x({type:"object",properties:{...c.
+e work."}}});const Zo={type:"string",description:"Private notes for your next turn, under about 400 words. Nobody else s\
+ees them."};function So(e){return{...e,properties:{...e.properties,notes:Zo},required:[...e.required,"notes"]}}const ea={
+type:"string",enum:["verified","refuted","fabricated","unverifiable","n/a"]};const ta=x({type:"object",properties:{...c.
 controls.repair?{artifactHash:{type:"string",description:"For a design/plan: the exact hash printed by dark-factory hash\
  --file POST. Empty for implementation."}}:{},measured:{type:"boolean",description:"Did the measure command complete?"},
 diff:{type:"object",properties:{files:{type:"integer"},added:{type:"integer"},removed:{type:"integer"},tree:{type:"strin\
@@ -2412,20 +2417,20 @@ type:"boolean"},tail:{type:"string"},scratchFailed:{type:"boolean",description:"
 se false."}}},crossTests:{type:"array",items:{type:"object",properties:{test:{type:"string",description:"The test ID onl\
 y, e.g. T0A1."},outcome:{type:"string",enum:["pass","fail","error","conflict"]},note:{type:"string"}}}},rulings:{type:"a\
 rray",items:{type:"object",properties:{claim:{type:"string",description:"The item ID only, exactly as shown in brackets \
-(e.g. 1B3). No other text."},verdict:So,fixed:{type:"string",enum:["yes","no","n/a"]},note:{type:"string",description:"O\
+(e.g. 1B3). No other text."},verdict:ea,fixed:{type:"string",enum:["yes","no","n/a"]},note:{type:"string",description:"O\
 ne or two sentences: what you checked and what you found."}}}},criteria:{type:"array",items:{type:"object",properties:{criterion:{
-type:"string"},status:{type:"string",enum:["met","partial","unmet"]},note:{type:"string"}}}}}});const Ua=x({type:"object",
+type:"string"},status:{type:"string",enum:["met","partial","unmet"]},note:{type:"string"}}}}}});const Ya=x({type:"object",
 properties:{rulings:{type:"array",items:{type:"object",properties:{claim:{type:"string",description:"The claim ID only, \
 exactly as shown in brackets (e.g. 1B3). No other text."},verdict:{type:"string",enum:["verified","refuted","fabricated",
-"unverifiable"]},note:{type:"string"}}}}}});const Ya=x({type:"object",properties:{assignments:{type:"array",items:{type:"\
+"unverifiable"]},note:{type:"string"}}}}}});const Ka=x({type:"object",properties:{assignments:{type:"array",items:{type:"\
 object",properties:{index:{type:"integer"},matches:{type:"string",description:"An existing question ID (Q1, …), or a lab\
 el new-1, new-2, … shared by new questions that ask the same thing."}}}},newQuestions:{type:"array",items:{type:"objec\
 t",properties:{label:{type:"string"},text:{type:"string"}}}}}});const pt=x({type:"object",properties:{summary:{type:"str\
 ing"},addressed:{type:"array",items:{type:"object",properties:{ref:{type:"string"},how:{type:"string"}}}},declined:{type:"\
 array",items:{type:"object",properties:{ref:{type:"string"},why:{type:"string"}}}},adopted:{type:"array",items:Qn},claims:{
-type:"array",items:qe}}});const Ka=x({type:"object",properties:{vote:Xn}});const Va=x({type:"object",properties:{endorse:{
+type:"array",items:qe}}});const Va=x({type:"object",properties:{vote:Xn}});const za=x({type:"object",properties:{endorse:{
 type:"boolean"},objections:{type:"array",items:{type:"object",properties:{severity:oe,kind:{type:"string",enum:["fact","\
-judgment"]},statement:{type:"string"},evidence:{type:"string"}}}},note:{type:"string"}}});const ta=x({type:"object",properties:{
+judgment"]},statement:{type:"string"},evidence:{type:"string"}}}},note:{type:"string"}}});const na=x({type:"object",properties:{
 summary:{type:"string",description:"Your verdict on the change, in 2-4 sentences."},findings:{type:"array",items:{type:"\
 object",properties:{severity:oe,kind:{type:"string",enum:["fact","judgment"],description:'"fact": checkable. "judgment":\
  a trade-off.'},statement:{type:"string",description:"What is wrong, and the change you would make."},evidence:{type:"st\
@@ -2433,10 +2438,10 @@ ring",description:"A published test ID, a file:line, or a command plus the real 
 ray",items:ht,description:"Tests you published, IDs as instructed. Empty if none."},probes:{type:"array",description:"De\
 sign lens: the next changes you traced. Empty otherwise.",items:{type:"object",properties:{change:{type:"string",description:"\
 A plausible next change to this code."},touches:{type:"string",description:"The files and functions it would have to tou\
-ch in this version."},verdict:{type:"string",enum:["easy","awkward","hard"]}}}}}});const za=x({type:"object",properties:{
-...ta.properties,evidenceReview:{type:"object",properties:{status:{type:"string",enum:["complete","incomplete","not-assi\
+ch in this version."},verdict:{type:"string",enum:["easy","awkward","hard"]}}}}}});const Qa=x({type:"object",properties:{
+...na.properties,evidenceReview:{type:"object",properties:{status:{type:"string",enum:["complete","incomplete","not-assi\
 gned"]},note:{type:"string",description:"Historical criteria checked and evidence used, or what remains missing."}}}}});
-const Qa=x({type:"object",properties:{summary:{type:"string",description:"Your verdict on the specification, in 1-3 sent\
+const Xa=x({type:"object",properties:{summary:{type:"string",description:"Your verdict on the specification, in 1-3 sent\
 ences."},findings:{type:"array",items:{type:"object",properties:{severity:oe,kind:{type:"string",enum:["fact","decision"],
 description:'"fact": the code, documents or task settle it. "decision": only the user can.'},criterion:{type:"string",description:'\
 The criterion ID it is about, e.g. C2; "" if no criterion covers it.'},statement:{type:"string",description:"What is wro\
@@ -2444,16 +2449,16 @@ ng with the criteria, or for a decision, the question."},evidence:{type:"string"
 the task or a document, or a command plus the real tail of its output."},change:{type:"string",description:"The amendmen\
 t you would make: the new or reworded criterion, or the change to the verification command."},readings:{type:"array",items:{
 type:"string"},description:"For a decision, the reasonable readings, the most conservative first. Empty for a fact."}}}}}});
-const Xa=x({type:"object",properties:{rulings:{type:"array",items:{type:"object",properties:{finding:{type:"string",description:"\
+const Za=x({type:"object",properties:{rulings:{type:"array",items:{type:"object",properties:{finding:{type:"string",description:"\
 The finding ID only, exactly as shown in brackets (e.g. S2). No other text."},verdict:{type:"string",enum:["accept","dec\
-ision","reject"]},note:{type:"string"}}}}}});const Za=x({type:"object",properties:{criteria:{type:"array",items:{type:"o\
+ision","reject"]},note:{type:"string"}}}}}});const Sa=x({type:"object",properties:{criteria:{type:"array",items:{type:"o\
 bject",properties:{id:{type:"string"},text:{type:"string"}}}},verify:{type:"string",description:'The verification comman\
 d as it now is in verify.sh, or "".'},baselinePasses:{type:"boolean"},baselineNote:{type:"string"},applied:{type:"array",
 items:{type:"object",properties:{finding:{type:"string"},change:{type:"string"}}}},assumptions:{type:"array",description:"\
 One per decision the user did not answer.",items:{type:"object",properties:{finding:{type:"string",description:"The deci\
 sion's ID, e.g. S3."},question:{type:"string"},chosen:{type:"string",description:"The reading the criteria now follow."},
 alternative:{type:"string"},impact:{type:"string",description:"What would be built differently under the alternative."}}}}}});
-const na=x({type:"object",properties:{status:{type:"string",enum:["ok","dirty","needs-plan","preflight","error"]},error:{
+const ra=x({type:"object",properties:{status:{type:"string",enum:["ok","dirty","needs-plan","preflight","error"]},error:{
 type:"string"},mode:{type:"string",enum:ce},runId:{type:"string"},runDir:{type:"string"},repoRoot:{type:"string"},dirty:{
 type:"array",items:{type:"string"}},verify:{type:"string",description:'The command written to verify.sh, or "".'},baselinePasses:{
 type:"boolean"},baselineNote:{type:"string"},criteria:{type:"array",items:{type:"object",properties:{id:{type:"string"},
@@ -2462,27 +2467,27 @@ ject",properties:{source:{type:"string"},path:{type:"string"},inWorktrees:{type:
 description:'With status "needs-plan": the document the task depends on that you could not find. Otherwise "".'},preflight:{
 type:"array",description:'From the "vendors" in the preflight output: one entry per check (each vendor, and claude-setti\
 ngs), with its key as vendor; [] if there was no preflight step.',items:{type:"object",properties:{vendor:{type:"string"},
-ok:{type:"boolean"},error:{type:"string",description:'Its "error", or "".'}}}}}});const ra=x({type:"object",properties:{
+ok:{type:"boolean"},error:{type:"string",description:'Its "error", or "".'}}}}}});const ia=x({type:"object",properties:{
 ...Zn.properties,tooBig:{type:"object",description:'Set tier when the task is not a simple change; otherwise tier and re\
-ason are "".',properties:{tier:{type:"string",enum:["","fix","feature"]},reason:{type:"string"}}}}});const ia=x({type:"o\
+ason are "".',properties:{tier:{type:"string",enum:["","fix","feature"]},reason:{type:"string"}}}}});const sa=x({type:"o\
 bject",properties:{...pt.properties,increments:{type:"array",description:"The plan's increments, in the order you will b\
 uild them.",items:{type:"object",properties:{title:{type:"string",description:"A few words naming it."},delivers:{type:"\
-string",description:"What it delivers, and how it is checked."}}}}}});const sa=x({type:"object",properties:{...pt.properties,
+string",description:"What it delivers, and how it is checked."}}}}}});const oa=x({type:"object",properties:{...pt.properties,
 milestones:{type:"array",description:"The milestone plan, in the order to build it.",items:{type:"object",properties:{title:{
 type:"string",description:"A few words naming it."},task:{type:"string",description:"The milestone as a task of its own,\
  complete for a model that has seen none of this run."},criteria:{type:"array",items:{type:"string"},description:"Its dr\
 aft acceptance criteria, each checkable from a worktree."},after:{type:"array",items:{type:"integer"},description:"The n\
 umbers (from 1) of earlier milestones it builds on; [] if none."},tier:{type:"string",enum:["simple","feature"]},working:{
-type:"string",description:"What works once it lands."}}}}}});const Sa=x({type:"object",properties:{summary:{type:"string",
+type:"string",description:"What works once it lands."}}}}}});const ec=x({type:"object",properties:{summary:{type:"string",
 description:"Your verdict on the plan, in 2-4 sentences."},findings:{type:"array",items:{type:"object",properties:{severity:oe,
 kind:{type:"string",enum:["fact","judgment"],description:'"fact": checkable. "judgment": a trade-off.'},statement:{type:"\
 string",description:"What is wrong, and the change you would make."},evidence:{type:"string",description:"A file:line, o\
 r a command plus the real tail of its output; for a judgment, the reasoning."},milestone:{type:"integer",description:"Th\
-e number of the milestone it is about; 0 for the plan as a whole."}}}}}});const oa=x({type:"object",properties:{summary:{
+e number of the milestone it is about; 0 for the plan as a whole."}}}}}});const aa=x({type:"object",properties:{summary:{
 type:"string",description:"What this increment did, in 1-3 sentences."},deviations:{type:"array",items:{type:"string"},description:"\
-Each departure from the plan, and why. Empty if none."},claims:{type:"array",items:qe}}});const aa=x({type:"object",properties:{
+Each departure from the plan, and why. Empty if none."},claims:{type:"array",items:qe}}});const ca=x({type:"object",properties:{
 saved:{type:"string",description:'The "path" printed by council retro, or "".'},error:{type:"string",description:'What w\
-ent wrong, or "".'}}});const ec=new Map([Zn,Qo,pt,ra,ia,sa,oa].map(e=>[e,Zo(e)]));const ca=x({type:"object",properties:{
+ent wrong, or "".'}}});const tc=new Map([Zn,Xo,pt,ia,sa,oa,aa].map(e=>[e,So(e)]));const da=x({type:"object",properties:{
 worked:{type:"array",description:"Up to 3 things in the process that worked and should be kept.",items:{type:"object",properties:{
 what:{type:"string"},evidence:{type:"string"}}}},changes:{type:"array",description:"3 to 5 changes to the workflow, most\
  valuable first; fewer if the run gave little evidence.",items:{type:"object",properties:{change:{type:"string",description:"\
@@ -2490,16 +2495,16 @@ One change, concrete enough to make: a specific prompt, limit, step or command."
 ring",description:"What in this run shows the problem: turn labels such as r1:A, file paths, run facts."},where:{type:"s\
 tring",description:'Where it would change, e.g. "the debate prompt", "POST_WORDS in council.js", "bin/dark-factory seat-\
 run"; "" if unsure.'}}}},saved:{type:"string",description:`The "path" printed by council retro, or "" if it wasn't saved\
-.`},error:{type:"string",description:'What went wrong saving the retro, or "".'}}});function da(e){return{type:"object",
+.`},error:{type:"string",description:'What went wrong saving the retro, or "".'}}});function ua(e){return{type:"object",
 properties:{status:{type:"string",enum:["done","error","sandboxed"]},error:{type:"string",description:'The printed "erro\
 r" text, copied as it is. "" when status is done.'},errorClass:{type:"string",description:'The printed "errorClass", if \
 there is one; otherwise "".'},seconds:{type:"number",description:'The printed "elapsedSec" when status is done; otherwis\
-e 0.'},result:e},required:["status"]}}function ua(e,t){return{...e,properties:{...e.properties,turn:{type:"string",enum:[
+e 0.'},result:e},required:["status"]}}function la(e,t){return{...e,properties:{...e.properties,turn:{type:"string",enum:[
 t],description:`Exactly "${t}".`}},required:[...e.required||[],"turn"]}}const P={type:"array",items:{type:"string"}};const ft={
 type:"string",description:"The bare criterion ID, such as C1, never its text."};const Sn={type:"object",properties:{criterion:ft,
 check:{type:"string",description:"The command or action that checks the criterion against the real thing."},reason:{type:"\
-string",description:"Why the stand-in cannot show how the real thing behaves."}}};const la=x({type:"object",properties:{
-...na.properties,status:{type:"string",enum:["ok","dirty","needs-plan","needs-commit","needs-user","preflight","error"]},
+string",description:"Why the stand-in cannot show how the real thing behaves."}}};const ha=x({type:"object",properties:{
+...ra.properties,status:{type:"string",enum:["ok","dirty","needs-plan","needs-commit","needs-user","preflight","error"]},
 repositoryNotes:{type:"string",description:"Repository observations, proposed interpretations, and actual tool/configura\
 tion paths; never replacement requirements."},questions:P,head:{type:"string",description:"The original full base commit\
  from init.head / run.json; never a later snapshot."},unverifiable:{type:"array",description:"Criteria (supplied or writ\
@@ -2519,12 +2524,12 @@ string",description:'For settle reading: what the work should do. "" for user.'}
 r settle user: the question for the user, saying what conflicts and giving the options you see. "" for reading.'},revisits:{
 type:"string",description:'For settle user: the ID of the user decision (Q1, …) this question returns to. "" for a new q\
 uestion, and for reading.'},leftOpen:{type:"string",description:`For a revisit: what that decision's answer leaves open.\
- "" otherwise.`}}}}}});const ha={type:"object",properties:{testRoots:{type:"array",items:{type:"object",properties:{path:{
+ "" otherwise.`}}}}}});const pa={type:"object",properties:{testRoots:{type:"array",items:{type:"object",properties:{path:{
 type:"string"},evidence:{type:"string"}}}},checks:{type:"array",items:{type:"object",properties:{id:{type:"string"},criteria:P,
 kind:{type:"string",enum:["test","gate","inspection"]},purpose:{type:"string",enum:["changed","preserved"]},scenario:{type:"\
 string"},expected:{type:"string"},boundaries:{type:"string"},file:{type:"string"},command:{type:"string"},fixtures:P,inspection:{
 type:"string"},reason:{type:"string"}}}}}};const tr={type:"array",items:{type:"object",properties:{file:{type:"string"},
-command:{type:"string"},checkIds:P,fixtures:P}}};const pa={type:"object",properties:{base:{type:"string"},snapshot:{type:"\
+command:{type:"string"},checkIds:P,fixtures:P}}};const fa={type:"object",properties:{base:{type:"string"},snapshot:{type:"\
 string"},snapshotTree:{type:"string"},testRoots:P,mapping:tr,changes:{type:"array",items:{type:"object",properties:{status:{
 type:"string"},path:{type:"string"},previousPath:{type:"string"}}}},exclusions:{type:"array",items:{type:"object",properties:{
 path:{type:"string"},reason:{type:"string"}}}},records:{type:"array",items:{type:"object",properties:{side:{type:"string",
@@ -2534,7 +2539,7 @@ eger",description:"Meaningful only when hasExitCode is true."},signal:{type:"int
 o if none."},timedOut:{type:"boolean"},seconds:{type:"number"},log:{type:"string"},launchError:{type:"string"},mutated:P,
 reused:{type:"boolean",description:"A base execution reused from an earlier measurement with the same inputs."}}}},elapsedSec:{
 type:"number"}}};const nr=x({type:"object",properties:{status:{type:"string",enum:["done","needs-user","blocked"]},summary:{
-type:"string"},design:{type:"string"},notes:{type:"string"},testContract:ha,replayMapping:tr,addressed:{type:"array",items:{
+type:"string"},design:{type:"string"},notes:{type:"string"},testContract:pa,replayMapping:tr,addressed:{type:"array",items:{
 type:"object",properties:{id:{type:"string"},action:{type:"string",enum:["changed","disputed"]},response:{type:"string"},
 evidence:{type:"string"}}}},readings:{type:"array",description:"New readings only: each place this turn's work reads a r\
 equirement, criterion or approved contract check other than literally; [] when it follows everything literally.",items:{
@@ -2554,15 +2559,15 @@ type:"string",enum:["accepted","rejected","needs-user"]},evidence:{type:"string"
 Only for a conflict only the user can settle; [] otherwise. A question stops the run.",items:{type:"object",properties:{
 question:{type:"string",description:"The question, citing the finding or reading ID, with the options you see."},quoted:{
 ...P,description:"The exact words of each requirement involved."}}}},criteria:{type:"array",items:{type:"object",properties:{
-...ea.properties.criteria.items.properties,criterion:ft}}},suggestions:{type:"array",items:{type:"string"}}}});const rr=x(
+...ta.properties.criteria.items.properties,criterion:ft}}},suggestions:{type:"array",items:{type:"string"}}}});const rr=x(
 {type:"object",properties:{version:ee.properties.version,complete:ee.properties.complete,summary:ee.properties.summary,findings:ee.
 properties.findings,suggestions:ee.properties.suggestions}});const ir=x({type:"object",properties:{status:{type:"string",
 enum:["done","error"]},error:{type:"string"},scratchError:{type:"string",description:"Why the disposable verification ch\
 eckout failed; empty when it succeeded."},snapshot:{type:"object",properties:{ref:{type:"string"},tree:{type:"string"},diff:{
 type:"string"}}},suite:{type:"object",properties:{ran:{type:"boolean"},passed:{type:"boolean"},command:{type:"string"},failureKind:{
 type:"string"},log:{type:"string"},overrides:{type:"array",description:"The explicit env overrides from verification.jso\
-n the gate ran with, sorted by name.",items:{type:"object",properties:{name:{type:"string"},value:{type:"string"}}}}}},replay:pa}});
-const fa=x({type:"object",properties:{status:{type:"string",enum:["ok","refused","error"]},reason:{type:"string"}}});const sr=x(
+n the gate ran with, sorted by name.",items:{type:"object",properties:{name:{type:"string"},value:{type:"string"}}}}}},replay:fa}});
+const ma=x({type:"object",properties:{status:{type:"string",enum:["ok","refused","error"]},reason:{type:"string"}}});const sr=x(
 {type:"object",properties:{summary:{type:"string",description:"What you decided and why, in one or two sentences."},rulings:{
 type:"array",description:"Exactly one for each finding you were asked to rule on; [] when none.",items:{type:"object",properties:{
 id:{type:"string"},ruling:{type:"string",enum:["uphold","downgrade","dismiss"]},reason:{type:"string",description:"Why, \
@@ -2594,12 +2599,12 @@ point:{type:"string"},evidence:{type:"string"}}}},recommendation:{type:"string",
 string"}}});const cr=e=>({type:"string",description:`Feedback on the ${e} process, not on the task: at most two sentence\
 s on anything in this turn's instructions, inputs or tools that got in your way, such as an unclear or conflicting instr\
 uction, missing context, wasted effort, a limit that cut you short, or a command that failed. Name the instruction or in\
-put. "" if nothing did; don't invent feedback.`});const ma=cr("council"),ga=cr("pair");function dr(e){if(!c.retro||!e)return e;
-return{...e,properties:{...e.properties,process:c.pair?ga:ma},required:[...e.required||[],"process"]}}function ya(e,t=""){
-const n=c.workflowName==="council"?"":rs(c,lr());log(`${t}${Or(c,e)}${n?` · ${n}`:""}`)}const wa=ur();function ur(){try{
+put. "" if nothing did; don't invent feedback.`});const ga=cr("council"),ya=cr("pair");function dr(e){if(!c.retro||!e)return e;
+return{...e,properties:{...e.properties,process:c.pair?ya:ga},required:[...e.required||[],"process"]}}function wa(e,t=""){
+const n=c.workflowName==="council"?"":is(c,lr());log(`${t}${Or(c,e)}${n?` · ${n}`:""}`)}const va=ur();function ur(){try{
 return typeof budget!=="undefined"&&budget&&typeof budget.spent==="function"?budget.spent():null}catch{return null}}function lr(){
-if($?.usage){try{return $.usage()}catch{return null}}const e=ur();const t=U.delegated?U.meterStart:wa;return e===null||t===
-null?null:{meter:Math.max(0,e-t)}}function hr(){if(!$?.history)return null;try{return $.history()}catch{return null}}function va(){
+if($?.usage){try{return $.usage()}catch{return null}}const e=ur();const t=U.delegated?U.meterStart:va;return e===null||t===
+null?null:{meter:Math.max(0,e-t)}}function hr(){if(!$?.history)return null;try{return $.history()}catch{return null}}function ba(){
 if(c.controls.maxRunMin&&!$?.now)throw new Error("maxRunMin requires the standalone dark-factory-codex runner; the nativ\
 e workflow runtime has no replay-safe clock. Use maxTurns for native runs.");return $?.now?$.now()-($.elapsedBefore||0):
 null}function Ne(e){return e?.code==="CHECKPOINT_MISMATCH"||e?.code==="RUN_LIMIT"||e?.code==="ENGINE_DRIFT"}function ye(){
@@ -2611,9 +2616,9 @@ incomplete",blocked:[],incomplete:[t.message]}}}}}function fr(e){if(U.stop&&e.fi
 "blocked";e.stopReason=U.stop;e.final={...e.final,readiness:{state:"incomplete",blocked:e.final?.readiness?.blocked||[],
 incomplete:[...e.final?.readiness?.incomplete||[],U.stop]}}}Nr(e);e.plan=e.plan||Ut(c);e.metrics=Kt(c,e,U.started!==null?
 $.now()-U.started:null,U.turns);if(!U.delegated&&c.workflowName!=="council"&&e.report&&typeof e.report.markdown==="strin\
-g"){const t=is(c,lr());if(t)e.report={...e.report,markdown:`${e.report.markdown}${t}`}}if((c.factory||c.pairOptions)&&e.
+g"){const t=ss(c,lr());if(t)e.report={...e.report,markdown:`${e.report.markdown}${t}`}}if((c.factory||c.pairOptions)&&e.
 runDir){e.artifactType="dark-factory-result";e.artifactVersion=1;const{summary:t,...n}=e;return{summary:Ti(c,e),...n}}return e}
-async function ba(e){return fr(await pr(e))}function mt(e,t,n,r){const i=r&&typeof r.process==="string"?v(r.process,400):
+async function $a(e){return fr(await pr(e))}function mt(e,t,n,r){const i=r&&typeof r.process==="string"?v(r.process,400):
 "";if(c.retro&&i&&!/^(none|n\/a|nothing)\.?$/i.test(i))c.processNotes.push({turn:e,role:t,who:n,text:i})}function Pe(e,t){
 const n=t&&t.permissionDenials;if(n)c.notes.push(`${e}: ${n.count} tool permission denial(s) (${n.tools.join(", ")}). ${t.
 status==="done"?"The completed submission was accepted for verification and review":"The submission was not accepted"}. \
@@ -2628,7 +2633,7 @@ return null}}function mr(e){const t=c.raw.timeoutMin;const n=t&&typeof t==="obje
 return r>0?r:null}async function te(e,t,n,r,i){ye();const o=He[e.vendor];if(c.blocked[e.vendor]){c.notes.push(`${o} turn\
  ${e.key} skipped: the ${Q[e.vendor]} can't run in this session's sandbox.`);return null}if(c.exhausted[e.vendor]){c.notes.
 push(`${o} turn ${e.key} skipped: ${o}'s quota ran out earlier in the run.`);return null}const s=`${e.key}-${L(t).split(
-"-")[1]}`;const a=ua(dr(n),s);const d=`${t}
+"-")[1]}`;const a=la(dr(n),s);const d=`${t}
 
 Set \`turn\` in your output to exactly "${s}".
 
@@ -2661,7 +2666,7 @@ key}.${g}.prompt.md`;const p=[c.cli,"seat-run","--run-dir",b(c.run.runDir),"--ve
 --job",b(e.key),"--model",b(e.model),"--effort",e.effort,"--sandbox",e.sandbox,"--cwd",b(e.cwd),...e.writable.flatMap(k=>[
 "--writable",b(k)]),"--prompt-file",b(w),"--expect",u,...e.fresh?["--fresh"]:[],...l?["--timeout-min",l]:[],...e.checkout?
 ["--checkout",b(e.checkout)]:[],...e.vendor==="openrouter"?["--config-key",b(e.configKey||e.threadKey)]:[]].join(" ");const y=await M(
-fi(c,e.vendor,w,p,e.key,d,u),{label:`${r} (relay${g==="haiku"?"":": sonnet"})`,phase:i,schema:da(a),model:g,effort:"low"},
+fi(c,e.vendor,w,p,e.key,d,u),{label:`${r} (relay${g==="haiku"?"":": sonnet"})`,phase:i,schema:ua(a),model:g,effort:"low"},
 "relay");if(y&&y.status==="done"&&y.result&&y.result.turn===s){const{turn:k,...q}=y.result;c.turnLog.push({turn:r,role:e.
 role,vendor:e.vendor,ok:true});if(Number(y.seconds)>0)c.vendorTimes.push({turn:e.key,vendor:e.vendor,seconds:Number(y.seconds)});
 mt(r,e.role,e.who,q);return q}const f=!y?"relay ended":y.status==="done"?"stale":y.status;const m=!y?`the relay agent re\
@@ -2675,32 +2680,32 @@ cli}:*)"]}.`);break}if(f==="stale")return h(m);if(f==="error"&&!/^(relay:|hash m
 y);return h(`${v(y.error,300)}${y.errorClass?` [${y.errorClass}]`:""}`)}}return h(c.relayFailures.slice(-2).every(g=>g.turn===
 e.key&&g.status==="relay ended")?`Claude Code ended both relay agents (a block or an API error), so the ${o} turn may ne\
 ver have run`:"")}function gr(e,t){if(!Ur(t)||c.exhausted[e])return;c.exhausted[e]=v(t.error,200)||"quota used up";log(`${He[e]}\
- is out of quota for the rest of the run (${c.exhausted[e]})`)}async function $a(e){const t=c.factory?Li(c,e):null;if(t&&
-!_t(c,e))return ka(Lt(c,Mt(c,e),t));if(!c.retro)return null;const n=Lt(c,Mt(c,e),t);const r=L(n);let i=null;try{ye();const o=xi(
-c,e.reportMd,n,r);const s={label:"retro",phase:"Retro",schema:ca,model:"sonnet",effort:"medium"};i=$?await gt(o,s,"retro",
+ is out of quota for the rest of the run (${c.exhausted[e]})`)}async function ka(e){const t=c.factory?Fi(c,e):null;if(t&&
+!_t(c,e))return xa(Lt(c,Mt(c,e),t));if(!c.retro)return null;const n=Lt(c,Mt(c,e),t);const r=L(n);let i=null;try{ye();const o=xi(
+c,e.reportMd,n,r);const s={label:"retro",phase:"Retro",schema:da,model:"sonnet",effort:"medium"};i=$?await gt(o,s,"retro",
 null,{payload:n,payloadFile:`${c.run.runDir}/retro-data.md`}):await agent(o,s)}catch(o){if(o?.code==="CHECKPOINT_MISMATC\
 H")throw o;i=null}if($)c.turnLog.push({turn:"retro",role:"retro",vendor:c.roles.retro.vendor,ok:!!i});if(!i){return{worked:[],
 changes:[],saved:"",error:"the retro agent failed",notes:c.processNotes,markdown:`### Process retro
 
 The retro agent failed. ${j(c.processNotes.length,"process note")} from the run ${c.processNotes.length===1?"is":"are"} \
 in retro.notes.`}}return{worked:i.worked||[],changes:i.changes||[],saved:i.saved||"",error:i.error||"",notes:c.processNotes,
-markdown:Ri(i,c.pair?c.factory?"/factory":"/pair":"")}}async function ka(e){const t=L(e);let n=null;try{ye();const r=Wi(
-c,e,t);const i={label:"record",phase:"Record",schema:aa,model:"haiku",effort:"low"};n=$?await gt(r,i,"record",null,{payload:e,
+markdown:Ri(i,c.pair?c.factory?"/factory":"/pair":"")}}async function xa(e){const t=L(e);let n=null;try{ye();const r=Bi(
+c,e,t);const i={label:"record",phase:"Record",schema:ca,model:"haiku",effort:"low"};n=$?await gt(r,i,"record",null,{payload:e,
 payloadFile:`${c.run.runDir}/retro-data.md`}):await agent(r,i)}catch(r){if(r?.code==="CHECKPOINT_MISMATCH")throw r;n=null}
 c.turnLog.push({turn:"record",role:"record",vendor:$?c.roles.record.vendor:"claude",ok:!!n});return{recorded:true,saved:n&&
-n.saved||"",error:n?n.error||"":"the record agent failed",notes:c.processNotes,markdown:""}}const A={type:"string"};const xa=[
+n.saved||"",error:n?n.error||"":"the record agent failed",notes:c.processNotes,markdown:""}}const A={type:"string"};const Ra=[
 "testing","implementation","internal design"];const yt={type:"object",properties:{outcome:A,purpose:A,scope:A,nonGoals:A,
 acceptanceExamples:{type:"array",items:A},verification:A,delegated:{type:"array",items:A}}};const Me={brief:yt,planMissing:A};
-const yr={type:"object",properties:{id:A,question:A,answer:A}};const Ra={type:"object",properties:{version:{type:"intege\
+const yr={type:"object",properties:{id:A,question:A,answer:A}};const ja={type:"object",properties:{version:{type:"intege\
 r"},state:A,brief:yt,decisions:{type:"array",items:yr}}};const wt={type:"object",properties:{question:A,wording:A,outcomeA:A,
-outcomeB:A,evidence:A,recommendation:A,changes:A}};const ja={type:"object",properties:{id:A,status:{type:"string",enum:Jt},
+outcomeB:A,evidence:A,recommendation:A,changes:A}};const Aa={type:"object",properties:{id:A,status:{type:"string",enum:Jt},
 reason:A}};const wr={type:"array",items:{type:"object",properties:{title:A,task:A}}};const vr="For each, give the compet\
 ing outcomes, evidence considered, a recommended answer and what the answer changes. Write the question, both outcomes, \
 the recommendation and what changes for the user who asked, in their terms: what they would see, receive or be able to d\
 o. Name internal components, roles or mechanisms only where the user's own wording does. Do not ask about testing, imple\
 mentation, internal design, preferences or speculative cases. There is no completeness checklist.";function Le(){return c.
-workflowName==="brief"}function Aa(){return c.roles?.intake||!c.roles?.setup?"intake":"setup"}function Fe(e,t,n){return M(
-t+"\n\n"+Bi(c),{label:e,phase:"Brief",model:"opus",effort:"medium",schema:x({type:"object",properties:n})},Aa())}function vt(e,t=false){
+workflowName==="brief"}function Ta(){return c.roles?.intake||!c.roles?.setup?"intake":"setup"}function Fe(e,t,n){return M(
+t+"\n\n"+Hi(c),{label:e,phase:"Brief",model:"opus",effort:"medium",schema:x({type:"object",properties:n})},Ta())}function vt(e,t=false){
 if($)return"Return briefFile as an empty string. The runner saves the file.";const n=t?"STATE":"settled";const r=e==="he\
 ld";return`Write the object you return in brief as UTF-8 JSON to a temporary file with the file tool. Save it by running\
  this helper, substituting the quoted temporary file path for FILE${t?" and provisional for STATE if questions survive, \
@@ -2712,24 +2717,24 @@ Copy the printed briefFile and document.brief exactly. On helper failure leave b
 const i={version:1,state:t,brief:e,decisions:n};const o=$?await $.brief({document:i}):{document:i,briefFile:r};return bt(
 o,t)}function bt(e,t){const n=e?.document;const r=t==="settled"?"/BRIEF.json":"/BRIEF.provisional.json";if(typeof e?.briefFile!==
 "string"||!e.briefFile.startsWith("/")||!e.briefFile.endsWith(r)||!ze(n,t))return X(c,"failed",e?.error||"Factory could \
-not read or save a valid goal brief.");const i=H(c);i.brief={...n,brief:{...n.brief,delegated:Ta(n.brief.delegated)}};i.
-briefFile=e.briefFile;return null}function Ta(e){const t=xa.filter(n=>!e.some(r=>r.trim().toLowerCase().startsWith(n)));
+not read or save a valid goal brief.");const i=H(c);i.brief={...n,brief:{...n.brief,delegated:Ia(n.brief.delegated)}};i.
+briefFile=e.briefFile;return null}function Ia(e){const t=Ra.filter(n=>!e.some(r=>r.trim().toLowerCase().startsWith(n)));
 return[...e,...t]}function $r(e){return he(e?.brief)&&Array.isArray(e.questions)&&e.questions.every(t=>t&&Object.keys(wt.
-properties).every(n=>B(t[n]))&&t.outcomeA.trim()!==t.outcomeB.trim())}function Ia(e){const t=e.raw.criteria;return!!e.context||
-e.plan.length>0||ce.includes(e.raw.mode)||(Array.isArray(t)?t.length>0:!!String(t||"").trim())}async function Ca(){const e=c.
+properties).every(n=>B(t[n]))&&t.outcomeA.trim()!==t.outcomeB.trim())}function Ca(e){const t=e.raw.criteria;return!!e.context||
+e.plan.length>0||ce.includes(e.raw.mode)||(Array.isArray(t)?t.length>0:!!String(t||"").trim())}async function Da(){const e=c.
 raw;if(!H(c))c.goal={};if(e.brief===false)return null;if(e.brief!==void 0){if(typeof e.brief!=="string"||!e.brief.startsWith(
-"/"))return X(c,"failed","brief must be false or an absolute path to a settled brief.");if(c.factory&&!Ia(c)){if($)return bt(
+"/"))return X(c,"failed","brief must be false or an absolute path to a settled brief.");if(c.factory&&!Ca(c)){if($)return bt(
 await $.brief({source:e.brief}),"settled");return null}if($){const n=await $.brief({source:e.brief});const r=bt(n,"settl\
-ed");if(r)return r;return await $t(Ze(c),"","")}return await $t(null,e.brief,"")}const t=Yi(c.task);if(t){const n=t.title||
+ed");if(r)return r;return await $t(Ze(c),"","")}return await $t(null,e.brief,"")}const t=Ki(c.task);if(t){const n=t.title||
 v(t.brief.outcome,100);H(c).ticketTitle=n;return await $t({version:1,state:"settled",brief:t.brief,decisions:t.decisions},
-"",n)}return await Da()}async function Da(){phase("Brief");const e=Le();const t=await Fe("brief shape","Shape the reques\
+"",n)}return await Ea()}async function Ea(){phase("Brief");const e=Le();const t=await Fe("brief shape","Shape the reques\
 ted goal into a short brief. State the user-visible outcome and its purpose, scope and non-goals, concrete acceptance ex\
 amples and the observable evidence that would verify delivery. Delegate testing, implementation and internal design expl\
 icitly. Do not ask the user questions or decide a tier."+(e?' Give the ticket a short title in title. If the text names \
 no outcome anyone could deliver, say why in notActionable and return your best draft; otherwise return notActionable as \
 "".':""),e?{...Me,title:A,notActionable:A}:Me);if(t?.planMissing)return $e(c,t.planMissing,null);if(e&&B(t?.notActionable))
-return Ea(t.notActionable);if(!he(t?.brief))return X(c,"failed","The shaper returned no usable goal brief.");if(e)H(c).ticketTitle=
-B(t.title)?v(t.title,100):Vi(c.task);const n=await Fe("brief challenge",`Independently challenge the draft against the o\
+return Oa(t.notActionable);if(!he(t?.brief))return X(c,"failed","The shaper returned no usable goal brief.");if(e)H(c).ticketTitle=
+B(t.title)?v(t.title,100):zi(c.task);const n=await Fe("brief challenge",`Independently challenge the draft against the o\
 riginal wording. Try to show two plausible outcomes the wording permits that the user would judge differently. Quote the\
  wording, spell out both outcomes and what changes for delivery or acceptance. First try to settle each difference from \
 repository evidence: read the relevant code, docs, git log, retros and available issues. Correct the draft where evidenc\
@@ -2763,12 +2768,12 @@ Return all and only unresolved what/why differences in questions. ${vr} Return [
 ${kr}`:""}
 ${i}
 ${vt("held",true)}${$?"":"\nCopy the printed document.decisions into savedDecisions."}`,{...Me,questions:{type:"array",items:wt},
-decisionReview:{type:"array",items:ja},briefFile:A,...t?{document:Ra}:{},...$?{}:{savedDecisions:{type:"array",items:yr}},
+decisionReview:{type:"array",items:Aa},briefFile:A,...t?{document:ja}:{},...$?{}:{savedDecisions:{type:"array",items:yr}},
 ...r?{split:wr}:{}});if(o?.planMissing)return $e(c,o.planMissing,null);const s=t?o?.document:e;if(t&&!ze(s,"settled"))return X(
-c,"failed","Factory could not read or save a valid goal brief.");const a=s.decisions;const d=$r(o)?Qi(a,o.decisionReview):
+c,"failed","Factory could not read or save a valid goal brief.");const a=s.decisions;const d=$r(o)?Xi(a,o.decisionReview):
 null;if(!d)return X(c,"failed","The brief re-check returned no usable verdict.");const u=H(c);u.droppedDecisions=o.decisionReview.
 filter(l=>l.status!=="holds");return await xr(o,a,d,o.questions,o.briefFile)}async function xr(e,t,n,r,i){const o=Le()?"\
-G":"B";const s=zi(t,o,r.length);const a=r.map((p,y)=>({...p,id:s[y],kind:"brief"}));if(Le())H(c).split=Array.isArray(e.split)?
+G":"B";const s=Qi(t,o,r.length);const a=r.map((p,y)=>({...p,id:s[y],kind:"brief"}));if(Le())H(c).split=Array.isArray(e.split)?
 e.split.filter(p=>p&&B(p.title)&&B(p.task)):[];const d=await br(e.brief,a.length?"provisional":"settled",n,i);if(d)return d;
 const u=p=>JSON.stringify((Array.isArray(p)?p:[]).map(y=>[y?.id,y?.question,y?.answer]));if(!$&&e.savedDecisions!==void 0&&
 u(e.savedDecisions)!==u(n))return X(c,"failed","The saved goal brief does not keep exactly the carried decisions that ho\
@@ -2786,11 +2791,11 @@ User decisions: ${JSON.stringify(l)}
 ${vt(l)}`,{brief:yt,briefFile:A});if(!he(g?.brief))return X(c,"failed","The shaper returned no usable answered brief.");
 const w=await br(g.brief,"settled",l,g.briefFile);if(!w){const p=new Set(l.map(y=>y.id));c.raw={...c.raw,clarifications:c.
 raw.clarifications.filter(y=>!p.has(y?.id))};c.clarifications=c.clarifications.filter(y=>!p.has(y.id));if(c.pairOptions)
-c.pairOptions={...c.pairOptions,answers:c.pairOptions.answers.filter(y=>!p.has(y?.id))}}return w}function Ea(e){return{status:"\
+c.pairOptions={...c.pairOptions,answers:c.pairOptions.answers.filter(y=>!p.has(y?.id))}}return w}function Oa(e){return{status:"\
 not-actionable",task:c.task,reason:v(e,600),forTheOrchestrator:`The text names no outcome anyone could deliver: ${v(e,600)}\
  Tell the writer what is missing and groom again once the ticket says what it should achieve.`}}async function Rr(){if(!I(
 c))c.pair.stage="code";c.runnerBaseline=!!$;const e=[c.pairOptions.author,c.pairOptions.reviewer].find(i=>i.vendor==="cl\
-aude");const t=e?e.model:"haiku";for(;;){const i=await Ma();if(i)return i;const o=await Pa();if(o===null)break;if(o!==true)
+aude");const t=e?e.model:"haiku";for(;;){const i=await La();if(i)return i;const o=await Ma();if(o===null)break;if(o!==true)
 return o}const n=c.pair;log(`pair: ${c.pairOptions.author.name} authors; ${c.pairOptions.reviewer.name} reviews; budget ${c.
 pairOptions.maxReviews} reviews${I(c)?`, the design asking the user after ${c.pairOptions.maxDesignReviews}`:"; no desig\
 n stage"}`);while(n.reviews.length<W(c)){let g=function(){n.approvedDesign=n.design;n.approvedContract=JSON.parse(JSON.stringify(
@@ -2800,72 +2805,72 @@ if(m){n.author=o;c.notes.push(`${i}: ${m} Requested one author correction.`);i+=
 stage==="design"&&o?.status==="done"){n.author=o;n.design=o.design;n.testContract=o.testContract;const m=!o.design?.trim()?
 "The author returned no design.":Ae(c,n.testContract)||on(c,o);if(m){c.notes.push(`${i}: ${m} Requested one author corre\
 ction; no design approval was recorded.`);i+="-corrected";n.label=i;o=await we(i,m)}}if(!o){n.stop="The author turn fail\
-ed.";return T(c,"failed")}n.author=o;ys(c,o);nn(c,o.liveChecks,i);if(o.status==="done")break;n.stop=o.summary||"The auth\
+ed.";return T(c,"failed")}n.author=o;ws(c,o);nn(c,o.liveChecks,i);if(o.status==="done")break;n.stop=o.summary||"The auth\
 or could not continue.";if(o.status!=="needs-user"){un(c,"author",o.questions,i);return T(c,"blocked")}const f=await ae(
 "author",o.questions,i);if(f)return f;i+="-answered";n.label=i;o=await we(i)}jn(c,o);if(n.stage==="design"){if(!o.design?.
 trim()){n.stop="The author returned no design.";return T(c,"failed")}n.design=o.design;n.testContract=o.testContract;const f=Ae(
 c,n.testContract);if(f){n.stop=f;return T(c,"blocked")}D(Tn(c))}else{if(!I(c)){const k=wn(c,o);if(k){n.stop=k;return T(c,
 "blocked")}}n.replayMapping=o.replayMapping||[];const f=yn(c);if(f){n.stop=f;return T(c)}const m=await jr(i,t);if(m){n.stop=
 m;return T(c,"failed")}D(Tn(c))}phase(n.stage==="design"?"Review design":"Review code");const s=n.findings.length;const{
-review:a,error:d}=await Ar(i);if(d){n.stop=d;return T(c,a?"blocked":"failed")}D(no(c,a,s));const u=Ts(c,a);if(u.length){
+review:a,error:d}=await Ar(i);if(d){n.stop=d;return T(c,a?"blocked":"failed")}D(ro(c,a,s));const u=Is(c,a);if(u.length){
 n.stop=String(a.summary||"").trim()||"The reviewer found a conflict only the user can settle.";const f=await ae("reviewe\
-r",u,`review ${i}`);if(f)return f}const l=async()=>{let f=Z(c);if(f.state==="ready"&&Gs(c)){await Oa(i);f=Z(c);const m=f.
-state==="blocked"?Ys(c,i):null;if(m)D(`The lens findings came after the ${m.stage} stage's last review, so it gets one m\
+r",u,`review ${i}`);if(f)return f}const l=async()=>{let f=Z(c);if(f.state==="ready"&&Js(c)){await qa(i);f=Z(c);const m=f.
+state==="blocked"?Ks(c,i):null;if(m)D(`The lens findings came after the ${m.stage} stage's last review, so it gets one m\
 ore: ${W(c)} reviews in all${m.stage==="design"?`, ${De(c)} of them for the design`:""}.`)}return f};const h=()=>{if(n.stage===
-"code")return Ls(c)?Na(t):T(c,"done");g();return null};let w=await l();if(w.state==="ready"){const f=h();if(f)return f;continue}
+"code")return Fs(c)?Pa(t):T(c,"done");g();return null};let w=await l();if(w.state==="ready"){const f=h();if(f)return f;continue}
 if(n.stage==="code"&&ie(c).length){n.stop="Verification infrastructure failed, so another review of these bytes cannot a\
 dd evidence. Preserve this snapshot, repair the execution environment, and run the gate on it.";return T(c)}if(n.stage===
-"code"&&w.state==="incomplete"&&Ms(c)){n.stop="Implementation review passed; verification evidence remains incomplete. I\
-nspect final.readiness and measurement artifacts.";return T(c)}const p=Ps(c)?"stall":kn(c)?"design":n.reviews.length>=W(
-c)?"budget":null;const y=p&&kn(c)?"design":p;if(p&&Rn(c,"findings")&&await La(y,i)){w=await l();if(w.state==="ready"){const f=h();
+"code"&&w.state==="incomplete"&&Ls(c)){n.stop="Implementation review passed; verification evidence remains incomplete. I\
+nspect final.readiness and measurement artifacts.";return T(c)}const p=Ms(c)?"stall":kn(c)?"design":n.reviews.length>=W(
+c)?"budget":null;const y=p&&kn(c)?"design":p;if(p&&Rn(c,"findings")&&await Fa(y,i)){w=await l();if(w.state==="ready"){const f=h();
 if(f)return f;continue}if(y==="design"){const f=O(c).filter(m=>m.stage==="design").map(m=>m.id);D(`The implementation st\
 arts on the panel's rulings${f.length?`, with ${f.join(", ")} open for code review`:""}.`);g();continue}if(n.stage==="co\
 de"&&a.requiresDesignRevision&&I(c)){n.stage="design";n.approvedDesign="";n.approvedContract=null;n.lastReview=null}continue}
 if(p==="stall"){n.stop=O(c).length?"Review stalled: the artifact and unresolved findings did not change.":"Review stalle\
 d: the artifact and unmet criteria or verification results did not change.";return T(c)}if(p==="design"){n.stop=st(c);const f=`\
-Q${n.asked.length+1}`;const m=await ae("design",[{about:"none",question:Ks(c)}],`review ${i}`);if(m)return m;if(Vs(c,f)===
+Q${n.asked.length+1}`;const m=await ae("design",[{about:"none",question:Vs(c)}],`review ${i}`);if(m)return m;if(zs(c,f)===
 "implement"){const k=O(c).filter(q=>q.stage==="design").map(q=>q.id);D(`The implementation starts on the user's answer${k.
 length?`, with ${k.join(", ")} open for code review`:""}.`);g();continue}}if(n.stage==="code"&&a.requiresDesignRevision&&
 I(c)){n.stage="design";n.approvedDesign="";n.approvedContract=null;n.lastReview=null}}n.stop=`Review budget exhausted (${W(
-c)}); work remains unresolved.`;return T(c)}async function jr(e,t){const n=c.pair;phase("Verify");try{n.measurement=ls(c,
-$?await $.measure({run:c.run,seat:"A",label:e,replay:Ie(c)}):await M(To(c,e),{label:`measure ${e}`,phase:"Verify",schema:ir,
+c)}); work remains unresolved.`;return T(c)}async function jr(e,t){const n=c.pair;phase("Verify");try{n.measurement=hs(c,
+$?await $.measure({run:c.run,seat:"A",label:e,replay:Ie(c)}):await M(Io(c,e),{label:`measure ${e}`,phase:"Verify",schema:ir,
 model:t,effort:"low",copies:true},"checker"),ir)}catch(i){if(Ne(i))throw i;n.measurement={status:"error",error:String(i?.
 message||i)}}const r=n.measurement;if(!r||r.status!=="done"||!/^[0-9a-f]{40,64}$/.test(r.snapshot?.tree||"")||r.snapshot.
 ref!==`refs/council/${c.run.runId}/A-${e}`||r.snapshot.diff!==`${c.run.room}/${e}/A.diff`||r.suite?.ran&&String(r.suite.
 command||"").trim()!==c.verify)return r?.error||"Snapshot verification failed to produce evidence.";return null}async function Ar(e){
-const t=c.pair;const n=(o,s)=>{ms(c,o);const a=t.stage==="design"||Te(c)?Ns(c,o):[];if(a.length)c.notes.push(`review ${s}\
+const t=c.pair;const n=(o,s)=>{gs(c,o);const a=t.stage==="design"||Te(c)?Ps(c,o):[];if(a.length)c.notes.push(`review ${s}\
 : dropped rejecting checks that do not cover the challenged criterion (${a.join("; ")}).`);return o};let r=n(await Cr(e),
-e);let i=bn(c,r);if(i&&r?.complete===true&&r.version===V(c)&&gs(c,r)){c.notes.push(`review ${e}: ${i} Requested one revi\
+e);let i=bn(c,r);if(i&&r?.complete===true&&r.version===V(c)&&ys(c,r)){c.notes.push(`review ${e}: ${i} Requested one revi\
 ewer correction; the invalid review changed no findings.`);r=n(await Cr(`${e}-corrected`,{error:i,review:r}),`${e}-corre\
-cted`);i=bn(c,r)}return{review:r,error:i}}async function Oa(e){const t=rt(c),n=[];phase(c.pair.stage==="design"?"Review \
-design":"Review code");for(const i of t)n.push(await qa(i,e));const r=Js(c,t.map((i,o)=>({seat:i,res:n[o]||null})),e);for(const i of r)
-D(Us(c,i))}function qa(e,t){const n=`${t}-${e.lens}`,r=`${c.run.runDir}/snap/pair-review-${n}`;const i=jo(c,e,n,r);const o=c.
+cted`);i=bn(c,r)}return{review:r,error:i}}async function qa(e){const t=rt(c),n=[];phase(c.pair.stage==="design"?"Review \
+design":"Review code");for(const i of t)n.push(await Na(i,e));const r=Us(c,t.map((i,o)=>({seat:i,res:n[o]||null})),e);for(const i of r)
+D(Ys(c,i))}function Na(e,t){const n=`${t}-${e.lens}`,r=`${c.run.runDir}/snap/pair-review-${n}`;const i=Ao(c,e,n,r);const o=c.
 pair.stage==="design"?"Review design":"Review code",s=`review ${t} ${e.lens}`;if(e.vendor==="claude"&&!$)return M(i,{label:s,
 phase:o,schema:rr,model:e.model,effort:e.effort},"reviewer",e.name);return te({key:`review-${n}`,threadKey:`review-${n}`,
 configKey:`pair-lens-${e.lens}`,fresh:true,vendor:e.vendor,model:e.model,effort:e.effort,role:"reviewer",who:e.name,sandbox:"\
 workspace-write",cwd:r,writable:[`${c.run.room}/review-${n}`,`${c.run.runDir}/jobs`,`${c.run.runDir}/logs`],timeoutKind:"\
-audit",checkout:`A-${_(c)}`},i,rr,s,o)}async function Na(e){const t=c.pair,n="pair-polish";Fs(c);D(`Only minor findings \
-are open (${t.polish.minors.join(", ")}), so ${c.pairOptions.author.name} gets one polish pass.`);const r=l=>{_s(c,l);if(l)
+audit",checkout:`A-${_(c)}`},i,rr,s,o)}async function Pa(e){const t=c.pair,n="pair-polish";_s(c);D(`Only minor findings \
+are open (${t.polish.minors.join(", ")}), so ${c.pairOptions.author.name} gets one polish pass.`);const r=l=>{Ws(c,l);if(l)
 D(`The polish pass was set aside (${R(l,240)}); the result is the snapshot reviewed in ${t.polish.from.label}.`);return T(
 c,"done")};t.label=n;phase("Polish");const i=await we(n);if(!i)return r("the author turn failed");if(i.status!=="done")return r(
 `the author returned ${i.status}: ${v(i.summary,200)||"no reason given"}`);t.author=i;jn(c,i);const o=await jr(n,e);if(o)
-return r(`its measurement failed: ${v(o,200)}`);D(Ws(c));phase("Review code");const s=t.findings.length;const{review:a,error:d}=await Ar(
-n);if(d)return r(`its check did not count: ${v(d,200)}`);D(Bs(c,a,s));const u=Z(c);return r(u.state==="ready"?"":v([...u.
-blocked,...u.incomplete,...u.infrastructure][0]||`readiness ${u.state}`,240))}async function Pa(){const e=c.specReviewers[0],
-t=c.pair;if(!e)return null;phase("Spec");const n=t.spec.passes.length?`spec-${t.spec.passes.length+1}`:"spec";const r=go(
+return r(`its measurement failed: ${v(o,200)}`);D(Bs(c));phase("Review code");const s=t.findings.length;const{review:a,error:d}=await Ar(
+n);if(d)return r(`its check did not count: ${v(d,200)}`);D(Hs(c,a,s));const u=Z(c);return r(u.state==="ready"?"":v([...u.
+blocked,...u.incomplete,...u.infrastructure][0]||`readiness ${u.state}`,240))}async function Ma(){const e=c.specReviewers[0],
+t=c.pair;if(!e)return null;phase("Spec");const n=t.spec.passes.length?`spec-${t.spec.passes.length+1}`:"spec";const r=yo(
 c);const i=e.vendor==="claude"&&!$?await M(r,{label:n,phase:"Spec",schema:er,model:e.model,effort:e.effort},"spec",e.name):
 await te({key:n,threadKey:n,configKey:"pair-spec",fresh:true,vendor:e.vendor,model:e.model,effort:e.effort,role:"spec",who:e.
-name,sandbox:"read-only",cwd:c.run.repoRoot,writable:[],timeoutKind:"spec"},r,er,n,"Spec");const o=ks(c,i,n);if(!i)c.notes.
-push(`The spec review (${n}, ${e.name}) returned nothing; the criteria stand as setup wrote them.`);D(js(c,o));const s=t.
+name,sandbox:"read-only",cwd:c.run.repoRoot,writable:[],timeoutKind:"spec"},r,er,n,"Spec");const o=xs(c,i,n);if(!i)c.notes.
+push(`The spec review (${n}, ${e.name}) returned nothing; the criteria stand as setup wrote them.`);D(As(c,o));const s=t.
 spec.findings.filter(d=>d.pass===n&&d.to==="user");if(!s.length)return null;o.stopped=true;s.forEach((d,u)=>{d.asked=`Q${t.
 asked.length+u+1}`});t.stop=`The spec review found ${s.length===1?"a conflict":"conflicts"} in the criteria that only th\
-e user can settle.`;const a=await ae("spec",s.map(d=>({about:xs(c,d),question:Rs(d)})),n);if(a)return a;c.notes.push(`${n}\
+e user can settle.`;const a=await ae("spec",s.map(d=>({about:Rs(c,d),question:js(d)})),n);if(a)return a;c.notes.push(`${n}\
 : setup runs again with ${t.decisions.some(d=>d.by==="panel"&&s.some(u=>u.asked===d.id))?"the answers":"the user's answe\
 rs"}, in a new run; remove ${c.run.runDir} with dark-factory cleanup --run-dir ${b(c.run.runDir)} --all once this run is\
- delivered.`);t.setupAttempt++;return true}async function Ma(){phase("Setup");let e;for(;;){const i=!c.pair.setupAttempt?
-"setup":`setup-answered${c.pair.setupAttempt>1?`-${c.pair.setupAttempt}`:""}`;e=await M(ho(c),{label:i,phase:"Setup",schema:la,
+ delivered.`);t.setupAttempt++;return true}async function La(){phase("Setup");let e;for(;;){const i=!c.pair.setupAttempt?
+"setup":`setup-answered${c.pair.setupAttempt>1?`-${c.pair.setupAttempt}`:""}`;e=await M(po(c),{label:i,phase:"Setup",schema:ha,
 model:c.roles.setup.model,effort:"medium"},"setup");if(e?.status==="needs-plan")return $e(c,e.planMissing,e.runDir);if(e?.
-status==="preflight")return ji(c,e.preflight);if(e?.status==="needs-commit"){c.pair.stop=hs(e.error);return T(c)}if(e?.status!==
+status==="preflight")return ji(c,e.preflight);if(e?.status==="needs-commit"){c.pair.stop=ps(e.error);return T(c)}if(e?.status!==
 "needs-user")break;c.pair.stop=e.error||"Setup found conflicting requirements.";const o=await ae("setup",e.questions,i);
 if(o)return o;c.pair.setupAttempt++}if(!e||e.status==="error"||!e.runDir||!e.runId||!e.repoRoot||!/^[0-9a-f]{40,64}$/.test(
 e.head||"")){c.pair.stop=e?.error||"Setup did not return a run.";return T(c,"failed")}c.run={runId:e.runId,runDir:e.runDir,
@@ -2875,7 +2880,7 @@ rktrees based on HEAD. Commit or stash them, or explicitly set allowDirty.";retu
 e.repositoryNotes||"";c.verify=String(e.verify||"").trim();if(!$){c.baselineOk=!c.verify||!!e.baselinePasses;c.baselineNote=
 c.baselineOk?"":v(e.baselineNote,300)||"no reason given"}c.refs=(e.refs||[]).filter(i=>i.path?.startsWith(`${c.run.runDir}\
 /refs/`));const t=mi(c,c.criteria,c.verify);if(!c.criteria.length||new Set(c.criteria.map(i=>i.id)).size!==c.criteria.length||
-c.criteria.some(i=>!i.id||!i.text)||c.refs.length!==(e.refs||[]).length||Hi(c)<c.plan.length||t.length){c.pair.stop=`Set\
+c.criteria.some(i=>!i.id||!i.text)||c.refs.length!==(e.refs||[]).length||Gi(c)<c.plan.length||t.length){c.pair.stop=`Set\
 up omitted criteria, reference snapshots, or the requested verification command${t.length?`: it dropped ${t.join("; ")}`:
 ""}.`;return T(c)}c.pair.liveChecks=[];nn(c,e.liveChecks,"setup");const n=(e.unverifiable||[]).filter(i=>String(i?.criterion||
 "").trim());const r=n.filter(i=>i.origin!=="written");for(const i of n.filter(o=>o.origin==="written"))c.repositoryNotes=
@@ -2890,52 +2895,52 @@ about:s.criterion,question:`${s.criterion}${i(s.criterion)?` ("${v(i(s.criterion
 if(!c.criteria.length){const s=c.pair.decisions.some(a=>a.kind==="criterion"&&a.drop&&a.by==="panel")?c.pair.decisions.some(
 a=>a.kind==="criterion"&&a.drop&&a.by!=="panel")?"The panel and the user":"The panel":"The user";c.pair.stop=`${s} dropp\
 ed every acceptance criterion, so the run has nothing to check.`;return T(c)}}if($){let i=null;if(c.verify){try{i=await $.
-measure({run:c.run,seat:"A",label:"base"})}catch(o){if(Ne(o))throw o;i={status:"error",error:String(o?.message||o)}}}fs(
-c,i)}D(to(c));return null}async function ae(e,t,n){const r=c.pair;let i=un(c,e,t,n);r.overrules=[];const o=r.decisions.filter(
+measure({run:c.run,seat:"A",label:"base"})}catch(o){if(Ne(o))throw o;i={status:"error",error:String(o?.message||o)}}}ms(
+c,i)}D(no(c));return null}async function ae(e,t,n){const r=c.pair;let i=un(c,e,t,n);r.overrules=[];const o=r.decisions.filter(
 h=>h.by==="panel").map(h=>h.id);if(!i.length)return T(c,"needs-user");if(e!=="design"&&e!=="setup"&&Rn(c,"questions")){i=
-await Fa(i,n,e);if(!i.length)return null}D(ro(c,e,i));const s=i[0].id,a=c.run?_(c):"base",d=!$&&!!c.run;const u=(h,g)=>M(
-h,{label:`${g} ${s}`,phase:"Stop",schema:fa,model:"haiku",effort:"low",copies:true},"checker");if(d){const h=await u(Io(
+await _a(i,n,e);if(!i.length)return null}D(io(c,e,i));const s=i[0].id,a=c.run?_(c):"base",d=!$&&!!c.run;const u=(h,g)=>M(
+h,{label:`${g} ${s}`,phase:"Stop",schema:ma,model:"haiku",effort:"low",copies:true},"checker");if(d){const h=await u(Co(
 c,s,a),"stop");if(h?.status!=="ok"){c.notes.push(`stop ${s}: the stop was not recorded (${v(h?.reason||"the transport re\
-turned nothing",300)}), so it cannot continue in place.`);r.fallback=true;return T(c,"needs-user")}}const l=Ds(c,o);r.resumable=
+turned nothing",300)}), so it cannot continue in place.`);r.fallback=true;return T(c,"needs-user")}}const l=Es(c,o);r.resumable=
 true;if(l.state!=="answered")$?.commitHandled?.();if(l.state==="unanswered")return T(c,"needs-user");if(l.state==="incom\
-plete"){r.stop=Cs(l,r.questions);r.skipRetro=true;return T(c,"needs-user")}r.resumable=false;if(d){const h=await u(Co(c,
-s,a,Es(c,[...l.answered,...r.overrules||[]])),"resume-check");if(h?.status!=="ok"){r.stop=`The run cannot continue past ${s}\
+plete"){r.stop=Ds(l,r.questions);r.skipRetro=true;return T(c,"needs-user")}r.resumable=false;if(d){const h=await u(Do(c,
+s,a,Os(c,[...l.answered,...r.overrules||[]])),"resume-check");if(h?.status!=="ok"){r.stop=`The run cannot continue past ${s}\
 : ${v(h?.reason||"the resume check returned nothing",400)}`;r.fallback=true;return T(c,"blocked")}}nt(c,l.answered);D(`T\
-he user answered ${i.map(h=>h.id).join(", ")}; the run continues.`);return null}async function La(e,t){const n=c.pair,r=pe(
+he user answered ${i.map(h=>h.id).join(", ")}; the run continues.`);return null}async function Fa(e,t){const n=c.pair,r=pe(
 c).map(s=>s.id);phase("Panel");const i=[];for(const[s,a]of c.panel.entries())i.push(await kt(a,`${n.stage}-${s+1}`,{kind:e,
-ids:r}));const o={kind:e,stage:n.stage,label:t,ok:i.every(Boolean),rulings:[],grant:0};if(o.ok){o.rulings=Xs(c,r,i);Zs(c,
-o.rulings,t);o.grant=Ss(c)}else c.notes.push(`The panel on ${t} returned no ruling from ${c.panel.filter((s,a)=>!i[a]).map(
+ids:r}));const o={kind:e,stage:n.stage,label:t,ok:i.every(Boolean),rulings:[],grant:0};if(o.ok){o.rulings=Zs(c,r,i);Ss(c,
+o.rulings,t);o.grant=eo(c)}else c.notes.push(`The panel on ${t} returned no ruling from ${c.panel.filter((s,a)=>!i[a]).map(
 s=>s.name).join(" and ")}; the run stops as it would without the panel.`);n.arbitrations.push(o);D(Cn(c,o));return o.ok?
-o:null}async function Fa(e,t,n){const r=c.pair,[i,o]=c.panel,s=e[0].id,a=r.stop;phase("Panel");const d=await kt(i,`${s}-\
+o:null}async function _a(e,t,n){const r=c.pair,[i,o]=c.panel,s=e[0].id,a=r.stop;phase("Panel");const d=await kt(i,`${s}-\
 propose`,{questions:e});const u=d&&await kt(o,`${s}-check`,{questions:e,check:true,proposal:d.answers||[]});const{answered:l,
-left:h}=d&&u?eo(c,e,d,u):{answered:[],left:e.map(p=>({...p,why:"the panel returned no usable answer",proposed:""}))};const{
-user:g,panel:w}=h.length?Os(c,e,l):{user:[],panel:l};r.overrules=g;r.arbitrations.push({kind:"questions",stage:r.stage,label:t,
+left:h}=d&&u?to(c,e,d,u):{answered:[],left:e.map(p=>({...p,why:"the panel returned no usable answer",proposed:""}))};const{
+user:g,panel:w}=h.length?qs(c,e,l):{user:[],panel:l};r.overrules=g;r.arbitrations.push({kind:"questions",stage:r.stage,label:t,
 ok:!!(d&&u),answered:w.map(p=>p.id),...g.length?{overruled:g.map(p=>p.id)}:{},left:h.map(({id:p,why:y,proposed:f})=>({id:p,
 why:y,proposed:f}))});if(w.length)nt(c,w,"panel");if(g.length)nt(c,g);r.questions=e.filter(p=>h.some(y=>y.id===p.id));if(r.
 questions.length)r.stop=a;D(`${In(c,n)} asked ${e.map(p=>p.id).join(", ")}; the panel ${l.length?`answered ${l.map(p=>`${p.
 id} (${R(p.answer,160)})`).join("; ")}`:"settled none of the questions"}${h.length?`${l.length?"; it left":", leaving"} ${h.
 map(p=>p.id).join(", ")} for the user`:"; the run continues"}${g.length?`; the user's own answer overrules it on ${g.map(
 p=>p.id).join(", ")}`:""}.`);return r.questions}function kt(e,t,n){const r=`arbiter-${t}`,i=`${c.run.runDir}/snap/pair-r\
-eview-${r}`;const o=Oo(c,e,r,i,n),s=`panel ${t}: ${e.key}`;if(e.vendor==="claude"&&!$)return M(o,{label:s,phase:"Panel",
+eview-${r}`;const o=qo(c,e,r,i,n),s=`panel ${t}: ${e.key}`;if(e.vendor==="claude"&&!$)return M(o,{label:s,phase:"Panel",
 schema:sr,model:e.model,effort:e.effort},"panel",e.name);return te({key:r,threadKey:r,configKey:`pair-arbiter-${Sr(c,e)}`,
 fresh:true,vendor:e.vendor,model:e.model,effort:e.effort,role:"panel",who:e.name,sandbox:"workspace-write",cwd:i,writable:[
 `${c.run.room}/${r}`,`${c.run.runDir}/jobs`,`${c.run.runDir}/logs`],timeoutKind:"panel",checkout:`A-${_(c)}`},o,sr,s,"Pa\
-nel")}function D(e){ya(e,"pair: ")}async function Tr(e){if(!c.run||!c.factory&&!c.retro||c.pair.skipRetro)return e;const t=e.
-final.readiness;phase(_t(c,{ready:t})?"Retro":"Record");const n=await $a({outcome:null,W:null,endorsements:[],fixPass:false,
+nel")}function D(e){wa(e,"pair: ")}async function Tr(e){if(!c.run||!c.factory&&!c.retro||c.pair.skipRetro)return e;const t=e.
+final.readiness;phase(_t(c,{ready:t})?"Retro":"Record");const n=await ka({outcome:null,W:null,endorsements:[],fixPass:false,
 ready:t,audit:null,reportMd:e.report.markdown});return{...e,retro:n,forTheOrchestrator:e.forTheOrchestrator+(n&&n.markdown?
-" Last, show retro.markdown as it is: notes on the workflow, not the user's project.":"")}}async function Ir(e){if(!oo(c,
-e))return e;const t=c.seats[0],n=c.auditors[0],r="pair-rethink";phase("Rethink");const i=qo(c,e);const o=t.vendor==="cla\
+" Last, show retro.markdown as it is: notes on the workflow, not the user's project.":"")}}async function Ir(e){if(!ao(c,
+e))return e;const t=c.seats[0],n=c.auditors[0],r="pair-rethink";phase("Rethink");const i=No(c,e);const o=t.vendor==="cla\
 ude"&&!$?await M(i,{label:r,phase:"Rethink",schema:or,model:t.model,effort:t.effort},"author",t.name):await te({key:r,threadKey:"\
 pair-author",configKey:"pair-author",fresh:false,vendor:t.vendor,model:t.model,effort:t.effort,role:"author",who:t.name,
 sandbox:"workspace-write",cwd:t.wt,writable:[c.run.room,`${c.run.runDir}/jobs`,`${c.run.runDir}/logs`],timeoutKind:"solv\
 e"},i,or,r,"Rethink");let s=null;if(o){delete o.process;D(`${t.name} looked back on the build: ${o.recommendation}${o.rebuild?
-", and build it again":""}.`);const u=`${c.run.runDir}/snap/pair-review-rethink`,l=No(c,o,u);s=n.vendor==="claude"&&!$?await M(
+", and build it again":""}.`);const u=`${c.run.runDir}/snap/pair-review-rethink`,l=Po(c,o,u);s=n.vendor==="claude"&&!$?await M(
 l,{label:"review rethink",phase:"Rethink",schema:ar,model:n.model,effort:n.effort},"reviewer",n.name):await te({key:"rev\
 iew-rethink",threadKey:"review-rethink",configKey:"pair-reviewer",fresh:true,vendor:n.vendor,model:n.model,effort:n.effort,
 role:"reviewer",who:n.name,sandbox:"workspace-write",cwd:u,writable:[`${c.run.room}/review-rethink`,`${c.run.runDir}/job\
 s`,`${c.run.runDir}/logs`],timeoutKind:"audit",checkout:`A-${_(c)}`},l,ar,"review rethink","Rethink");if(!s)c.notes.push(
 "The challenge of the implementation retro failed; the retro stands unchecked and recommends no rebuild.")}else c.notes.
-push("The implementation retro failed; the result is as the review left it.");const a=co(c,o,s);if(s)D(`${n.name} challe\
+push("The implementation retro failed; the result is as the review left it.");const a=uo(c,o,s);if(s)D(`${n.name} challe\
 nged the retro: ${s.recommendation}${s.rebuild?", and build it again":""}. Verdict: ${a.recommendation}${a.rebuild?"; bu\
 ild it twice":""}.`);const d=` Show the "Implementation retro" section from report.markdown as it is: what the author wo\
 uld do differently, and the challenger's view.`+(a.rebuild?` Both recommend building it again, from the new spec in reth\
@@ -2945,16 +2950,16 @@ the attached spec says" and plan: [rethink.briefFile], and reads this run's test
 o results with the user before delivering either.`:"");return{...e,rethink:a,report:{...e.report,markdown:`${e.report.markdown}\
 
 
-${a.markdown}`},forTheOrchestrator:e.forTheOrchestrator+d}}function we(e,t=""){const n=c.seats[0],r=yo(c,e,t);const i=c.
+${a.markdown}`},forTheOrchestrator:e.forTheOrchestrator+d}}function we(e,t=""){const n=c.seats[0],r=wo(c,e,t);const i=c.
 pair.stage==="design"?"Design":"Implement";if(n.vendor==="claude"&&!$)return M(r,{label:e,phase:i,schema:nr,model:n.model,
 effort:n.effort},"author",n.name);return te({key:e,threadKey:"pair-author",configKey:"pair-author",fresh:false,vendor:n.
 vendor,model:n.model,effort:n.effort,role:"author",who:n.name,sandbox:"workspace-write",cwd:n.wt,writable:[c.run.room,`${c.
 run.runDir}/jobs`,`${c.run.runDir}/logs`],timeoutKind:"solve"},r,nr,e,i)}function Cr(e,t=null){const n=c.auditors[0];const r=`${c.
-run.runDir}/snap/pair-review-${e}`;const i=vo(c,e,r,t);const o=c.pair.stage==="design"?"Review design":"Review code";if(n.
+run.runDir}/snap/pair-review-${e}`;const i=bo(c,e,r,t);const o=c.pair.stage==="design"?"Review design":"Review code";if(n.
 vendor==="claude"&&!$)return M(i,{label:`review ${e}`,phase:o,schema:ee,model:n.model,effort:n.effort},"reviewer",n.name);
 return te({key:`review-${e}`,threadKey:`review-${e}`,configKey:"pair-reviewer",fresh:true,vendor:n.vendor,model:n.model,
 effort:n.effort,role:"reviewer",who:n.name,sandbox:"workspace-write",cwd:r,writable:[`${c.run.room}/review-${e}`,`${c.run.
-runDir}/jobs`,`${c.run.runDir}/logs`],timeoutKind:"audit",checkout:`A-${_(c)}`},i,ee,`review ${e}`,o)}function _a(){const e=o=>"\
+runDir}/jobs`,`${c.run.runDir}/logs`],timeoutKind:"audit",checkout:`A-${_(c)}`},i,ee,`review ${e}`,o)}function Wa(){const e=o=>"\
 '"+String(o).replace(/'/g,"'\\''")+"'";const{explain:t,...n}=c.raw;const r={...n,author:c.pairOptions.author.key,reviewer:c.
 pairOptions.reviewer.key};const i=`rm -f ARGS.out ARGS.log ARGS.exit; dark-factory-codex --workflow pair --brief --args-\
 file ARGS${c.raw.repo?" --cwd "+e(c.raw.repo):""}${se.cli.resume?" --resume "+e(se.cli.resume):""} < /dev/null > ARGS.ou\
@@ -2980,7 +2985,7 @@ It prints one line of JSON. Return that line exactly as the result string: don't
 RGS.out is empty or isn't JSON, set result to "" and put the exit code and the last 20 lines of ARGS.log in error.
 
 Do not read or change the repository, review the work, or interpret the outcome: a blocked or needs-user result is a res\
-ult, not a failure.`}async function Wa(){phase("Pair");const e=await agent(_a(),{model:"sonnet",label:"pair transport",schema:{
+ult, not a failure.`}async function Ba(){phase("Pair");const e=await agent(Wa(),{model:"sonnet",label:"pair transport",schema:{
 type:"object",properties:{result:{type:"string"},error:{type:"string"}},required:["result","error"],additionalProperties:false}});
 if(!e?.result)return{status:"failed",error:e?.error||"Pair transport returned no result."};let t;try{t=JSON.parse(e.result)}catch{
 return{status:"failed",error:"Pair transport returned output that is not the runner JSON.",output:e.result.slice(0,2e3)}}
@@ -2988,5 +2993,5 @@ if(t?.resumable===true&&typeof t.resumeSteps==="string"&&t.hostRunDir){const n=m
 t.questions:[],t.final?.post||null);const r=typeof t.forTheOrchestrator==="string"?t.forTheOrchestrator:"";t.forTheOrchestrator=
 r.includes(t.resumeSteps)?r.split(t.resumeSteps).join(n):`${n} ${r}`.trim();t.resumeSteps=n}return t}if(S){const e=await pr(
 async()=>{if(c.raw.explain)return Yt(c,hr());const n=await Tr(await Ir(await Rr()));return{...n,workflow:"factory",tier:c.
-factory.tier,strategy:"pair",factory:c.factory,retro:n.retro||null}});const t=Vo(e);return Ko(Wt(c,fr(e)),t)}if(!c.raw.explain&&
-se.cli)return await Wa();return Wt(c,await ba(async()=>c.raw.explain?Yt(c,hr()):await Ca()||Tr(await Ir(await Rr()))))
+factory.tier,strategy:"pair",factory:c.factory,retro:n.retro||null}});const t=zo(e);return Vo(Wt(c,fr(e)),t)}if(!c.raw.explain&&
+se.cli)return await Ba();return Wt(c,await $a(async()=>c.raw.explain?Yt(c,hr()):await Da()||Tr(await Ir(await Rr()))))

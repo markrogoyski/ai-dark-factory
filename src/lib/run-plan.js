@@ -9,7 +9,7 @@ function runPlanDefinition(S) {
   for (const key of Object.keys(S)) if (!['version', 'id', 'tasks', 'decisions', 'acceptance', 'limits', 'defaults', 'progress', 'groom'].includes(key)) fail(`unknown plan field: ${key}`)
   if (S.groom !== undefined && typeof S.groom !== 'boolean') fail('groom must be true or false')
   if (!Array.isArray(S.tasks) || !S.tasks.length) fail('tasks must be a nonempty array')
-  const allowed = new Set(['tier', 'strategy', 'pair', 'author', 'reviewer', 'maxReviews', 'maxDesignReviews', 'lenses', 'arbiter', 'seats', 'simple', 'roles', 'panel', 'spec', 'audit', 'repair', 'effort', 'context', 'plan', 'verify', 'rounds', 'retro', 'evidence'])
+  const allowed = new Set(['tier', 'strategy', 'pair', 'author', 'reviewer', 'maxReviews', 'maxDesignReviews', 'lenses', 'rethink', 'arbiter', 'seats', 'simple', 'roles', 'panel', 'spec', 'audit', 'repair', 'effort', 'context', 'plan', 'verify', 'rounds', 'retro', 'evidence'])
   const options = value => {
     if (value === undefined) return {}
     if (!object(value)) fail('task options must be an object')
@@ -27,16 +27,23 @@ function runPlanDefinition(S) {
     return { id: t.id, task: t.task.trim(), title: text(t.title) ? t.title.trim() : t.task.trim().split('\n')[0].slice(0,100),
       criteria: t.criteria, after: [...new Set(t.after || [])], workflow: t.workflow || 'factory', args: options(t.args) }
   })
-  // Pair's lenses run in a Pair task, or in a Factory task with strategy: "pair"; the council tiers
-  // and the final acceptance would drop them, so a plan that would is refused before any task runs.
+  // Pair's lenses and its implementation retro (rethink) run in a Pair task, or in a Factory task
+  // with strategy: "pair"; the council tiers and the final acceptance would drop them, so a plan
+  // that would is refused before any task runs.
   const given = v => v !== undefined && v !== false && v !== '' && !(Array.isArray(v) && !v.length)
   const lensed = o => given(o.lenses) || given(o.pair?.lenses)
+  const rethinks = o => o.rethink === true || o.pair?.rethink === true
   for (const t of tasks) {
     const o = { ...options(S.defaults), ...t.args }
     if (t.workflow === 'factory' && lensed(o) && o.lenses !== undefined && o.pair?.lenses !== undefined) fail(`${t.id}: give lenses once, as lenses or as pair: {lenses}`)
     if (t.workflow === 'factory' && lensed(o) && o.strategy !== 'pair') fail(`${t.id}: lenses run only in Pair: give the task workflow: "pair", or strategy: "pair" so Factory runs Pair`)
+    if ([o.rethink, o.pair?.rethink].some(v => v !== undefined && typeof v !== 'boolean')) fail(`${t.id}: rethink must be true or false`)
+    if (t.workflow === 'factory' && rethinks(o) && o.rethink !== undefined && o.pair?.rethink !== undefined) fail(`${t.id}: give rethink once, as rethink or as pair: {rethink}`)
+    if (t.workflow === 'factory' && rethinks(o) && o.strategy !== 'pair') fail(`${t.id}: rethink runs only in Pair: give the task workflow: "pair", or strategy: "pair" so Factory runs Pair`)
   }
   if (S.acceptance && lensed(options(S.acceptance.args))) fail('acceptance runs the council and takes no lenses')
+  // Even rethink: false: the acceptance council never takes the option.
+  if (S.acceptance) { const a = options(S.acceptance.args); if (a.rethink !== undefined || (object(a.pair) && a.pair.rethink !== undefined)) fail('acceptance runs the council and takes no rethink') }
   const visiting = new Set(), visited = new Set()
   const visit = task => {
     if (visiting.has(task.id)) fail('dependency cycle')
@@ -177,16 +184,17 @@ function runPlanBrief(S, task) {
   const spec = task.id === 'acceptance' ? false : options.spec && typeof options.spec === 'object' ? { ...options.spec, ask: true } : 'ask'
   const answer = answers.at(-1) || {}
   if (task.workflow === 'pair') {
-    // Pair takes retro (its process retro), so a plan's retro: false reaches it, and lenses, from
-    // lenses or from the pair: {lenses} a Factory task would read.
+    // Pair takes retro (its process retro), so a plan's retro: false reaches it, and lenses and
+    // rethink, from lenses and rethink or from the pair: {lenses, rethink} a Factory task would read.
     if (options.lenses === undefined && options.pair?.lenses !== undefined) options.lenses = options.pair.lenses
+    if (options.rethink === undefined && options.pair?.rethink !== undefined) options.rethink = options.pair.rethink
     for (const key of ['tier', 'strategy', 'pair', 'seats', 'simple', 'roles', 'panel', 'spec', 'audit', 'repair', 'rounds', 'evidence']) delete options[key]
   } else {
     for (const key of ['author', 'reviewer', 'maxReviews', 'maxDesignReviews']) delete options[key]
-    // The defaults' lenses are for the plan's Pair runs; the acceptance council takes none.
+    // The defaults' lenses and rethink are for the plan's Pair runs; the acceptance council takes neither.
     if (task.id === 'acceptance') {
-      delete options.lenses
-      if (options.pair?.lenses !== undefined) { options.pair = { ...options.pair }; delete options.pair.lenses }
+      delete options.lenses; delete options.rethink
+      if (options.pair?.lenses !== undefined || options.pair?.rethink !== undefined) { options.pair = { ...options.pair }; delete options.pair.lenses; delete options.pair.rethink }
     }
   }
   const refs = Array.isArray(options.plan) ? options.plan : options.plan ? [options.plan] : []

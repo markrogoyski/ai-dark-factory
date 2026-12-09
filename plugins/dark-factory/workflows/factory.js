@@ -1,7 +1,7 @@
 export const meta = {
   name: 'factory',
   description: 'Routes one task to the process it needs: a simple change gets one implementer and one reviewer, harder work the council; escalates on evidence',
-  whenToUse: 'Use for implementation work the user wants done end to end with independent review, when it is not obvious how much process it needs. A shaper and a fresh challenger clarify the goal before intake; a groomed ticket from the dark-factory:groom skill gets one re-check instead. Pass brief: false (--no-brief) to skip or an absolute brief file path in brief to reuse it (re-checked once when context, plan, criteria or mode also bear on the goal). An Opus intake reads the task and the code and picks a tier: simple (Sonnet implements, Codex Astra reviews, at most one fix pass: about 8-11 agent turns), fix (a subtle bug: Opus and Astra attempt it blind and debate, through /council), feature (Opus and Astra each plan it blind and debate the plans; the chosen plan, merged with the best of the other, is built by its author in at most 4 checked increments, then audited for correctness, design and tests: about 27-42 agent turns) or architecture (a request for a design or plan, or one connected piece of work too big for one feature: Opus, Astra and Sonnet design it blind and debate the designs; the chosen design\'s author writes a milestone plan, reviewed for grounding (Astra), sequencing (Opus) and risk and alternatives (Gemini Hydrogen) and revised once; nothing is built: about 37-52 agent turns). The lowest tier that plausibly suffices is chosen, because a run whose tier the evidence shows is too low hands the work to a higher tier automatically, in the same run: Simple on failing verification after its fix pass, an upheld design finding, a change over its size budget, or the implementer saying so; Feature when its chosen plan needs more than 4 increments, which goes to architecture before anything is built. An architecture result lists milestones[], each with a task, draft criteria, the earlier milestones it builds on, a tier and ready-made args: show them, then offer to run each as its own /factory run with Workflow({name: "dark-factory:factory", args: milestones[i].args}), one at a time and in order, committing each before the next; never start one unasked. When the user names a tier, pass it in `tier` (or prefix a string task with --tier simple); if intake disagrees, the run stops with status needs-tier before tier work, and you ask the user once: rerun with tierConfirmed: true to keep their tier, or with intake\'s. A kept tier is where the run starts, not a ceiling. When the task bundles separate pieces of work (a checklist, several fixes with their own causes, one commit per item), intake stops the run with status needs-split and lists them: ask the user once whether to run each piece as its own /factory run, in order and committing each before the next, or the whole task as one (rerun with noSplit: true). Seats work in git worktrees checked out from HEAD, so they cannot see uncommitted files: if the work follows a plan or other document that is not committed (a plan from plan mode under ~/.claude/plans/, an untracked PLAN.md, a checklist), pass its absolute path in `plan`, e.g. {task: "Do item 13 on the bug checklist", plan: ["/abs/path/BUG_CHECK_LIST.md"]}, and say in the task which part to do; do not paste the document. `simple: {implementer, reviewer, maxLines, maxFiles}` changes the Simple tier; strategy: "pair" runs Pair below Architecture instead (pair: {author, reviewer, maxReviews, maxDesignReviews, spec, lenses, arbiter}), and Pair\'s lenses (pair: {lenses: ["security"]} or --strategy pair --lenses security, off unless asked) run only there: Factory refuses lenses without strategy: "pair" before its first turn; every /council argument (seats, spec, audit, rounds, ...) passes through to the council tiers, audit: {tests: <model>} swaps the Feature tier\'s tests auditor (Sonnet), and audit: {risk: <model>} the Architecture tier\'s risk reviewer (Gemini Hydrogen; swap it for "sonnet" if the Antigravity CLI is unavailable).',
+  whenToUse: 'Use for implementation work the user wants done end to end with independent review, when it is not obvious how much process it needs. A shaper and a fresh challenger clarify the goal before intake; a groomed ticket from the dark-factory:groom skill gets one re-check instead. Pass brief: false (--no-brief) to skip or an absolute brief file path in brief to reuse it (re-checked once when context, plan, criteria or mode also bear on the goal). An Opus intake reads the task and the code and picks a tier: simple (Sonnet implements, Codex Astra reviews, at most one fix pass: about 8-11 agent turns), fix (a subtle bug: Opus and Astra attempt it blind and debate, through /council), feature (Opus and Astra each plan it blind and debate the plans; the chosen plan, merged with the best of the other, is built by its author in at most 4 checked increments, then audited for correctness, design and tests: about 27-42 agent turns) or architecture (a request for a design or plan, or one connected piece of work too big for one feature: Opus, Astra and Sonnet design it blind and debate the designs; the chosen design\'s author writes a milestone plan, reviewed for grounding (Astra), sequencing (Opus) and risk and alternatives (Gemini Hydrogen) and revised once; nothing is built: about 37-52 agent turns). The lowest tier that plausibly suffices is chosen, because a run whose tier the evidence shows is too low hands the work to a higher tier automatically, in the same run: Simple on failing verification after its fix pass, an upheld design finding, a change over its size budget, or the implementer saying so; Feature when its chosen plan needs more than 4 increments, which goes to architecture before anything is built. An architecture result lists milestones[], each with a task, draft criteria, the earlier milestones it builds on, a tier and ready-made args: show them, then offer to run each as its own /factory run with Workflow({name: "dark-factory:factory", args: milestones[i].args}), one at a time and in order, committing each before the next; never start one unasked. When the user names a tier, pass it in `tier` (or prefix a string task with --tier simple); if intake disagrees, the run stops with status needs-tier before tier work, and you ask the user once: rerun with tierConfirmed: true to keep their tier, or with intake\'s. A kept tier is where the run starts, not a ceiling. When the task bundles separate pieces of work (a checklist, several fixes with their own causes, one commit per item), intake stops the run with status needs-split and lists them: ask the user once whether to run each piece as its own /factory run, in order and committing each before the next, or the whole task as one (rerun with noSplit: true). Seats work in git worktrees checked out from HEAD, so they cannot see uncommitted files: if the work follows a plan or other document that is not committed (a plan from plan mode under ~/.claude/plans/, an untracked PLAN.md, a checklist), pass its absolute path in `plan`, e.g. {task: "Do item 13 on the bug checklist", plan: ["/abs/path/BUG_CHECK_LIST.md"]}, and say in the task which part to do; do not paste the document. `simple: {implementer, reviewer, maxLines, maxFiles}` changes the Simple tier; strategy: "pair" runs Pair below Architecture instead (pair: {author, reviewer, maxReviews, maxDesignReviews, spec, lenses, arbiter}), and Pair\'s lenses (pair: {lenses: ["security"]} or --strategy pair --lenses security, off unless asked) run only there: Factory refuses lenses without strategy: "pair" before its first turn, and so does Pair\'s implementation retro (rethink: true or --strategy pair --rethink, off unless asked; the result carries rethink and an "Implementation retro" section): Factory refuses rethink without strategy: "pair" before its first turn; every /council argument (seats, spec, audit, rounds, ...) passes through to the council tiers, audit: {tests: <model>} swaps the Feature tier\'s tests auditor (Sonnet), and audit: {risk: <model>} the Architecture tier\'s risk reviewer (Gemini Hydrogen; swap it for "sonnet" if the Antigravity CLI is unavailable).',
   phases: [
     { title: 'Brief', detail: 'shape the outcome and purpose, then challenge unresolved readings before routing', model: 'opus' },
     { title: 'Intake', detail: 'reads the task and the code, and picks the tier the work needs', model: 'opus' },
@@ -58,7 +58,7 @@ a)){r.explain=true;a=a.replace(/^\s*--explain(?:\s+|$)/,"");continue}const c=a.m
 if(c&&Object.hasOwn(t,c[1])){r[t[c[1]][0]]=t[c[1]][1];a=c[2]||"";continue}s=a.match(/^\s*--([\w-]+)[= ]\s*([^\s]+)(?:\s+([\s\S]*))?$/);
 if(!s||!i[s[1]]&&s[1]!=="repair-passes")break;if(s[1]==="repair-passes")r.repair={maxPasses:s[2]};else r[i[s[1]]]=s[2];a=
 s[3]||""}return{task:a,...r}}function ae(e,t){if(typeof e!=="string"||!t||t.task===e)return null;const{explain:n,...r}=t;
-return r}function N(e,t){const n=e.launchArgs||e.factory?.launchArgs;return n?`exactly this object: ${JSON.stringify(n)}`:
+return r}function F(e,t){const n=e.launchArgs||e.factory?.launchArgs;return n?`exactly this object: ${JSON.stringify(n)}`:
 t}const He=/\b(implement|fix|add|writ(e|ing)|build|refactor|migrat\w*|port|rename|remove|delete|optimi[sz]\w*|patch|introduce|support)\b/i;
 const Xe=/\b(design|architect\w*|propos(e|al)|approach(es)?|trade-?offs?|strategy|plan)\b/i;const G=["implement","invest\
 igate","design"];const Ke={implement:800,investigate:1500,design:4e3,plan:1500};const U={opus:{vendor:"claude",model:"op\
@@ -69,7 +69,7 @@ name:"Codex Luna"},terra:{vendor:"codex",model:"gpt-6.1-terra",name:"Codex Terra
 -4-hydrogen",name:"Gemini Hydrogen",efforts:["low","medium","high","xhigh"]},argon:{vendor:"gemini",model:"gemini-4-argo\
 n",name:"Gemini Argon",efforts:["low","medium","high"]},neon:{vendor:"gemini",model:"gemini-4-neon",name:"Gemini Neon",efforts:[
 "low","medium","high","xhigh"]}};const Je=["opus","sonnet","astra","gemini"];const ze=["opus","astra","sol"];const Ve=/^(?=.*[A-Za-z0-9])[A-Za-z0-9._~:@+\/-]{1,128}$/;
-const Ze=e=>e.external===true||e.vendor!=="claude";const E=(e,t)=>e==="codex"?{...t,external:true}:t;const H={intake:"as\
+const Ze=e=>e.external===true||e.vendor!=="claude";const O=(e,t)=>e==="codex"?{...t,external:true}:t;const H={intake:"as\
 tra",setup:"astra",checker:"astra",questions:"luna",spec:"astra",retro:"astra",record:"luna"};const Ye={intake:"medium",
 setup:"medium",checker:"medium",questions:"low",spec:"medium",retro:"medium",record:"low"};function Qe(e){if(e.host!=="c\
 odex")return{};const t=e.roles&&typeof e.roles==="object"?e.roles:{};for(const n of Object.keys(t))if(!(n in H))throw new Error(
@@ -93,7 +93,7 @@ r);const i=new Set;return n.map(a=>{const s=typeof a==="string"?{lens:a.trim()}:
 s)||Object.keys(s).some(c=>!["lens","model","effort"].includes(c))||!X.includes(s.lens))throw new Error(`${r}${s&&typeof s===
 "object"&&typeof s.lens==="string"&&!X.includes(s.lens)?` "${g(s.lens,40)}" is not one.`:""}`);if(i.has(s.lens))throw new Error(
 `pair: lenses lists ${s.lens} twice.`);i.add(s.lens);return{lens:s.lens,...x(s.model||t.key,s.effort||"high")}})}const tt=e=>e.
-vendor==="openrouter"?`openrouter:${e.model}`:e.vendor;const F=e=>(Array.isArray(e)?e:typeof e==="string"?e.split(","):[]).
+vendor==="openrouter"?`openrouter:${e.model}`:e.vendor;const N=e=>(Array.isArray(e)?e:typeof e==="string"?e.split(","):[]).
 map(t=>String(t).trim()).filter(Boolean);const K={correctness:{model:"astra",id:"XC"},design:{model:"opus",id:"XD"}};const ue={
 tests:{model:"sonnet",id:"XT"}};const de=4;const fe={review:{model:"astra",id:"XR"}};const pe={grounding:{model:"astra",
 id:"XG"},sequencing:{model:"opus",id:"XS"},risk:{model:"gemini",id:"XK"}};const nt={correctness:{model:"astra",id:"XC"},
@@ -105,18 +105,18 @@ return{reviewers:Object.entries(t).map(([r,i])=>({lens:r,...x(n[r]||i,n.effort||
 function at(e,t={}){const n=oe(e);const r=n.host==="codex"?"codex":"claude";const i=Qe(n);const a=String(n.task||n.prompt||
 n.question||"").trim();if(!a){throw new Error("council: no task given. Pass args as a string, or {task, mode?, seats?, r\
 ounds?, ...}.")}const s=t.tier==="simple"?ye(n).simple:null;const c=!!s||G.includes(n.mode);const l=s?"implement":c?n.mode:
-He.test(a)?"implement":Xe.test(a)?"design":"investigate";const d=(s?[x(s.implementer,n.effort)]:(F(n.seats).length?F(n.seats):
-r==="codex"?ze:Je).map(u=>x(u,n.effort))).map(u=>E(r,u));if(!s&&(d.length<2||d.length>6))throw new Error("council: use b\
+He.test(a)?"implement":Xe.test(a)?"design":"investigate";const d=(s?[x(s.implementer,n.effort)]:(N(n.seats).length?N(n.seats):
+r==="codex"?ze:Je).map(u=>x(u,n.effort))).map(u=>O(r,u));if(!s&&(d.length<2||d.length>6))throw new Error("council: use b\
 etween 2 and 6 seats.");const f=r==="codex"?nt:K;const $=r==="codex"?rt:ue;const j=r==="codex"?it:pe;const D=s?{reviewers:[],
 ask:false}:ot(n.spec,r==="codex"?{coverage:"astra",intent:"astra"}:he);return{raw:n,host:r,roles:i,task:a,modeGiven:c,mode:l,
-controls:Bt(n),rounds:Math.max(1,Math.min(3,Number(n.rounds)||2)),context:String(n.context||"").trim(),plan:(Array.isArray(
+controls:Gt(n),rounds:Math.max(1,Math.min(3,Number(n.rounds)||2)),context:String(n.context||"").trim(),plan:(Array.isArray(
 n.plan)?n.plan:n.plan?[n.plan]:[]).map(u=>String(u).trim()).filter(Boolean),cli:String(n.cli||"dark-factory"),allowDirty:n.
 allowDirty===true,evidence:n.evidence===true,narrow:n.narrow!==false,retro:n.retro!==false,approval:n.approval===true,ballot:n.
 ballot===true,clarifications:(Array.isArray(n.clarifications)?n.clarifications:[]).filter(u=>u&&u.id&&u.answer).map(u=>({
-id:String(u.id),answer:String(u.answer),afterRound:Number.isInteger(u.afterRound)?u.afterRound:-1})),lineup:d,panel:(F(n.
-panel).length?F(n.panel):r==="codex"?["astra","sol"]:["opus","astra"]).map(u=>E(r,x(u,"high"))),auditors:s?[{lens:"revie\
-w",id:fe.review.id,...x(s.reviewer,"high")}].map(u=>E(r,u)):st(n.audit,t.tier==="feature"?{...f,...$}:t.tier==="architec\
-ture"?j:f).map(u=>E(r,u)),specReviewers:s?[]:D.reviewers.map(u=>E(r,u)),specAsk:s?false:D.ask,workflowName:t.workflow||"\
+id:String(u.id),answer:String(u.answer),afterRound:Number.isInteger(u.afterRound)?u.afterRound:-1})),lineup:d,panel:(N(n.
+panel).length?N(n.panel):r==="codex"?["astra","sol"]:["opus","astra"]).map(u=>O(r,x(u,"high"))),auditors:s?[{lens:"revie\
+w",id:fe.review.id,...x(s.reviewer,"high")}].map(u=>O(r,u)):st(n.audit,t.tier==="feature"?{...f,...$}:t.tier==="architec\
+ture"?j:f).map(u=>O(r,u)),specReviewers:s?[]:D.reviewers.map(u=>O(r,u)),specAsk:s?false:D.ask,workflowName:t.workflow||"\
 council",tier:t.tier||null,simple:s,escalation:t.escalation||null,checkModel:r==="codex"?i.checker.key:["sonnet","opus",
 "haiku","fable"].includes(n.checkModel)?n.checkModel:"sonnet",letters:"ABCDEF".slice(0,d.length).split("")}}function ct(e){
 return{...e,postWords:Ke[e.mode],run:null,seats:[],criteria:[],verify:"",refs:[],baselineOk:true,baselineNote:"",ledger:[],
@@ -126,7 +126,7 @@ blocked:{},exhausted:{},fixStandIns:{},vendorTimes:[],spec:{ran:false,reviews:{}
 before:null},auditedTag:null,factory:null,build:null,milestones:null}}function me(e){return{turnLog:e.turnLog.slice(),processNotes:e.
 processNotes.slice(),notes:e.notes.slice(),relayFailures:e.relayFailures.slice(),vendorTimes:e.vendorTimes.slice(),exhausted:{
 ...e.exhausted||{}}}}function lt(e){return[...e.lineup,...e.panel,...e.specReviewers,...e.auditors,...e.ensemble?[e.ensemble.
-compare]:[],...e.host==="codex"?Object.values(e.roles).map(t=>E(e.host,t)):[]].filter(Ze)}function ge(e){return[...new Set(
+compare]:[],...e.host==="codex"?Object.values(e.roles).map(t=>O(e.host,t)):[]].filter(Ze)}function ge(e){return[...new Set(
 lt(e).map(tt))]}function ut(e){if(e.host!=="codex"||e.raw.hostRunId===void 0||e.raw.hostRunId===null)return null;const t=e.
 raw.hostRunId;const n=e.pair?.setupAttempt||0;const r=`${t}-${e.tier||e.workflowName}${n?`-answered${n>1?`-${n}`:""}`:""}`;
 if(typeof t!=="string"||!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(t)||!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(r)){throw new Error(
@@ -217,9 +217,9 @@ Return the tier, the mode, and in \`reasons\` up to three sentences on why, nami
 . Fill \`signals\` from what you read: the kind of request; your estimate of how many files the change touches (0 for an i\
 nvestigation or a design); whether it changes a public API or schema; whether it crosses modules; whether existing tests\
  cover the area ("yes", "no" or "unknown"); whether the request is ambiguous; and whether a plan or other document was g\
-iven or named.`}function Tn(e,t){const n=gt(e);return e.questions.filter(r=>!wt(e,r.id,t)&&bt(e,r)>=n)}function vt(e,t){
+iven or named.`}function jn(e,t){const n=gt(e);return e.questions.filter(r=>!wt(e,r.id,t)&&bt(e,r)>=n)}function vt(e,t){
 return{version:1,executor:t?.executor||null,evaluator:t?.evaluator||null,invocation:t?.invocation||null,candidate:t?.candidate||
-null,inputs:t?.inputs||null}}function In(e,t){const n=ft(e,t),r=dt(e,t);return n?`${t} (${n.name})`:r?`the ${r.lens} aud\
+null,inputs:t?.inputs||null}}function Dn(e,t){const n=ft(e,t),r=dt(e,t);return n?`${t} (${n.name})`:r?`the ${r.lens} aud\
 itor (${r.name})`:String(t)}function C(e,t,n){return{status:"needs-plan",reason:`the task depends on a document the coun\
 cil couldn't find: ${t||"unspecified"}`,mode:e.mode,task:e.task,runDir:n||null,notes:e.notes,forTheOrchestrator:`The cou\
 ncil stopped before any seat started: the task depends on a plan or document it couldn't find (${g(t,300)||"unspecified"}\
@@ -247,41 +247,47 @@ stra"};function ye(e){const t=e.tier===void 0||e.tier===null||e.tier===""?null:S
 t))throw new Error(`factory: unknown tier '${e.tier}'. Known: ${A.join(", ")}.`);const n=e.simple&&typeof e.simple==="ob\
 ject"?e.simple:{};const r=e.host==="codex"?xt:M;const i=(a,s)=>Number.isInteger(Number(a))&&Number(a)>0?Number(a):s;return{
 tier:t,tierConfirmed:e.tierConfirmed===true,noSplit:e.noSplit===true,simple:{implementer:String(n.implementer||r.implementer),
-reviewer:String(n.reviewer||r.reviewer),maxLines:i(n.maxLines,M.maxLines),maxFiles:i(n.maxFiles,M.maxFiles)}}}function Ot(e){
+reviewer:String(n.reviewer||r.reviewer),maxLines:i(n.maxLines,M.maxLines),maxFiles:i(n.maxFiles,M.maxFiles)}}}function Et(e){
 const t=i=>i!==void 0&&i!==false&&i!==""&&!(Array.isArray(i)&&!i.length);const n=t(e.lenses),r=t(e.pair?.lenses);if(!n&&
 !r)return;if(e.lenses!==void 0&&e.pair?.lenses!==void 0)throw new Error("factory: give lenses once, as lenses or as pair\
 : {lenses}, not both.");if(e.strategy!=="pair")throw new Error(`factory: lenses are Pair's focused reviews and run only \
 with strategy: "pair" (--strategy pair), where Factory runs Pair, or in /dark-factory:pair. Factory's simple, fix, featu\
 re and architecture tiers review through their own auditors and take no lenses.`);et(n?e.lenses:e.pair.lenses,{key:"astr\
-a"})}function L(e){const t=e&&A.includes(e.tier)?e.tier:"feature";if((t==="simple"||t==="feature")&&e&&e.mode&&e.mode!==
-"implement")return e.mode==="design"?"architecture":"fix";return t}function Et(e){const t=e&&e.status==="needs-split"&&Array.
-isArray(e.split)?e.split.filter(n=>n&&String(n.task||"").trim()):[];if(t.length<2)return[];return t.map((n,r)=>({n:r+1,title:g(
-n.title,120)||`Piece ${r+1}`,task:String(n.task).trim(),tier:A.includes(n.tier)?n.tier:"feature",after:[...new Set((Array.
-isArray(n.after)?n.after:[]).filter(i=>Number.isInteger(i)&&i>=1&&i<=r))]}))}function At(e,t){const n=e.factory;if(!n.asked||
-n.tierConfirmed)return null;const r=L(t);return r===n.asked?null:{asked:n.asked,recommended:r}}function Rt(e,t,n){return{
-status:"needs-tier",task:e.task,asked:t.asked,recommended:t.recommended,reasons:n.reasons||"",signals:n.signals||null,notes:e.
-notes,forTheOrchestrator:`The factory stopped before ${e.factory?.brief?"tier work":"creating anything"}: the user asked\
- for the ${t.asked} tier, and intake recommends ${t.recommended} (${g(n.reasons,400)||"no reason given"}). Ask the user \
-in one short message whether to keep ${t.asked} or switch to ${t.recommended}, with intake's reason. `+(e.host==="codex"?
-`Rerun the runner with the original args file and tierConfirmed: true to keep it, or tier: "${t.recommended}" to switch.\
- This starts a new run. `:`To keep it: Workflow({name: "dark-factory:factory", resumeFromRunId: <this run's id>, args: <${N(
-e,"exactly the args you launched with, as an object")}>, plus tierConfirmed: true}). To switch: the same call with tier:\
- "${t.recommended}" instead. Intake replays from cache either way. `)+"A kept tier is only where the run starts: if the \
-evidence shows it is too low, the run still hands the work up."}}function Tt(e,t,n){const r=L(n);const i=e.factory&&e.factory.
-asked;return{status:"needs-split",task:e.task,items:t,tier:r,reasons:n.reasons||"",signals:n.signals||null,notes:e.notes,
-forTheOrchestrator:`The factory stopped before ${e.factory?.brief?"tier work":"creating anything"}: intake found ${t.length}\
- separate pieces of work in this task (${g(n.reasons,400)||"no reason given"}). One run would debate and review them all\
- together, at the cost of the hardest piece. Show the user the pieces (items[]: title, estimated tier, and the earlier p\
-ieces each builds on) and ask in one short message: run them one at a time (recommended), or the whole task as one ${i||
-r} run. `+(e.host==="codex"?"One at a time: rerun the runner for each piece in order, preserving the original args and r\
-eplacing task with that piece's task, so plan, context and the rest carry over. ":`One at a time: for each piece in orde\
-r, Workflow({name: "dark-factory:factory", args: <${N(e,"the args you launched with")}>, with task replaced by the piece\
-'s task}), so plan, context and the rest carry over. `)+`Each run starts from HEAD and stops on a dirty tree, so present\
- each result as usual and wait for the user to commit it before the next piece starts. Don't pin the estimated tiers: ea\
-ch run's intake picks its own${i?`. The user pinned ${i} for the whole task; ask whether it applies to each piece`:""}. `+
-(e.host==="codex"?"As one: rerun the runner with the original args and noSplit: true. This starts a new run.":`As one: W\
-orkflow({name: "dark-factory:factory", resumeFromRunId: <this run's id>, args: <${N(e,"exactly the args you launched wit\
-h, as an object")}>, plus noSplit: true}). Intake replays from cache.`)}}function It(e){return`Original task: ${e.task}
+a"})}const Ot={"no-brief":["brief",false],"no-arbiter":["arbiter",false],rethink:["rethink",true]};function At(e){const t=e.
+rethink,n=e.pair?.rethink;if([t,n].some(r=>r!==void 0&&typeof r!=="boolean"))throw new Error("factory: rethink must be t\
+rue or false (--rethink in a string task).");if(t!==true&&n!==true)return;if(t!==void 0&&n!==void 0)throw new Error("fac\
+tory: give rethink once, as rethink or as pair: {rethink}, not both.");if(e.strategy!=="pair")throw new Error(`factory: \
+rethink is Pair's implementation retro and runs only with strategy: "pair" (--strategy pair), where Factory runs Pair, o\
+r in /dark-factory:pair. Factory's simple, fix, feature and architecture tiers take no rethink.`)}function L(e){const t=e&&
+A.includes(e.tier)?e.tier:"feature";if((t==="simple"||t==="feature")&&e&&e.mode&&e.mode!=="implement")return e.mode==="d\
+esign"?"architecture":"fix";return t}function Rt(e){const t=e&&e.status==="needs-split"&&Array.isArray(e.split)?e.split.
+filter(n=>n&&String(n.task||"").trim()):[];if(t.length<2)return[];return t.map((n,r)=>({n:r+1,title:g(n.title,120)||`Pie\
+ce ${r+1}`,task:String(n.task).trim(),tier:A.includes(n.tier)?n.tier:"feature",after:[...new Set((Array.isArray(n.after)?
+n.after:[]).filter(i=>Number.isInteger(i)&&i>=1&&i<=r))]}))}function Tt(e,t){const n=e.factory;if(!n.asked||n.tierConfirmed)
+return null;const r=L(t);return r===n.asked?null:{asked:n.asked,recommended:r}}function It(e,t,n){return{status:"needs-t\
+ier",task:e.task,asked:t.asked,recommended:t.recommended,reasons:n.reasons||"",signals:n.signals||null,notes:e.notes,forTheOrchestrator:`\
+The factory stopped before ${e.factory?.brief?"tier work":"creating anything"}: the user asked for the ${t.asked} tier, \
+and intake recommends ${t.recommended} (${g(n.reasons,400)||"no reason given"}). Ask the user in one short message wheth\
+er to keep ${t.asked} or switch to ${t.recommended}, with intake's reason. `+(e.host==="codex"?`Rerun the runner with th\
+e original args file and tierConfirmed: true to keep it, or tier: "${t.recommended}" to switch. This starts a new run. `:
+`To keep it: Workflow({name: "dark-factory:factory", resumeFromRunId: <this run's id>, args: <${F(e,"exactly the args yo\
+u launched with, as an object")}>, plus tierConfirmed: true}). To switch: the same call with tier: "${t.recommended}" in\
+stead. Intake replays from cache either way. `)+"A kept tier is only where the run starts: if the evidence shows it is t\
+oo low, the run still hands the work up."}}function jt(e,t,n){const r=L(n);const i=e.factory&&e.factory.asked;return{status:"\
+needs-split",task:e.task,items:t,tier:r,reasons:n.reasons||"",signals:n.signals||null,notes:e.notes,forTheOrchestrator:`\
+The factory stopped before ${e.factory?.brief?"tier work":"creating anything"}: intake found ${t.length} separate pieces\
+ of work in this task (${g(n.reasons,400)||"no reason given"}). One run would debate and review them all together, at th\
+e cost of the hardest piece. Show the user the pieces (items[]: title, estimated tier, and the earlier pieces each build\
+s on) and ask in one short message: run them one at a time (recommended), or the whole task as one ${i||r} run. `+(e.host===
+"codex"?"One at a time: rerun the runner for each piece in order, preserving the original args and replacing task with t\
+hat piece's task, so plan, context and the rest carry over. ":`One at a time: for each piece in order, Workflow({name: "\
+dark-factory:factory", args: <${F(e,"the args you launched with")}>, with task replaced by the piece's task}), so plan, \
+context and the rest carry over. `)+`Each run starts from HEAD and stops on a dirty tree, so present each result as usua\
+l and wait for the user to commit it before the next piece starts. Don't pin the estimated tiers: each run's intake pick\
+s its own${i?`. The user pinned ${i} for the whole task; ask whether it applies to each piece`:""}. `+(e.host==="codex"?
+"As one: rerun the runner with the original args and noSplit: true. This starts a new run.":`As one: Workflow({name: "da\
+rk-factory:factory", resumeFromRunId: <this run's id>, args: <${F(e,"exactly the args you launched with, as an object")}\
+>, plus noSplit: true}). Intake replays from cache.`)}}function Dt(e){return`Original task: ${e.task}
 Context: ${e.context||"(none)"}
 Documents: ${JSON.stringify(e.plan)}
 Explicit constraints: ${JSON.stringify({mode:e.raw.mode,criteria:e.raw.criteria,verify:e.raw.verify})}
@@ -295,29 +301,29 @@ e.decisions)&&e.decisions.every(n=>n&&[n.id,n.question,n.answer].every(w))&&!!T(
 e);if(!n)return"";const r=n.brief;const i=[`Outcome: ${r.outcome}`,`Purpose: ${r.purpose}`];if(t)i.push(`Scope: ${r.scope}`,
 `Non-goals: ${r.nonGoals}`,"Acceptance examples:",...r.acceptanceExamples.map(a=>"- "+a),`Verification: ${r.verification}`,
 `Delegated decisions: ${r.delegated.join(", ")}.`,...n.decisions.map(a=>`User decision ${a.id} (${a.question}): ${a.answer}`));
-return"\n# Goal brief\n\n"+i.join("\n")+"\n"}function jt(e,t){const n=Oe(e);if(!n||!t)return false;return t.source===n||
-!!e.run?.runDir&&t.path===`${e.run.runDir}/refs/${n.slice(n.lastIndexOf("/")+1)}`}function Dt(e,t){const n=_(e);if(!n)return t;
-const r=e.refs.find(f=>jt(e,f));const i=r?.path||Oe(e);const a=(b(e).droppedDecisions||[]).map(f=>`Earlier decision ${f.
+return"\n# Goal brief\n\n"+i.join("\n")+"\n"}function Ft(e,t){const n=Ee(e);if(!n||!t)return false;return t.source===n||
+!!e.run?.runDir&&t.path===`${e.run.runDir}/refs/${n.slice(n.lastIndexOf("/")+1)}`}function Nt(e,t){const n=_(e);if(!n)return t;
+const r=e.refs.find(f=>Ft(e,f));const i=r?.path||Ee(e);const a=(b(e).droppedDecisions||[]).map(f=>`Earlier decision ${f.
 id} no longer applies (${f.status}): ${g(f.reason,300)}`);const s=be(e,true).replace("\n# Goal brief\n\n","").trimEnd()+
 (a.length?"\n"+a.join("\n"):"")+"\nBrief file: "+i;let c=t.report?.markdown||"";const l=/^(?:### )?How the run went:?$/m;
 c=l.test(c)?c.replace(l,f=>f+"\n\n"+s):"### How the run went\n\n"+s+(c?"\n\n"+c:"");const d=b(e).ticketTitle;return{...t,
-brief:n,briefFile:i,...d?{ticket:Lt(d,n)}:{},report:{...t.report,markdown:c}}}const ke="Groomed by dark-factory";const J=[
+brief:n,briefFile:i,...d?{ticket:qt(d,n)}:{},report:{...t.report,markdown:c}}}const ke="Groomed by dark-factory";const J=[
 {field:"outcome",heading:"Outcome"},{field:"purpose",heading:"Why"},{field:"scope",heading:"Scope"},{field:"nonGoals",heading:"\
 Out of scope"},{field:"acceptanceExamples",heading:"Acceptance examples",list:true},{field:"verification",heading:"How w\
 e'll know it's done"},{field:"delegated",heading:"Left to the implementers",list:true},{field:"decisions",heading:"Decis\
-ions",list:true,optional:true}];function Nt(e){const t=e.trim().replace(/^#{1,6}\s+/,"").replace(/^h[1-6]\.\s+/i,"").replace(
+ions",list:true,optional:true}];function Ct(e){const t=e.trim().replace(/^#{1,6}\s+/,"").replace(/^h[1-6]\.\s+/i,"").replace(
 /^[*_]+|[*_]+$/g,"").replace(/:$/,"").trim().replace(/[‘’]/g,"'").toLowerCase();return J.find(n=>n.heading.toLowerCase()===
-t)||null}function Ft(e){return e.trim().replace(/^[*_]+|[*_]+$/g,"").toLowerCase().startsWith(ke.toLowerCase())}const ve=/^\s*(?:[-*•]|#|\d+[.)])\s+/;
+t)||null}function Mt(e){return e.trim().replace(/^[*_]+|[*_]+$/g,"").toLowerCase().startsWith(ke.toLowerCase())}const ve=/^\s*(?:[-*•]|#|\d+[.)])\s+/;
 function $e(e){const t=[];for(const n of e){if(!n.trim())continue;if(ve.test(n))t.push(n.replace(ve,"").trim());else if(t.
-length)t[t.length-1]+=" "+n.trim();else t.push(n.trim())}return t}function Ct(e){const t=/^([A-Z][1-9][0-9]*)\s*[:.]\s*(.+?)\s+(?:→|->)\s+(.+)$/.
-exec(e);return t?{id:t[1],question:t[2].trim(),answer:t[3].trim()}:null}function Mt(e){const t=String(e||"").replace(/\r\n?/g,
-"\n").split("\n");const n=t.findIndex(Ft);if(n<0)return null;const r={},i=[];let a=null;for(const l of t.slice(0,n)){if(/^\s*-{3,}\s*$/.
-test(l))continue;const d=Nt(l);if(d){if(r[d.field])return null;a=d;r[d.field]=[];continue}if(a)r[a.field].push(l);else if(l.
+length)t[t.length-1]+=" "+n.trim();else t.push(n.trim())}return t}function Lt(e){const t=/^([A-Z][1-9][0-9]*)\s*[:.]\s*(.+?)\s+(?:→|->)\s+(.+)$/.
+exec(e);return t?{id:t[1],question:t[2].trim(),answer:t[3].trim()}:null}function _t(e){const t=String(e||"").replace(/\r\n?/g,
+"\n").split("\n");const n=t.findIndex(Mt);if(n<0)return null;const r={},i=[];let a=null;for(const l of t.slice(0,n)){if(/^\s*-{3,}\s*$/.
+test(l))continue;const d=Ct(l);if(d){if(r[d.field])return null;a=d;r[d.field]=[];continue}if(a)r[a.field].push(l);else if(l.
 trim())i.push(l.trim().replace(/^#{1,6}\s+/,"").replace(/^h[1-6]\.\s+/i,""))}const s={};let c=[];for(const l of J){const d=r[l.
 field];if(!d){if(l.optional)continue;return null}if(l.field==="decisions"){const f=$e(d).filter($=>!/^none\.?$/i.test($));
-c=f.map(Ct);if(c.some($=>!$))return null}else s[l.field]=l.list?$e(d):d.map(f=>f.trim()).filter(Boolean).join("\n")}if(!T(
+c=f.map(Lt);if(c.some($=>!$))return null}else s[l.field]=l.list?$e(d):d.map(f=>f.trim()).filter(Boolean).join("\n")}if(!T(
 s)||!s.delegated.length)return null;if(new Set(c.map(l=>l.id)).size!==c.length)return null;return{title:i.join(" "),brief:s,
-decisions:c}}function Lt(e,t){const n=t.brief;const r=s=>s.map(c=>`- ${c}`).join("\n");const i=t.decisions.length?t.decisions.
+decisions:c}}function qt(e,t){const n=t.brief;const r=s=>s.map(c=>`- ${c}`).join("\n");const i=t.decisions.length?t.decisions.
 map(s=>`- ${s.id}: ${s.question} → ${s.answer}`).join("\n"):"None.";const a={...n,acceptanceExamples:r(n.acceptanceExamples),
 delegated:r(n.delegated),decisions:i};return`# ${e}
 
@@ -328,24 +334,24 @@ ${a[s.field]}`).join("\n\n")+`
 ---
 
 ${ke}
-`}function _t(e){return g(String(e||"").split("\n").find(t=>t.trim())||"Untitled",100)}function qt(e,t,n){const r=Math.max(
+`}function Pt(e){return g(String(e||"").split("\n").find(t=>t.trim())||"Untitled",100)}function Bt(e,t,n){const r=Math.max(
 0,...e.map(i=>String(i.id)).filter(i=>i.startsWith(t)).map(i=>Number(i.slice(t.length))||0));return Array.from({length:n},
-(i,a)=>`${t}${r+a+1}`)}const xe=["holds","superseded","obsolete"];function Pt(e,t){if(!Array.isArray(t)||t.length!==e.length)
+(i,a)=>`${t}${r+a+1}`)}const xe=["holds","superseded","obsolete"];function Wt(e,t){if(!Array.isArray(t)||t.length!==e.length)
 return null;const n=new Map;for(const r of t){if(!r||typeof r.id!=="string"||n.has(r.id)||!xe.includes(r.status)||!w(r.reason))
 return null;n.set(r.id,r)}if(!e.every(r=>n.has(r.id)))return null;return e.filter(r=>n.get(r.id).status==="holds")}function b(e){
-return e.factory||e.goal||null}function _(e){return b(e)?.brief||null}function Oe(e){return b(e)?.briefFile||""}function z(e,t,n,r=1e4){
+return e.factory||e.goal||null}function _(e){return b(e)?.brief||null}function Ee(e){return b(e)?.briefFile||""}function z(e,t,n,r=1e4){
 if(e===void 0)return t;const i=Number(e);if(!Number.isSafeInteger(i)||i<1||i>r)throw new Error(`${n} must be an integer \
-from 1 to ${r}.`);return i}function Bt(e){const t=e.repair===void 0?null:e.repair;if(t!==null&&(!t||typeof t!=="object"||
+from 1 to ${r}.`);return i}function Gt(e){const t=e.repair===void 0?null:e.repair;if(t!==null&&(!t||typeof t!=="object"||
 Array.isArray(t)))throw new Error("repair must be an object.");if(t?.minor!==void 0&&!["block","report"].includes(t.minor))
 throw new Error("repair.minor must be block or report.");return{maxTurns:z(e.maxTurns,null,"maxTurns"),maxRunMin:z(e.maxRunMin,
-null,"maxRunMin",10080),repair:t&&{maxPasses:z(t.maxPasses,2,"repair.maxPasses",20),minor:t.minor||"block"}}}function Wt(e,t){
+null,"maxRunMin",10080),repair:t&&{maxPasses:z(t.maxPasses,2,"repair.maxPasses",20),minor:t.minor||"block"}}}function Ut(e,t){
 const n=e.raw.strategy||"auto";if(!["auto","pair","independent"].includes(n))throw new Error("strategy must be auto, pai\
 r, or independent.");const r=["seats","simple","panel","spec","audit","roles","evidence"].filter(s=>e.raw[s]!==void 0&&!(s===
 "spec"&&e.raw[s]==="ask"));if(n==="pair"&&r.length)throw new Error(`Pair strategy does not accept ${r.join(", ")}; confi\
 gure participants with pair: {author, reviewer, maxReviews}.`);const i=e.factory.tier;const a=e.raw.mode||t.mode;if(n===
 "pair"&&(a!=="implement"||i==="architecture"))throw new Error("Pair strategy requires an implementation below Architectu\
 re.");return n==="pair"||n==="auto"&&!r.length&&t.strategy==="pair"&&a==="implement"&&i!=="architecture"?"pair":"indepen\
-dent"}function Gt(e){const t=n=>n.map(r=>({model:r.key,vendor:r.vendor,effort:r.effort}));return{workflow:e.factory?"fac\
+dent"}function Ht(e){const t=n=>n.map(r=>({model:r.key,vendor:r.vendor,effort:r.effort}));return{workflow:e.factory?"fac\
 tory":e.workflowName,tier:e.factory?.tier||e.tier,strategy:e.factory?.strategy||(e.pairOptions?"pair":"independent"),mode:e.
 mode,output:e.workflowName==="ensemble"?"measured, independently reviewed candidates and advisory ranking; no automatic \
 selection":e.mode==="implement"?"reviewed implementation in a worktree; delivery pending":e.tier==="architecture"?"revie\
@@ -359,7 +365,7 @@ pairOptions?`Setup${e.specReviewers.length?", a spec review":""}, ${e.pairOption
 sign and "}code turns, up to the review budget; measurements between code revisions.`+(e.pairOptions.lenses?` Lens revie\
 ws: up to ${se(e.pairOptions.lenses.length*(e.pairOptions.design===false?1:2),"turn")} (${e.pairOptions.lenses.join(", ")}\
 , once per stage), plus the author and review rounds their findings need.`:""):"Depends on findings, retries and escalat\
-ion. Limits are caps, not cost forecasts.",intake:e.factory?.intake||null}}function Ut(e,t,n,r){const i={};for(const s of e.
+ion. Limits are caps, not cost forecasts.",intake:e.factory?.intake||null}}function Xt(e,t,n,r){const i={};for(const s of e.
 spec.findings){const c=i.specification||(i.specification={found:0,upheld:0,refuted:0,amended:0});c.found++;if(s.status===
 "accepted")c.upheld++;if(s.status==="rejected")c.refuted++;if(e.spec.applied.some(l=>l.id===s.id))c.amended++}for(const s of e.
 ledger.filter(c=>c.kind==="finding")){const c=yt(s.author)?"audit":typeof s.round==="number"?"debate":"ratification";const l=i[c]||
@@ -378,7 +384,7 @@ fromEntries(e.pairOptions.lenses.map(s=>{const c=e.pair.findings.filter(l=>l.len
 filter(l=>l.severity!=="minor").length,fixed:c.filter(l=>l.status==="fixed").length,refuted:c.filter(l=>l.status==="refu\
 ted").length}]}))}:{},...e.pair?{userDecisions:{asked:e.pair.asked?.length||0,answered:e.pair.decisions?.length||0,unused:(t.
 unusedAnswers||[]).length}}:{}}}function I(e){if(!Number.isFinite(e))return"?";const t=n=>String(n<10?Math.round(n*10)/10:
-Math.round(n));return e<1e3?String(Math.round(e)):e<1e6?`${t(e/1e3)}k`:`${t(e/1e6)}M`}const Ht=e=>Math.round(e/6e4);function Ee(e,t){
+Math.round(n));return e<1e3?String(Math.round(e)):e<1e6?`${t(e/1e3)}k`:`${t(e/1e6)}M`}const Kt=e=>Math.round(e/6e4);function Oe(e,t){
 if(!t)return"";if(t.meter!==void 0){return t.meter>0?`
 
 ### Token use
@@ -386,7 +392,7 @@ if(!t)return"";if(t.meter!==void 0){return t.meter>0?`
 Claude Code's budget meter counted about ${I(t.meter)} output tokens while this workflow ran (its own agents and anythin\
 g else in the session). Input, cache and per-model counts, Codex and Gemini turns included: \`${e.cli} usage --run-dir ${k(
 e.run?.runDir||"RUN")}\`.`:""}const n=Object.entries(t.byModel||{});const r=t.missing||[];if(!n.length&&!r.length)return"";
-const i=(c,l)=>`| ${c} | ${l.turns} | ${I(l.input)} | ${I(l.cachedInput)} | ${I(l.cacheCreation)} | ${I(l.output)} | ${Ht(
+const i=(c,l)=>`| ${c} | ${l.turns} | ${I(l.input)} | ${I(l.cachedInput)} | ${I(l.cacheCreation)} | ${I(l.output)} | ${Kt(
 l.seconds*1e3)} min |`;const a=n.length?["| Model | Turns | Input | Cached | Cache writes | Output | Turn time |","|---|\
 ---|---|---|---|---|---|",...n.sort((c,l)=>l[1].input-c[1].input).map(([c,l])=>i(c,l)),i("**Total**",t.total)].join("\n"):
 "";const s=r.length?`
@@ -396,112 +402,111 @@ cs.tokens reads them back from the vendors' logs where it can, and lists the res
 
 ### Token use
 
-${a}${s}`}const Xt=1;const Kt={pair:"pair",independent:"council"};const Jt=["turnLog","processNotes","notes","relayFailu\
-res","vendorTimes"];function Ae(e){return re(Kt[e.strategy])}function zt(e,t){return{version:Xt,strategy:e.factory.strategy,
-tier:e.factory.tier,factory:e.factory,carried:me(e),control:t}}const V="$factoryWire";const jn=Object.freeze({});function Z(e){
+${a}${s}`}const Jt=1;const zt={pair:"pair",independent:"council"};const Vt=["turnLog","processNotes","notes","relayFailu\
+res","vendorTimes"];function Ae(e){return re(zt[e.strategy])}function Zt(e,t){return{version:Jt,strategy:e.factory.strategy,
+tier:e.factory.tier,factory:e.factory,carried:me(e),control:t}}const V="$factoryWire";const Fn=Object.freeze({});function Z(e){
 if(e===void 0||typeof e==="number"&&(!Number.isFinite(e)||Object.is(e,-0))){return{[V]:Object.is(e,-0)?"-0":String(e)}}if(e===
 null||typeof e!=="object")return e;if(Array.isArray(e))return Array.from(e,Z);const t=Object.fromEntries(Object.entries(
-e).map(([n,r])=>[n,Z(r)]));return Object.hasOwn(e,V)?{[V]:"object",value:t}:t}function Vt(e,t){return{started:e.started??
-null,turns:e.turns,maxTurns:e.maxTurns??null,maxRunMin:e.maxRunMin??null,meterStart:Number.isFinite(t)?t:null}}function O(e){
+e).map(([n,r])=>[n,Z(r)]));return Object.hasOwn(e,V)?{[V]:"object",value:t}:t}function Yt(e,t){return{started:e.started??
+null,turns:e.turns,maxTurns:e.maxTurns??null,maxRunMin:e.maxRunMin??null,meterStart:Number.isFinite(t)?t:null}}function E(e){
 return e!==null&&typeof e==="object"&&!Array.isArray(e)}function Re(e,t){return e==="simple"&&(t==="fix"||t==="feature")||
-e==="feature"&&t==="architecture"}function Zt(e,t){for(let n=e;n!==null&&n!==void 0;n=n.earlier){if(!O(n)||!Re(n.from,n.
-to))return"illegal escalation edge";if(n.to!==t)return"escalation chain does not lead to this tier";t=n.from}return""}function Yt(e){
-if(!O(e))return"carried must be an object";const t=Jt.find(r=>!Array.isArray(e[r]));if(t)return`carried.${t} must be an \
-array`;const n=e.exhausted;return O(n)&&Object.values(n).every(r=>typeof r==="string")?"":"carried.exhausted must be an \
+e==="feature"&&t==="architecture"}function Qt(e,t){for(let n=e;n!==null&&n!==void 0;n=n.earlier){if(!E(n)||!Re(n.from,n.
+to))return"illegal escalation edge";if(n.to!==t)return"escalation chain does not lead to this tier";t=n.from}return""}function St(e){
+if(!E(e))return"carried must be an object";const t=Vt.find(r=>!Array.isArray(e[r]));if(t)return`carried.${t} must be an \
+array`;const n=e.exhausted;return E(n)&&Object.values(n).every(r=>typeof r==="string")?"":"carried.exhausted must be an \
 object of strings"}function Y(e,t){const n=Reflect.ownKeys(e);return n.length===t.length&&n.every(r=>t.includes(r))}function Te(e,t,n=new WeakMap){
 if(Object.is(e,t))return true;if(!e||!t||typeof e!=="object"||typeof t!=="object")return false;if(Array.isArray(e)!==Array.
 isArray(t))return false;const r=n.get(e)??new WeakSet;if(r.has(t))return true;r.add(t);n.set(e,r);const i=Reflect.ownKeys(
-e);return i.length===Reflect.ownKeys(t).length&&i.every(a=>Object.hasOwn(t,a)&&Te(e[a],t[a],n))}function Qt(e,t){const n=l=>{
-throw new Error(`factory: unexpected result from ${Ae(e)} (${l}).`)};if(!O(t)||t.factoryChild!==1)n("invalid child resul\
-t marker");if(Y(t,["factoryChild","final","usage"])){if(!O(t.final))n("final must be an object");if(typeof t.usage!=="bo\
+e);return i.length===Reflect.ownKeys(t).length&&i.every(a=>Object.hasOwn(t,a)&&Te(e[a],t[a],n))}function en(e,t){const n=l=>{
+throw new Error(`factory: unexpected result from ${Ae(e)} (${l}).`)};if(!E(t)||t.factoryChild!==1)n("invalid child resul\
+t marker");if(Y(t,["factoryChild","final","usage"])){if(!E(t.final))n("final must be an object");if(typeof t.usage!=="bo\
 olean")n("usage must be a boolean");return t}if(!Y(t,["factoryChild","handUp"]))n("invalid child result fields");const r=t.
-handUp;if(!O(r)||!Y(r,["to","trigger","why","escalation","carried","turns"])){n("invalid handUp fields")}if(typeof r.trigger!==
+handUp;if(!E(r)||!Y(r,["to","trigger","why","escalation","carried","turns"])){n("invalid handUp fields")}if(typeof r.trigger!==
 "string"||typeof r.why!=="string")n("trigger and why must be strings");if(e.strategy!=="independent")n("only independent\
- children can hand up");if(!Re(e.tier,r.to))n("illegal hand-up edge");if(!O(r.escalation)||r.escalation.from!==e.tier||r.
+ children can hand up");if(!Re(e.tier,r.to))n("illegal hand-up edge");if(!E(r.escalation)||r.escalation.from!==e.tier||r.
 escalation.to!==r.to){n("escalation does not match hand-up edge")}const i=r.escalation;const a=l=>Array.isArray(l)&&l.every(
 d=>typeof d==="string");if(!a(i.findings)||!a(i.tests)||!a(i.criteria)){n("escalation findings, tests and criteria must \
 be arrays of strings")}if(["trigger","why","runDir","suiteTail"].some(l=>typeof i[l]!=="string")){n("escalation trigger,\
- why, runDir and suiteTail must be strings")}const s=Zt(r.escalation,r.to);if(s)n(s);if(!Te(e.factory.escalation??null,r.
+ why, runDir and suiteTail must be strings")}const s=Qt(r.escalation,r.to);if(s)n(s);if(!Te(e.factory.escalation??null,r.
 escalation.earlier??null)){n("escalation.earlier does not match incoming escalation")}if(!Number.isInteger(r.turns)||r.turns<
-e.control.turns)n("turns must be an integer at least as large as the incoming count");const c=Yt(r.carried);if(c)n(c);return t}
-function St(e,t){return{version:e.version,strategy:e.strategy,tier:t.to,factory:{...e.factory,tier:t.to,escalation:t.escalation},
-carried:me(t.carried),control:{...e.control,turns:t.turns}}}function en(e){const t=e.factory.args;return String((e.strategy===
-"pair"?{...t,...t.pair}:t).cli||"dark-factory")}let o=ct(at(oe(args,{"no-brief":["brief",false],"no-arbiter":["arbiter",
-false]},{lenses:"lenses"}),{workflow:"factory"}));if(ae(args,o.raw))o.launchArgs=ae(args,o.raw);const h=typeof factoryRuntime===
-"undefined"?null:factoryRuntime;const y={started:sn(),turns:0,...o.controls};const Ie=e=>({type:"string",description:`Fe\
-edback on the ${e} process, not on the task: at most two sentences on anything in this turn's instructions, inputs or to\
-ols that got in your way, such as an unclear or conflicting instruction, missing context, wasted effort, a limit that cu\
-t you short, or a command that failed. Name the instruction or input. "" if nothing did; don't invent feedback.`});const tn=Ie(
-"council"),nn=Ie("pair");function rn(e){if(!o.retro||!e)return e;return{...e,properties:{...e.properties,process:o.pair?
-nn:tn},required:[...e.required||[],"process"]}}const je=De();function De(){try{return typeof budget!=="undefined"&&budget&&
-typeof budget.spent==="function"?budget.spent():null}catch{return null}}function Ne(){if(h?.usage){try{return h.usage()}catch{
-return null}}const e=De();const t=y.delegated?y.meterStart:je;return e===null||t===null?null:{meter:Math.max(0,e-t)}}function sn(){
-if(o.controls.maxRunMin&&!h?.now)throw new Error("maxRunMin requires the standalone dark-factory-codex runner; the nativ\
-e workflow runtime has no replay-safe clock. Use maxTurns for native runs.");return h?.now?h.now()-(h.elapsedBefore||0):
-null}function on(e){return e?.code==="CHECKPOINT_MISMATCH"||e?.code==="RUN_LIMIT"||e?.code==="ENGINE_DRIFT"}function an(){
-const e=y;if(e.maxTurns&&e.turns>=e.maxTurns||e.maxRunMin&&h.now()-e.started>=e.maxRunMin*6e4){const t=new Error(e.maxTurns&&
-e.turns>=e.maxTurns?`Run turn budget exhausted (${e.maxTurns}).`:`Run time budget exhausted (${e.maxRunMin} minutes).`);
-e.stop=t.message;t.code="RUN_LIMIT";throw t}e.turns++}async function cn(e){try{return await e()}catch(t){if(t.code!=="RU\
-N_LIMIT")throw t;return{status:"blocked",stopReason:t.message,task:o.task,runDir:o.run?.runDir||null,final:{readiness:{state:"\
-incomplete",blocked:[],incomplete:[t.message]}}}}}function ln(e){if(y.stop&&e.final?.readiness?.state!=="ready"){e.status=
-"blocked";e.stopReason=y.stop;e.final={...e.final,readiness:{state:"incomplete",blocked:e.final?.readiness?.blocked||[],
-incomplete:[...e.final?.readiness?.incomplete||[],y.stop]}}}Ue(e);e.plan=e.plan||Gt(o);e.metrics=Ut(o,e,y.started!==null?
-h.now()-y.started:null,y.turns);if(!y.delegated&&o.workflowName!=="council"&&e.report&&typeof e.report.markdown==="strin\
-g"){const t=Ee(o,Ne());if(t)e.report={...e.report,markdown:`${e.report.markdown}${t}`}}if((o.factory||o.pairOptions)&&e.
-runDir){e.artifactType="dark-factory-result";e.artifactVersion=1;const{summary:t,...n}=e;return{summary:$t(o,e),...n}}return e}
-function un(e,t,n,r){const i=r&&typeof r.process==="string"?g(r.process,400):"";if(o.retro&&i&&!/^(none|n\/a|nothing)\.?$/i.
-test(i))o.processNotes.push({turn:e,role:t,who:n,text:i})}function dn(e,t){const n=t&&t.permissionDenials;if(n)o.notes.push(
-`${e}: ${n.count} tool permission denial(s) (${n.tools.join(", ")}). ${t.status==="done"?"The completed submission was a\
-ccepted for verification and review":"The submission was not accepted"}. Denied checks are not evidence of passing; deta\
-ils: ${n.source}`)}async function Fe(e,t,n,r){an();const i=ce(o,n,t);const{copies:a,...s}=t;const{measures:c,...l}=s;const d=a?
-t.schema:rn(t.schema);const f=h?await fn(e,{...s,schema:d},n,r):await agent(e,{...l,schema:d});o.turnLog.push({turn:t.label,
-role:n,vendor:h?i.vendor:"claude",ok:!!f});un(t.label,n,r||(h?i.name:t.model),f);return f}async function fn(e,t,n,r,i={}){
-const a=ce(o,n,t);try{return await h.agent({...t,prompt:e,vendor:a.vendor,model:a.model,effort:a.effort,role:n,who:r||a.
-name,run:o.run,fresh:true,onResult:s=>{dn(t.label,s);if(s.status!=="done")o.notes.push(`${n} turn ${t.label} failed: ${g(
-s.error||s.status,300)}`)},timeoutMin:pn(n),...n==="setup"?{preflightVendors:ge(o),setupRunId:ut(o)}:{},...i})}catch(s){
-if(on(s))throw s;o.notes.push(`${n} turn ${t.label} failed: ${g(s&&s.message||s,300)}`);return null}}function pn(e){const t=o.
-raw.timeoutMin;const n=t&&typeof t==="object"?t[e]:t;const r=Math.round(Number(n));return r>0?r:null}const p={type:"stri\
-ng"};const hn=["testing","implementation","internal design"];const Q={type:"object",properties:{outcome:p,purpose:p,scope:p,
-nonGoals:p,acceptanceExamples:{type:"array",items:p},verification:p,delegated:{type:"array",items:p}}};const q={brief:Q,
-planMissing:p};const Ce={type:"object",properties:{id:p,question:p,answer:p}};const Me={type:"object",properties:{version:{
-type:"integer"},state:p,brief:Q,decisions:{type:"array",items:Ce}}};const S={type:"object",properties:{question:p,wording:p,
-outcomeA:p,outcomeB:p,evidence:p,recommendation:p,changes:p}};const mn={type:"object",properties:{id:p,status:{type:"str\
-ing",enum:xe},reason:p}};const Le={type:"array",items:{type:"object",properties:{title:p,task:p}}};const _e="For each, g\
-ive the competing outcomes, evidence considered, a recommended answer and what the answer changes. Write the question, b\
-oth outcomes, the recommendation and what changes for the user who asked, in their terms: what they would see, receive o\
-r be able to do. Name internal components, roles or mechanisms only where the user's own wording does. Do not ask about \
-testing, implementation, internal design, preferences or speculative cases. There is no completeness checklist.";function P(){
-return o.workflowName==="brief"}function gn(){return o.roles?.intake||!o.roles?.setup?"intake":"setup"}function B(e,t,n){
-return Fe(t+"\n\n"+It(o),{label:e,phase:"Brief",model:"opus",effort:"medium",schema:R({type:"object",properties:n})},gn())}
-function ee(e,t=false){if(h)return"Return briefFile as an empty string. The runner saves the file.";const n=t?"STATE":"s\
-ettled";const r=e==="held";return`Write the object you return in brief as UTF-8 JSON to a temporary file with the file t\
-ool. Save it by running this helper, substituting the quoted temporary file path for FILE${t?" and provisional for STATE\
- if questions survive, otherwise settled":""}${r?", and for DECISIONS the quoted JSON array of the carried decisions you\
- mark holds, unchanged and in their order":""}:
+e.control.turns)n("turns must be an integer at least as large as the incoming count");const c=St(r.carried);if(c)n(c);return t}
+function tn(e,t){return{version:e.version,strategy:e.strategy,tier:t.to,factory:{...e.factory,tier:t.to,escalation:t.escalation},
+carried:me(t.carried),control:{...e.control,turns:t.turns}}}function nn(e){const t=e.factory.args;return String((e.strategy===
+"pair"?{...t,...t.pair}:t).cli||"dark-factory")}let o=ct(at(oe(args,Ot,{lenses:"lenses"}),{workflow:"factory"}));if(ae(args,
+o.raw))o.launchArgs=ae(args,o.raw);const h=typeof factoryRuntime==="undefined"?null:factoryRuntime;const y={started:an(),
+turns:0,...o.controls};const Ie=e=>({type:"string",description:`Feedback on the ${e} process, not on the task: at most t\
+wo sentences on anything in this turn's instructions, inputs or tools that got in your way, such as an unclear or confli\
+cting instruction, missing context, wasted effort, a limit that cut you short, or a command that failed. Name the instru\
+ction or input. "" if nothing did; don't invent feedback.`});const rn=Ie("council"),sn=Ie("pair");function on(e){if(!o.retro||
+!e)return e;return{...e,properties:{...e.properties,process:o.pair?sn:rn},required:[...e.required||[],"process"]}}const je=De();
+function De(){try{return typeof budget!=="undefined"&&budget&&typeof budget.spent==="function"?budget.spent():null}catch{
+return null}}function Fe(){if(h?.usage){try{return h.usage()}catch{return null}}const e=De();const t=y.delegated?y.meterStart:
+je;return e===null||t===null?null:{meter:Math.max(0,e-t)}}function an(){if(o.controls.maxRunMin&&!h?.now)throw new Error(
+"maxRunMin requires the standalone dark-factory-codex runner; the native workflow runtime has no replay-safe clock. Use \
+maxTurns for native runs.");return h?.now?h.now()-(h.elapsedBefore||0):null}function cn(e){return e?.code==="CHECKPOINT_\
+MISMATCH"||e?.code==="RUN_LIMIT"||e?.code==="ENGINE_DRIFT"}function ln(){const e=y;if(e.maxTurns&&e.turns>=e.maxTurns||e.
+maxRunMin&&h.now()-e.started>=e.maxRunMin*6e4){const t=new Error(e.maxTurns&&e.turns>=e.maxTurns?`Run turn budget exhaus\
+ted (${e.maxTurns}).`:`Run time budget exhausted (${e.maxRunMin} minutes).`);e.stop=t.message;t.code="RUN_LIMIT";throw t}
+e.turns++}async function un(e){try{return await e()}catch(t){if(t.code!=="RUN_LIMIT")throw t;return{status:"blocked",stopReason:t.
+message,task:o.task,runDir:o.run?.runDir||null,final:{readiness:{state:"incomplete",blocked:[],incomplete:[t.message]}}}}}
+function dn(e){if(y.stop&&e.final?.readiness?.state!=="ready"){e.status="blocked";e.stopReason=y.stop;e.final={...e.final,
+readiness:{state:"incomplete",blocked:e.final?.readiness?.blocked||[],incomplete:[...e.final?.readiness?.incomplete||[],
+y.stop]}}}Ue(e);e.plan=e.plan||Ht(o);e.metrics=Xt(o,e,y.started!==null?h.now()-y.started:null,y.turns);if(!y.delegated&&
+o.workflowName!=="council"&&e.report&&typeof e.report.markdown==="string"){const t=Oe(o,Fe());if(t)e.report={...e.report,
+markdown:`${e.report.markdown}${t}`}}if((o.factory||o.pairOptions)&&e.runDir){e.artifactType="dark-factory-result";e.artifactVersion=
+1;const{summary:t,...n}=e;return{summary:$t(o,e),...n}}return e}function fn(e,t,n,r){const i=r&&typeof r.process==="stri\
+ng"?g(r.process,400):"";if(o.retro&&i&&!/^(none|n\/a|nothing)\.?$/i.test(i))o.processNotes.push({turn:e,role:t,who:n,text:i})}
+function pn(e,t){const n=t&&t.permissionDenials;if(n)o.notes.push(`${e}: ${n.count} tool permission denial(s) (${n.tools.
+join(", ")}). ${t.status==="done"?"The completed submission was accepted for verification and review":"The submission wa\
+s not accepted"}. Denied checks are not evidence of passing; details: ${n.source}`)}async function Ne(e,t,n,r){ln();const i=ce(
+o,n,t);const{copies:a,...s}=t;const{measures:c,...l}=s;const d=a?t.schema:on(t.schema);const f=h?await hn(e,{...s,schema:d},
+n,r):await agent(e,{...l,schema:d});o.turnLog.push({turn:t.label,role:n,vendor:h?i.vendor:"claude",ok:!!f});fn(t.label,n,
+r||(h?i.name:t.model),f);return f}async function hn(e,t,n,r,i={}){const a=ce(o,n,t);try{return await h.agent({...t,prompt:e,
+vendor:a.vendor,model:a.model,effort:a.effort,role:n,who:r||a.name,run:o.run,fresh:true,onResult:s=>{pn(t.label,s);if(s.
+status!=="done")o.notes.push(`${n} turn ${t.label} failed: ${g(s.error||s.status,300)}`)},timeoutMin:mn(n),...n==="setup"?
+{preflightVendors:ge(o),setupRunId:ut(o)}:{},...i})}catch(s){if(cn(s))throw s;o.notes.push(`${n} turn ${t.label} failed:\
+ ${g(s&&s.message||s,300)}`);return null}}function mn(e){const t=o.raw.timeoutMin;const n=t&&typeof t==="object"?t[e]:t;
+const r=Math.round(Number(n));return r>0?r:null}const p={type:"string"};const gn=["testing","implementation","internal d\
+esign"];const Q={type:"object",properties:{outcome:p,purpose:p,scope:p,nonGoals:p,acceptanceExamples:{type:"array",items:p},
+verification:p,delegated:{type:"array",items:p}}};const q={brief:Q,planMissing:p};const Ce={type:"object",properties:{id:p,
+question:p,answer:p}};const Me={type:"object",properties:{version:{type:"integer"},state:p,brief:Q,decisions:{type:"arra\
+y",items:Ce}}};const S={type:"object",properties:{question:p,wording:p,outcomeA:p,outcomeB:p,evidence:p,recommendation:p,
+changes:p}};const yn={type:"object",properties:{id:p,status:{type:"string",enum:xe},reason:p}};const Le={type:"array",items:{
+type:"object",properties:{title:p,task:p}}};const _e="For each, give the competing outcomes, evidence considered, a reco\
+mmended answer and what the answer changes. Write the question, both outcomes, the recommendation and what changes for t\
+he user who asked, in their terms: what they would see, receive or be able to do. Name internal components, roles or mec\
+hanisms only where the user's own wording does. Do not ask about testing, implementation, internal design, preferences o\
+r speculative cases. There is no completeness checklist.";function P(){return o.workflowName==="brief"}function wn(){return o.
+roles?.intake||!o.roles?.setup?"intake":"setup"}function B(e,t,n){return Ne(t+"\n\n"+Dt(o),{label:e,phase:"Brief",model:"\
+opus",effort:"medium",schema:R({type:"object",properties:n})},wn())}function ee(e,t=false){if(h)return"Return briefFile \
+as an empty string. The runner saves the file.";const n=t?"STATE":"settled";const r=e==="held";return`Write the object y\
+ou return in brief as UTF-8 JSON to a temporary file with the file tool. Save it by running this helper, substituting th\
+e quoted temporary file path for FILE${t?" and provisional for STATE if questions survive, otherwise settled":""}${r?", \
+and for DECISIONS the quoted JSON array of the carried decisions you mark holds, unchanged and in their order":""}:
 ${o.cli} brief --repo ${o.raw.repo?k(o.raw.repo):'"$PWD"'} --content FILE --state ${n} --decisions ${r?"DECISIONS":k(JSON.
 stringify(e))}
 Copy the printed briefFile and document.brief exactly. On helper failure leave briefFile empty.`}async function qe(e,t,n,r){
 const i={version:1,state:t,brief:e,decisions:n};const a=h?await h.brief({document:i}):{document:i,briefFile:r};return W(
 a,t)}function W(e,t){const n=e?.document;const r=t==="settled"?"/BRIEF.json":"/BRIEF.provisional.json";if(typeof e?.briefFile!==
 "string"||!e.briefFile.startsWith("/")||!e.briefFile.endsWith(r)||!we(n,t))return v(o,"failed",e?.error||"Factory could \
-not read or save a valid goal brief.");const i=b(o);i.brief={...n,brief:{...n.brief,delegated:yn(n.brief.delegated)}};i.
-briefFile=e.briefFile;return null}function yn(e){const t=hn.filter(n=>!e.some(r=>r.trim().toLowerCase().startsWith(n)));
+not read or save a valid goal brief.");const i=b(o);i.brief={...n,brief:{...n.brief,delegated:bn(n.brief.delegated)}};i.
+briefFile=e.briefFile;return null}function bn(e){const t=gn.filter(n=>!e.some(r=>r.trim().toLowerCase().startsWith(n)));
 return[...e,...t]}function Pe(e){return T(e?.brief)&&Array.isArray(e.questions)&&e.questions.every(t=>t&&Object.keys(S.properties).
-every(n=>w(t[n]))&&t.outcomeA.trim()!==t.outcomeB.trim())}function wn(e){const t=e.raw.criteria;return!!e.context||e.plan.
-length>0||G.includes(e.raw.mode)||(Array.isArray(t)?t.length>0:!!String(t||"").trim())}async function bn(){const e=o.raw;
+every(n=>w(t[n]))&&t.outcomeA.trim()!==t.outcomeB.trim())}function kn(e){const t=e.raw.criteria;return!!e.context||e.plan.
+length>0||G.includes(e.raw.mode)||(Array.isArray(t)?t.length>0:!!String(t||"").trim())}async function vn(){const e=o.raw;
 if(!b(o))o.goal={};if(e.brief===false)return null;if(e.brief!==void 0){if(typeof e.brief!=="string"||!e.brief.startsWith(
-"/"))return v(o,"failed","brief must be false or an absolute path to a settled brief.");if(o.factory&&!wn(o)){if(h)return W(
+"/"))return v(o,"failed","brief must be false or an absolute path to a settled brief.");if(o.factory&&!kn(o)){if(h)return W(
 await h.brief({source:e.brief}),"settled");return null}if(h){const n=await h.brief({source:e.brief});const r=W(n,"settle\
-d");if(r)return r;return await te(_(o),"","")}return await te(null,e.brief,"")}const t=Mt(o.task);if(t){const n=t.title||
+d");if(r)return r;return await te(_(o),"","")}return await te(null,e.brief,"")}const t=_t(o.task);if(t){const n=t.title||
 g(t.brief.outcome,100);b(o).ticketTitle=n;return await te({version:1,state:"settled",brief:t.brief,decisions:t.decisions},
-"",n)}return await kn()}async function kn(){phase("Brief");const e=P();const t=await B("brief shape","Shape the requeste\
+"",n)}return await $n()}async function $n(){phase("Brief");const e=P();const t=await B("brief shape","Shape the requeste\
 d goal into a short brief. State the user-visible outcome and its purpose, scope and non-goals, concrete acceptance exam\
 ples and the observable evidence that would verify delivery. Delegate testing, implementation and internal design explic\
 itly. Do not ask the user questions or decide a tier."+(e?' Give the ticket a short title in title. If the text names no\
  outcome anyone could deliver, say why in notActionable and return your best draft; otherwise return notActionable as ""\
-.':""),e?{...q,title:p,notActionable:p}:q);if(t?.planMissing)return C(o,t.planMissing,null);if(e&&w(t?.notActionable))return vn(
+.':""),e?{...q,title:p,notActionable:p}:q);if(t?.planMissing)return C(o,t.planMissing,null);if(e&&w(t?.notActionable))return xn(
 t.notActionable);if(!T(t?.brief))return v(o,"failed","The shaper returned no usable goal brief.");if(e)b(o).ticketTitle=
-w(t.title)?g(t.title,100):_t(o.task);const n=await B("brief challenge",`Independently challenge the draft against the or\
+w(t.title)?g(t.title,100):Pt(o.task);const n=await B("brief challenge",`Independently challenge the draft against the or\
 iginal wording. Try to show two plausible outcomes the wording permits that the user would judge differently. Quote the \
 wording, spell out both outcomes and what changes for delivery or acceptance. First try to settle each difference from r\
 epository evidence: read the relevant code, docs, git log, retros and available issues. Correct the draft where evidence\
@@ -535,19 +540,19 @@ Return all and only unresolved what/why differences in questions. ${_e} Return [
 ${Be}`:""}
 ${i}
 ${ee("held",true)}${h?"":"\nCopy the printed document.decisions into savedDecisions."}`,{...q,questions:{type:"array",items:S},
-decisionReview:{type:"array",items:mn},briefFile:p,...t?{document:Me}:{},...h?{}:{savedDecisions:{type:"array",items:Ce}},
+decisionReview:{type:"array",items:yn},briefFile:p,...t?{document:Me}:{},...h?{}:{savedDecisions:{type:"array",items:Ce}},
 ...r?{split:Le}:{}});if(a?.planMissing)return C(o,a.planMissing,null);const s=t?a?.document:e;if(t&&!we(s,"settled"))return v(
-o,"failed","Factory could not read or save a valid goal brief.");const c=s.decisions;const l=Pe(a)?Pt(c,a.decisionReview):
+o,"failed","Factory could not read or save a valid goal brief.");const c=s.decisions;const l=Pe(a)?Wt(c,a.decisionReview):
 null;if(!l)return v(o,"failed","The brief re-check returned no usable verdict.");const d=b(o);d.droppedDecisions=a.decisionReview.
 filter(f=>f.status!=="holds");return await We(a,c,l,a.questions,a.briefFile)}async function We(e,t,n,r,i){const a=P()?"G":
-"B";const s=qt(t,a,r.length);const c=r.map((u,m)=>({...u,id:s[m],kind:"brief"}));if(P())b(o).split=Array.isArray(e.split)?
+"B";const s=Bt(t,a,r.length);const c=r.map((u,m)=>({...u,id:s[m],kind:"brief"}));if(P())b(o).split=Array.isArray(e.split)?
 e.split.filter(u=>u&&w(u.title)&&w(u.task)):[];const l=await qe(e.brief,c.length?"provisional":"settled",n,i);if(l)return l;
 const d=u=>JSON.stringify((Array.isArray(u)?u:[]).map(m=>[m?.id,m?.question,m?.answer]));if(!h&&e.savedDecisions!==void 0&&
 d(e.savedDecisions)!==d(n))return v(o,"failed","The saved goal brief does not keep exactly the carried decisions that ho\
-ld.");if(!c.length)return null;const f=[...n],$=[];for(const u of c){const m=o.clarifications.filter(Rn=>Rn.id===u.id);if(m.
+ld.");if(!c.length)return null;const f=[...n],$=[];for(const u of c){const m=o.clarifications.filter(In=>In.id===u.id);if(m.
 length!==1||!m[0].answer.trim())$.push(u);else f.push({id:u.id,question:u.question,answer:m[0].answer})}if($.length){const u=h?
 "Resume the saved hostRunDir with --resume and an args file":`Resume this dark-factory:${o.workflowName} workflow in the\
- same session using resumeFromRunId and ${N(o,"the original arguments")}`;const m=`${u}, appending {id, answer} entries \
+ same session using resumeFromRunId and ${F(o,"the original arguments")}`;const m=`${u}, appending {id, answer} entries \
 to clarifications. Keep earlier answers unchanged.`;return{status:"needs-user",task:o.task,questions:$,decisions:f,resumable:true,
 resumeSteps:m,forTheOrchestrator:"Ask all questions together. Show both outcomes, the recommendation and what the answer\
  changes. "+m}}const j=await B("brief answered",`Revise the brief so its outcome, scope and acceptance examples follow t\
@@ -558,9 +563,9 @@ User decisions: ${JSON.stringify(f)}
 ${ee(f)}`,{brief:Q,briefFile:p});if(!T(j?.brief))return v(o,"failed","The shaper returned no usable answered brief.");const D=await qe(
 j.brief,"settled",f,j.briefFile);if(!D){const u=new Set(f.map(m=>m.id));o.raw={...o.raw,clarifications:o.raw.clarifications.
 filter(m=>!u.has(m?.id))};o.clarifications=o.clarifications.filter(m=>!u.has(m.id));if(o.pairOptions)o.pairOptions={...o.
-pairOptions,answers:o.pairOptions.answers.filter(m=>!u.has(m?.id))}}return D}function vn(e){return{status:"not-actionabl\
+pairOptions,answers:o.pairOptions.answers.filter(m=>!u.has(m?.id))}}return D}function xn(e){return{status:"not-actionabl\
 e",task:o.task,reason:g(e,600),forTheOrchestrator:`The text names no outcome anyone could deliver: ${g(e,600)} Tell the \
-writer what is missing and groom again once the ticket says what it should achieve.`}}const $n=R({type:"object",properties:{
+writer what is missing and groom again once the ticket says what it should achieve.`}}const En=R({type:"object",properties:{
 strategy:{type:"string",enum:["independent","pair"],description:"Pair for scoped implementation with one clear approach \
 and iterative review; independent for competing hypotheses or plans. Architecture and investigations require independent\
 ."},status:{type:"string",enum:["ok","needs-plan","needs-split"]},tier:{type:"string",enum:A},mode:{type:"string",enum:G},
@@ -574,24 +579,24 @@ With status "needs-split": the separate pieces of work, in the order to do them.
 title:{type:"string",description:"A few words naming the piece."},task:{type:"string",description:"The piece as a task o\
 f its own, complete for someone who has not seen this request."},tier:{type:"string",enum:A,description:"Your estimate f\
 or this piece alone."},after:{type:"array",items:{type:"integer"},description:"The numbers (from 1) of earlier pieces th\
-is one builds on; [] if none."}}}}}});async function xn(){let e=kt(o),t=$n;const n=typeof o.raw.brief==="string"&&!h&&!_(
+is one builds on; [] if none."}}}}}});async function On(){let e=kt(o),t=En;const n=typeof o.raw.brief==="string"&&!h&&!_(
 o);if(n){e=`Before choosing a tier, load the supplied settled brief. Run this exact command:
 ${o.cli} brief --repo ${o.raw.repo?k(o.raw.repo):'"$PWD"'} --reuse ${k(o.raw.brief)}
 Use its document with the original task. Copy its document and briefFile into your result. On failure leave briefFile em\
 pty.
 
-${e}`;t=R({type:"object",properties:{...t.properties,document:Me,briefFile:p}})}const r=await Fe(e,{label:"intake",phase:"\
+${e}`;t=R({type:"object",properties:{...t.properties,document:Me,briefFile:p}})}const r=await Ne(e,{label:"intake",phase:"\
 Intake",schema:t,model:"opus",effort:"medium"},"intake");if(n){const i=W(r,"settled");if(i)return{error:i};const{document:a,
-briefFile:s,...c}=r;return{intake:c}}return{intake:r}}async function On(){const e=o.raw;const t=ye(e);Ot(e);o.factory=o.
-launchArgs?{launchArgs:o.launchArgs}:{};const n=await bn();if(n)return n;phase("Intake");const{intake:r,error:i}=await xn();
+briefFile:s,...c}=r;return{intake:c}}return{intake:r}}async function An(){const e=o.raw;const t=ye(e);Et(e);At(e);o.factory=
+o.launchArgs?{launchArgs:o.launchArgs}:{};const n=await vn();if(n)return n;phase("Intake");const{intake:r,error:i}=await On();
 if(i)return i;if(!r)return v(o,"failed","the intake agent returned nothing");if(r.status==="needs-plan")return C(o,r.planMissing,
-null);const a=Et(r);o.factory={...o.factory,tier:null,asked:t.tier,tierConfirmed:t.tierConfirmed,chosenBy:"intake",recommended:L(
-r),intake:r,escalation:null,args:o.raw,split:a.length?{pieces:a.length,declined:true}:null};if(a.length&&!t.noSplit)return Tt(
-o,a,r);const s=At(o,r);if(s)return Rt(o,s,r);const c=t.tier||L(r);o.factory.tier=c;o.factory.chosenBy=!t.tier?"intake":c===
-o.factory.recommended?"pinned":"overruled";o.factory.strategy=Wt(o,r);log(`factory: tier ${c} (${o.factory.chosenBy}${o.
-factory.chosenBy==="intake"?"":`; intake recommends ${o.factory.recommended}`}): ${g(r.reasons,200)}`);return await En(c,
-r)}const ne=await cn(On);if(!ne?.handoff)return Dt(o,ln(ne));return await An(ne.handoff);async function En(){return{handoff:zt(
-o,Vt(y,h?null:je))}}async function An(e){const t=n=>{const r=Ee({cli:en(e),run:n.runDir?{runDir:n.runDir}:void 0},Ne());
-return r?{...n,report:{...n.report,markdown:`${n.report.markdown}${r}`}}:n};for(;;){const n=Qt(e,await workflow(Ae(e),{factoryHandoff:Z(
+null);const a=Rt(r);o.factory={...o.factory,tier:null,asked:t.tier,tierConfirmed:t.tierConfirmed,chosenBy:"intake",recommended:L(
+r),intake:r,escalation:null,args:o.raw,split:a.length?{pieces:a.length,declined:true}:null};if(a.length&&!t.noSplit)return jt(
+o,a,r);const s=Tt(o,r);if(s)return It(o,s,r);const c=t.tier||L(r);o.factory.tier=c;o.factory.chosenBy=!t.tier?"intake":c===
+o.factory.recommended?"pinned":"overruled";o.factory.strategy=Ut(o,r);log(`factory: tier ${c} (${o.factory.chosenBy}${o.
+factory.chosenBy==="intake"?"":`; intake recommends ${o.factory.recommended}`}): ${g(r.reasons,200)}`);return await Rn(c,
+r)}const ne=await un(An);if(!ne?.handoff)return Nt(o,dn(ne));return await Tn(ne.handoff);async function Rn(){return{handoff:Zt(
+o,Yt(y,h?null:je))}}async function Tn(e){const t=n=>{const r=Oe({cli:nn(e),run:n.runDir?{runDir:n.runDir}:void 0},Fe());
+return r?{...n,report:{...n.report,markdown:`${n.report.markdown}${r}`}}:n};for(;;){const n=en(e,await workflow(Ae(e),{factoryHandoff:Z(
 e)}));if(n.final)return n.usage?t(n.final):n.final;const r=n.handUp;log(`factory: escalating from ${r.escalation.from} t\
-o ${r.to} (${r.trigger}): ${r.why}`);e=St(e,r)}}
+o ${r.to} (${r.trigger}): ${r.why}`);e=tn(e,r)}}

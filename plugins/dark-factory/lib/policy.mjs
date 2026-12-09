@@ -3571,6 +3571,23 @@ function factoryLenses(raw) {
   parsePairLenses(top ? raw.lenses : raw.pair.lenses, { key: 'astra' })
 }
 
+// A string task's Factory switches: --no-brief, --no-arbiter (for the pair strategy's panel) and
+// --rethink, which Pair parses the same way (PAIR_SWITCHES).
+const FACTORY_SWITCHES = { 'no-brief': ['brief', false], 'no-arbiter': ['arbiter', false], rethink: ['rethink', true] }
+
+// Pair's implementation retro (pairRethink) reaches Factory only through its pair strategy, as
+// rethink: true, pair: {rethink: true} or --rethink in a string task, and passes to the Pair child
+// through factoryPairConfig's merge. Like lenses (factoryLenses), rethink without strategy: "pair"
+// stops the run before its first turn, whatever intake would have picked, rather than being
+// dropped. rethink: false is no rethink; any other non-boolean is refused, as Pair refuses it.
+function factoryRethink(raw) {
+  const top = raw.rethink, nested = raw.pair?.rethink
+  if ([top, nested].some(v => v !== undefined && typeof v !== 'boolean')) throw new Error('factory: rethink must be true or false (--rethink in a string task).')
+  if (top !== true && nested !== true) return
+  if (top !== undefined && nested !== undefined) throw new Error('factory: give rethink once, as rethink or as pair: {rethink}, not both.')
+  if (raw.strategy !== 'pair') throw new Error('factory: rethink is Pair\'s implementation retro and runs only with strategy: "pair" (--strategy pair), where Factory runs Pair, or in /dark-factory:pair. Factory\'s simple, fix, feature and architecture tiers take no rethink.')
+}
+
 // The council's args for a tier. The user's own args win, except that a tier's seats apply only
 // when the user named none, architecture is always a design, and simple and feature build a change.
 function tierArgs(raw, tier, intake) {
@@ -4462,8 +4479,10 @@ function factoryStrategy(S, intake) {
 }
 
 function factoryPairConfig(S) {
-  // lenses or pair: {lenses} (factoryLenses) become this Pair's lenses through the merge.
+  // lenses or pair: {lenses} (factoryLenses), and rethink or pair: {rethink} (factoryRethink),
+  // become this Pair's options through the merge.
   factoryLenses(S.raw)
+  factoryRethink(S.raw)
   const raw = { ...S.raw, ...S.raw.pair }
   // design: false is a standalone /pair option; the factory's pair strategy always designs first.
   for (const key of ['tier', 'seats', 'simple', 'panel', 'spec', 'audit', 'roles', 'evidence', 'strategy', 'pair', 'design']) delete raw[key]
@@ -7304,6 +7323,7 @@ function reachableProviders(S, request) {
     if (!['auto', 'pair', 'independent'].includes(strategy)) throw new Error('strategy must be auto, pair, or independent.')
     if (strategy === 'pair' && raw.mode && raw.mode !== 'implement') throw new Error('Pair strategy requires implementation.')
     factoryLenses(raw)
+    factoryRethink(raw)
     add(roles.intake, 'intake', 'factory')
     if (!raw.explain) {
       // Enumerate only intake choices or later tiers reachable from the requested tier.

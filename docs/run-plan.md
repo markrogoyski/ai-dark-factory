@@ -81,6 +81,11 @@ tracked plan also has its `progress` field committed with each task.
   `strategy: "pair"` for a Factory task. A plan that would hand them to a council (a Factory task
   without `strategy: "pair"`, or `acceptance.args`) is rejected when it is loaded; the final
   acceptance drops lenses from the defaults.
+- Pair's [implementation retro](pair.md#implementation-retro) goes there the same way: `rethink`
+  (true or false) for a `pair` task (or `pair: {rethink}`), and `rethink` or `pair: {rethink}`
+  with `strategy: "pair"` for a Factory task. A Factory task that would run it without
+  `strategy: "pair"` is rejected when the plan is loaded, and so is `rethink` in
+  `acceptance.args`, even false; the final acceptance drops rethink from the defaults.
 - Reference documents named in task or default `plan` options are frozen by hash; changes
   invalidate resume. Don't reference the plan file itself.
 - To use an Architecture result, map its milestones to task IDs and `after` dependencies, keep

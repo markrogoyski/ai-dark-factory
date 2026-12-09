@@ -631,7 +631,9 @@ retro reads too), and the result carries `rethink`: `recommendation`, `rebuild`,
 `retroFile` and `briefFile`. To build it twice, keep this run (don't apply its snapshot or clean it
 up yet), run `/dark-factory:pair` from the same HEAD with the task "Build it again from scratch as
 the attached spec says" and `plan: [briefFile]`, then compare the two results before delivering
-either. The two turns count toward `maxTurns`.
+either. The two turns count toward `maxTurns`. [Factory](factory.md) runs it too with
+`strategy: "pair"` and `rethink: true` (`--strategy pair --rethink`), and refuses rethink without
+the pair strategy before its first turn.
 
 ### Retro
 

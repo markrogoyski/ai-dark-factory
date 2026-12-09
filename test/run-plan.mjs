@@ -546,6 +546,59 @@ test('a plan whose lenses would reach a council is refused before any task runs'
   policy.runPlanDefinition(plan([{ ...task('one'), workflow: 'pair', args: { lenses: ['security'] } }]))
 })
 
+// Pair's implementation retro (rethink), placed as its lenses are: a Pair task, or a Factory task
+// with strategy: "pair"; never the acceptance council.
+test('run-plan rethink: a Pair task and a Factory pair-strategy task carry it; the acceptance council never gets it', () => {
+  const S = p => ({ plan: policy.runPlanDefinition(p), active: { decisionsFile: '/repo/.council/run-plan-test/one-1/decisions.json', turns: 20, milliseconds: 60000 },
+    tasks: {}, decisions: [] })
+  const acceptanceOf = s => policy.runPlanBrief(s, { id: 'acceptance', workflow: 'council', task: 'Verify', criteria: ['C'], args: s.plan.acceptance.args })
+  let s = S(plan([{ ...task('one'), workflow: 'pair', args: { rethink: true } }, { ...task('two'), args: { strategy: 'pair', rethink: true } }]))
+  assert.equal(policy.runPlanBrief(s, s.plan.tasks[0]).rethink, true)
+  assert.equal(policy.runPlanBrief(s, s.plan.tasks[1]).rethink, true)
+  assert.equal('rethink' in acceptanceOf(s), false)
+  // The defaults' rethink reaches each task, but not the acceptance council.
+  let p = plan([{ ...task('one'), workflow: 'pair' }, { ...task('two'), args: { strategy: 'pair' } }])
+  p.defaults = { rethink: true }
+  s = S(p)
+  assert.equal(policy.runPlanBrief(s, s.plan.tasks[0]).rethink, true)
+  assert.equal(policy.runPlanBrief(s, s.plan.tasks[1]).rethink, true)
+  assert.equal('rethink' in acceptanceOf(s), false)
+  // pair: {rethink}, as a Factory task reads it, becomes a Pair task's rethink; the acceptance drops it.
+  p = plan([{ ...task('one'), workflow: 'pair' }, { ...task('two'), args: { strategy: 'pair' } }])
+  p.defaults = { pair: { rethink: true, reviewer: 'astra' } }
+  s = S(p)
+  const pair = policy.runPlanBrief(s, s.plan.tasks[0])
+  assert.deepEqual([pair.rethink, 'pair' in pair], [true, false])
+  assert.deepEqual(policy.runPlanBrief(s, s.plan.tasks[1]).pair, { rethink: true, reviewer: 'astra' })
+  const acceptance = acceptanceOf(s)
+  assert.deepEqual(acceptance.pair, { reviewer: 'astra' })
+  assert.equal('rethink' in acceptance, false)
+  assert.deepEqual(p.defaults, { pair: { rethink: true, reviewer: 'astra' } }, 'the plan\'s defaults are not changed')
+})
+
+test('run-plan rethink: a plan that would hand rethink to a council is refused, as lenses are', () => {
+  const message = p => { try { policy.runPlanDefinition(p) } catch (e) { return e.message } return null }
+  const notPair = 'run-plan: one: rethink runs only in Pair: give the task workflow: "pair", or strategy: "pair" so Factory runs Pair'
+  for (const args of [{ rethink: true }, { strategy: 'independent', pair: { rethink: true } }, { tier: 'fix', rethink: true }])
+    assert.equal(message(plan([{ ...task('one'), args }])), notPair, JSON.stringify(args))
+  assert.equal(message({ ...plan([task('one')]), defaults: { rethink: true } }), notPair)
+  for (const args of [{ rethink: true }, { rethink: false }, { pair: { rethink: true } }])
+    assert.equal(message({ ...plan([task('one')]), acceptance: { verify: 'true', criteria: ['Works.'], args } }), 'run-plan: acceptance runs the council and takes no rethink', JSON.stringify(args))
+  for (const workflow of ['pair', 'factory'])
+    assert.equal(message(plan([{ ...task('one'), workflow, args: { rethink: 'yes' } }])), 'run-plan: one: rethink must be true or false', workflow)
+  assert.equal(message(plan([{ ...task('one'), args: { strategy: 'pair', rethink: true, pair: { rethink: true } } }])), 'run-plan: one: give rethink once, as rethink or as pair: {rethink}')
+  // Side by side with lenses: each route shape accepts or refuses both alike.
+  const shapes = [[undefined, {}], [undefined, { strategy: 'auto' }], [undefined, { strategy: 'independent' }], [undefined, { tier: 'fix' }], [undefined, { strategy: 'pair' }],
+    ['pair', {}], [undefined, { pair: {} }]]
+  for (const [workflow, shape] of shapes) {
+    const at = extra => message(plan([{ ...task('one'), ...(workflow ? { workflow } : {}), args: { ...shape, ...extra } }]))
+    const lenses = at({ lenses: ['security'] }), rethink = at({ rethink: true })
+    assert.equal(lenses === null, rethink === null, JSON.stringify([workflow, shape]))
+    assert.notEqual(rethink, 'run-plan: unsupported task option: rethink')
+  }
+  for (const args of [{ rethink: false }, { strategy: 'pair', rethink: true }, { strategy: 'pair', pair: { rethink: true } }]) assert.equal(message(plan([{ ...task('one'), args }])), null, JSON.stringify(args))
+})
+
 // The task runner hands each task's args to the standalone CLI as an args file; those args must
 // give a Pair task, and a Factory pair-strategy task, their lens auditors.
 test('run-plan\'s Pair and Factory tasks reach the runner with their lens auditors', async t => {

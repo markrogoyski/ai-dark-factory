@@ -25,6 +25,7 @@ export function parseCLI(argv, cwd = process.cwd()) {
     if (arg === '--brief') { out.brief = true; continue }
     if (arg === '--no-design') { out.args.design = false; out.noDesign = true; continue }
     if (arg === '--no-retro') { out.args.retro = false; out.noRetro = true; continue }
+    if (arg === '--rethink') { out.args.rethink = true; continue }
     if (arg === '--help' || arg === '-h') { out.help = true; continue }
     if (!arg.startsWith('-')) { task.push(arg); continue }
     const match = /^--([^=]+)(?:=(.*))?$/.exec(arg)
@@ -59,6 +60,8 @@ export function parseCLI(argv, cwd = process.cwd()) {
   if (!out.resume && out.workflow !== 'pair' && ['author', 'reviewer', 'maxReviews', 'maxDesignReviews'].some(key => out.args[key] !== undefined)) throw new Error('author, reviewer, maxReviews, and maxDesignReviews require --workflow pair')
   // Factory runs Pair's lenses through its pair strategy; the policy refuses them without --strategy pair.
   if (!out.resume && !['pair', 'factory'].includes(out.workflow) && out.args.lenses !== undefined) throw new Error('lenses require --workflow pair, or --workflow factory with --strategy pair')
+  // Pair's implementation retro, likewise: the policy refuses rethink on Factory without --strategy pair.
+  if (!out.resume && !['pair', 'factory'].includes(out.workflow) && out.args.rethink !== undefined) throw new Error('rethink requires --workflow pair, or --workflow factory with --strategy pair')
   if (!out.resume && out.workflow !== 'pair' && out.noDesign) throw new Error('--no-design requires --workflow pair')
   if (!out.resume && out.workflow !== 'pair' && out.noRetro) throw new Error('--no-retro requires --workflow pair')
   if (!out.resume && out.workflow === 'brief' && out.args.brief !== undefined) throw new Error('--workflow brief grooms the ticket text given as the task; it takes no brief file or --no-brief')

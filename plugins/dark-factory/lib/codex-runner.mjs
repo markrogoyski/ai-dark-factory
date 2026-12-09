@@ -74,6 +74,8 @@ Git, and authenticated CLIs for the selected models.
   --no-design                Pair: skip the design stage; the author writes the deliverable
                              directly (for a document or plan deliverable)
   --no-retro                 Pair: skip the closing process retro
+  --rethink                  Pair: an implementation retro after the run that can recommend
+                             building it twice (with --workflow factory, needs --strategy pair)
   --args-file FILE           Full workflow arguments as a JSON object
   --output FILE              Also write the final result JSON to this path
   --brief                    Print a compact result on stdout (status, readiness, findings,

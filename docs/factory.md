@@ -38,6 +38,20 @@ factory: lenses are Pair's focused reviews and run only with strategy: "pair" (-
 
 `--explain` and the result's `plan.lenses` list each lens, its model and stages, as for Pair.
 
+Pair's [implementation retro](pair.md#implementation-retro) works the same way: with
+`strategy: "pair"` only, as `rethink: true`, `pair: {rethink: true}`, or
+`--strategy pair --rethink` in a string task (one of these, not both; `--rethink` on the Codex
+runner's command line too). Factory's Pair runs the retro as a standalone Pair run does, and
+Factory's result carries its `rethink` record and the report's "Implementation retro" section;
+Factory never starts the second build. `rethink: false` is no rethink, and any other value that
+is not true or false is refused. `rethink` without `strategy: "pair"` stops the run before its
+first turn (before the goal brief and intake), whatever intake would have picked, because the
+simple, fix, feature and architecture tiers have no implementation retro:
+
+```text
+factory: rethink is Pair's implementation retro and runs only with strategy: "pair" (--strategy pair), where Factory runs Pair, or in /dark-factory:pair. Factory's simple, fix, feature and architecture tiers take no rethink.
+```
+
 ## Goal brief
 
 The goal stage is shared with standalone [Pair](pair.md) and [council](council.md) runs and the

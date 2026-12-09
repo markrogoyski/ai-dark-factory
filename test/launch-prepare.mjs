@@ -50,6 +50,18 @@ test('Factory\'s pair strategy preflights its lens vendors, and lenses without i
     assert.throws(() => factory(args), /lenses are Pair's focused reviews and run only with strategy: "pair"/)
 })
 
+// Pair's implementation retro, like its lenses: the launch preflight refuses it on Factory without
+// the pair strategy, and with it adds no vendor.
+test('Factory rethink is refused in preflight without the pair strategy', () => {
+  const factory = args => launchRequirements({}, { workflow: 'factory', args: { task: 'x', host: 'codex', ...args } })
+  const notPair = 'factory: rethink is Pair\'s implementation retro and runs only with strategy: "pair" (--strategy pair), where Factory runs Pair, or in /dark-factory:pair. Factory\'s simple, fix, feature and architecture tiers take no rethink.'
+  const message = args => { try { factory(args) } catch (e) { return e.message } return null }
+  for (const args of [{ rethink: true }, { strategy: 'independent', pair: { rethink: true } }]) assert.equal(message(args), notPair, JSON.stringify(args))
+  assert.equal(message({ strategy: 'pair', rethink: 'yes' }), 'factory: rethink must be true or false (--rethink in a string task).')
+  assert.deepEqual(factory({ strategy: 'pair', rethink: true }).vendors, factory({ strategy: 'pair' }).vendors)
+  assert.doesNotThrow(() => factory({ rethink: false }))
+})
+
 test('launch report blocks on missing CLIs or documents and only warns about tracked changes', () => {
   const requirements = launchRequirements({}, { workflow: 'pair', args: { task: 'x' } })
   const ready = launchReport({}, requirements, { vendors: { codex: { ok: true, version: 'v' }, claude: { ok: true } }, missing: [], dirty: ['a.js'] })

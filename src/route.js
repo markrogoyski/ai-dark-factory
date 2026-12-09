@@ -7,6 +7,7 @@ async function factoryRun() {
   const raw = S.raw
   const factoryArgs = parseFactory(raw)
   factoryLenses(raw)
+  factoryRethink(raw)
   // A tier child resumes the factory's run, so it carries the args a resume passes (resumeArgs).
   S.factory = S.launchArgs ? { launchArgs: S.launchArgs } : {}
   const stopped = await settleGoal()

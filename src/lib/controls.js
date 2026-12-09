@@ -32,8 +32,10 @@ function factoryStrategy(S, intake) {
 }
 
 function factoryPairConfig(S) {
-  // lenses or pair: {lenses} (factoryLenses) become this Pair's lenses through the merge.
+  // lenses or pair: {lenses} (factoryLenses), and rethink or pair: {rethink} (factoryRethink),
+  // become this Pair's options through the merge.
   factoryLenses(S.raw)
+  factoryRethink(S.raw)
   const raw = { ...S.raw, ...S.raw.pair }
   // design: false is a standalone /pair option; the factory's pair strategy always designs first.
   for (const key of ['tier', 'seats', 'simple', 'panel', 'spec', 'audit', 'roles', 'evidence', 'strategy', 'pair', 'design']) delete raw[key]
