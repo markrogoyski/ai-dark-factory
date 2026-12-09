@@ -19,7 +19,7 @@ feature branch. The run never publishes, deploys or switches branches.
   |      |-- ready ---> apply -> verify-delivery -> commit code + progress
   |      |              (a failed check or commit hook rolls back and parks)
   |      |-- failed run, attempts left --> tried again
-  |      '-- needs-user / needs-tier / needs-split / not ready / rebuild --> parked; dependents wait
+  |      '-- needs-user / needs-tier / needs-split / not ready / rebuild / defects --> parked; dependents wait
   +------'
   no eligible task left:
      every task done --> acceptance: acceptance.verify, then a fresh council investigation
@@ -86,8 +86,8 @@ tracked plan also has its `progress` field committed with each task.
   with `strategy: "pair"` for a Factory task. A Factory task that would run it without
   `strategy: "pair"` is rejected when the plan is loaded, and so is `rethink` in
   `acceptance.args`, even false; the final acceptance drops rethink from the defaults. Its two
-  turns count toward the task's `taskMaxTurns`. A task whose retro recommends a rebuild is
-  [parked, not committed](#parked-tasks-answers-and-resume).
+  turns count toward the task's `taskMaxTurns`. A task whose retro recommends a rebuild, or
+  whose retro challenger showed defects, is [parked, not committed](#parked-tasks-answers-and-resume).
 - Reference documents named in task or default `plan` options are frozen by hash; changes
   invalidate resume. Don't reference the plan file itself.
 - To use an Architecture result, map its milestones to task IDs and `after` dependencies, keep
@@ -173,6 +173,12 @@ An answer reruns it as a new attempt with the spec added to its `plan` and told 
 from scratch as the spec says; to rerun from the original task instead, say so in the answer.
 Either way a kept first build costs a rerun, and the rerun gets its own implementation retro. With
 the default two attempts, a rerun that asks for a rebuild again stays parked.
+
+A ready task whose retro challenger showed defects that review missed (`rethink.defects`) is parked
+the same way, since its readiness does not count them. Its question lists the defects; an answer
+reruns it with the defects in its context, told to make sure the new build does not have them
+(and still from the rebuild spec, if an earlier attempt gave one). The rerun builds the task again
+from the plan's revision, not from the parked snapshot.
 
 Repeat the same invocation to resume (run-plan doesn't use `--resume`). Answer parked tasks with
 `--args-file`:

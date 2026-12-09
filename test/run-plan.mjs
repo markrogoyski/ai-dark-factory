@@ -14,7 +14,7 @@ import { loadLib } from './lib.mjs'
 const root = dirname(dirname(fileURLToPath(import.meta.url)))
 const helper = join(root, 'plugins/dark-factory/bin/dark-factory')
 const ready = { state: 'ready', blocked: [], incomplete: [] }
-const policy = new Function(readFileSync(join(root, 'src/lib/run-plan.js'), 'utf8') + '\nreturn {runPlanDefinition,runPlanNext,runPlanBrief,runPlanAnswer,runPlanOutcome,runPlanRebuild}')()
+const policy = new Function(readFileSync(join(root, 'src/lib/run-plan.js'), 'utf8') + '\nreturn {runPlanDefinition,runPlanNext,runPlanBrief,runPlanAnswer,runPlanOutcome,runPlanRethinkPark}')()
 const task = (id, after = []) => ({ id, task: `Implement ${id}`, criteria: [`${id} works`], after })
 // Most tests are about scheduling and delivery: their plans skip the grooming pre-pass.
 const plan = tasks => ({ version: 1, id: 'test', tasks, decisions: ['Preserve public behavior.'], acceptance: { verify: 'true', criteria: ['The complete plan works together.'] }, groom: false })
@@ -584,13 +584,13 @@ test('run-plan rethink: a rebuild recommendation parks the task with its spec in
   const done = rethink => ({ status: 'done', runDir: '/repo/.council/one-1', rethink, final: { readiness: ready, snapshotRef: 'refs/x', snapshotTree: 't' }, delivery: { status: 'pending' } })
   const one = s.plan.tasks[0]
   assert.equal(policy.runPlanOutcome(s, one, done({ recommendation: 'cleanup', rebuild: false, briefFile: '' })), 'ready')
-  assert.equal(policy.runPlanRebuild(s, one, done({ recommendation: 'cleanup', rebuild: false, briefFile: '' })), null)
+  assert.equal(policy.runPlanRethinkPark(s, one, done({ recommendation: 'cleanup', rebuild: false, briefFile: '' })), null)
   const result = done({ recommendation: 'restructure', rebuild: true, briefFile: '/repo/.council/one-1/room/pair-rethink/REBUILD.md' })
   assert.equal(policy.runPlanOutcome(s, one, result), 'parked')
-  const rebuild = policy.runPlanRebuild(s, one, result)
+  const rebuild = policy.runPlanRethinkPark(s, one, result)
   assert.equal(rebuild.briefFile, '/repo/.council/one-1/room/pair-rethink/REBUILD.md')
   assert.match(rebuild.question, /building one again \(restructure; the author and the challenger agree\), from the spec \/repo\/.council\/one-1\/room\/pair-rethink\/REBUILD\.md\. Its reviewed snapshot refs\/x is not committed; it stays in \/repo\/.council\/one-1\./)
-  assert.equal(policy.runPlanRebuild(s, { id: 'acceptance' }, result), null, 'acceptance never parks on a rethink')
+  assert.equal(policy.runPlanRethinkPark(s, { id: 'acceptance' }, result), null, 'acceptance never parks on a rethink')
   const before = policy.runPlanBrief(s, one)
   assert.deepEqual(before.plan, ['/repo/d.json'])
   assert.doesNotMatch(before.context, /build it again/)
@@ -598,6 +598,44 @@ test('run-plan rethink: a rebuild recommendation parks the task with its spec in
   const rerun = policy.runPlanBrief(s, one)
   assert.deepEqual(rerun.plan, [rebuild.briefFile, '/repo/d.json'])
   assert.match(rerun.context, /implementation retro recommended building it again: read the spec \/repo\/.council\/one-1\/room\/pair-rethink\/REBUILD\.md and build the task from scratch/)
+})
+
+// Defects the retro's challenger showed park the task too; the rerun is told to avoid them.
+test('run-plan rethink: challenger defects park the task, and the rerun is told to avoid them', () => {
+  const s = { plan: policy.runPlanDefinition(plan([task('one')])), active: { decisionsFile: '/repo/d.json', turns: 20, milliseconds: 60000 },
+    tasks: { one: { status: 'pending', attempts: 1 }, acceptance: { status: 'pending', attempts: 0 } }, decisions: [] }
+  const done = rethink => ({ status: 'done', runDir: '/repo/.council/one-1', rethink, final: { readiness: ready, snapshotRef: 'refs/x', snapshotTree: 't' }, delivery: { status: 'pending' } })
+  const one = s.plan.tasks[0]
+  assert.equal(policy.runPlanOutcome(s, one, done({ recommendation: 'keep', rebuild: false, briefFile: '', defects: [] })), 'ready')
+  const defects = [{ defect: 'An empty list throws.', evidence: 'probe empty.mjs' }, { defect: 'The cache never expires.', evidence: '' }]
+  const result = done({ recommendation: 'cleanup', rebuild: false, briefFile: '', defects })
+  assert.equal(policy.runPlanOutcome(s, one, result), 'parked')
+  const park = policy.runPlanRethinkPark(s, one, result)
+  assert.equal(park.briefFile, null)
+  assert.deepEqual(park.defects, ['An empty list throws. (probe empty.mjs)', 'The cache never expires.'])
+  assert.match(park.question, /^The challenger in one's implementation retro showed 2 defects that review missed: \(1\) An empty list throws\. \(probe empty\.mjs\); \(2\) The cache never expires\.\. Its reviewed snapshot refs\/x is not committed/)
+  assert.equal(policy.runPlanRethinkPark(s, { id: 'acceptance' }, result), null)
+  const both = policy.runPlanRethinkPark(s, one, done({ recommendation: 'redesign', rebuild: true, briefFile: '/b/REBUILD.md', defects: defects.slice(0, 1) }))
+  assert.equal(both.briefFile, '/b/REBUILD.md')
+  assert.match(both.question, /from the spec \/b\/REBUILD\.md\. The challenger also showed a defect that review missed: \(1\) An empty list throws\./)
+  s.tasks.one.rethinkDefects = park.defects
+  const rerun = policy.runPlanBrief(s, one)
+  assert.deepEqual(rerun.plan, ['/repo/d.json'])
+  assert.match(rerun.context, /showed defects that review missed\. Make sure this build does not have them:\n- An empty list throws\. \(probe empty\.mjs\)\n- The cache never expires\./)
+})
+
+test('run-plan rethink: defects park without a commit, and the answered rerun commits', async t => {
+  const f = fixture(t)
+  const flawed = (S, item, args) => f.runTask(S, item, args).then(r => item.id === 'one' && S.tasks.one.attempts === 1
+    ? { ...r, rethink: { recommendation: 'cleanup', rebuild: false, briefFile: '', defects: [{ defect: 'Off by one at the end.', evidence: 'probe' }] } } : r)
+  const first = await f.invoke({ runTask: flawed })
+  assert.equal(first.tasks.one.status, 'parked')
+  assert.equal(first.tasks.two.status, 'pending')
+  assert.equal(f.git('rev-list', '--count', 'HEAD'), '1', 'nothing is committed')
+  assert.match(first.tasks.one.question[0], /showed a defect that review missed: \(1\) Off by one at the end\. \(probe\)/)
+  const second = await f.invoke({ runTask: flawed }, { answers: { one: 'Rerun it.' } })
+  assert.equal(second.final.readiness.state, 'ready', JSON.stringify(second))
+  assert.match(f.calls.filter(c => c.id === 'one').at(-1).args.context, /- Off by one at the end\. \(probe\)/)
 })
 
 test('run-plan rethink: a rebuild parks without a commit, dependents wait, and the answered rerun builds from the spec', async t => {

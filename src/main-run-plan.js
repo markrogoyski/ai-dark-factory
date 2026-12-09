@@ -18,11 +18,12 @@ async function runPlanWorkflow(input, runtime) {
   while ((task = runPlanNext(S))) {
     await runtime.reserve(S, task)
     const result = await runtime.execute(S, task, runPlanBrief(S, task))
-    const outcome = runPlanOutcome(S, task, result), rebuild = runPlanRebuild(S, task, result)
+    const outcome = runPlanOutcome(S, task, result), park = runPlanRethinkPark(S, task, result)
     runPlanLiveChecks(S, task, result)
-    if (rebuild) S.tasks[task.id].rebuildBrief = rebuild.briefFile
+    // A rerun from a rebuild spec that parks again on defects keeps building from that spec.
+    if (park) Object.assign(S.tasks[task.id], { rebuildBrief: park.briefFile || S.tasks[task.id].rebuildBrief || null, rethinkDefects: park.defects })
     if (outcome === 'ready' && task.id !== 'acceptance') await runtime.deliver(S, task, result)
-    else await runtime.finish(S, task, rebuild ? { ...result, questions: [rebuild.question] } : result, outcome === 'ready' ? 'done' : outcome)
+    else await runtime.finish(S, task, park ? { ...result, questions: [park.question] } : result, outcome === 'ready' ? 'done' : outcome)
   }
   return { ...runPlanReport(S), ...await runtime.location(S) }
 }

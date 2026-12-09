@@ -92,8 +92,8 @@ turn. Pair's implementation retro works the same way: `--strategy pair --rethink
 and the "Implementation retro" section, and without `--strategy pair` Factory refuses rethink
 before its first turn. In a run-plan, put `lenses` or `rethink` in a Pair task's args, or
 `lenses`/`pair: {lenses}` or `rethink` with `strategy: "pair"` in a Factory task's; never put
-`lenses` or `rethink` in `acceptance.args`. A run-plan task whose retro recommends a rebuild is
-parked, not committed: show its question, and an answer reruns it from `rethink.briefFile`. Pass absolute paths for
+`lenses` or `rethink` in `acceptance.args`. A run-plan task whose retro recommends a rebuild, or
+whose retro challenger showed defects, is parked, not committed: show its question; an answer reruns it, from `rethink.briefFile` for a rebuild and told to avoid the defects. Pass absolute paths for
 documents in `plan`, including uncommitted plans; seats start from HEAD and cannot otherwise
 see those files. Never silently enable `allowDirty` or commit/stash the user's changes to get
 past a dirty-tree result. When the task builds on uncommitted changes, such as fixing review

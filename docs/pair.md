@@ -684,7 +684,7 @@ shows (behaviour the build gets wrong today, with a probe or file:line as eviden
 missing test) lifts `keep` to `cleanup`. The report lists each under "Defects to fix before
 delivery", the result carries them as `rethink.defects`, and `forTheOrchestrator` asks the
 orchestrator to tell you and have them fixed, or decided by you, before the snapshot is delivered;
-the result's readiness doesn't count them. A rebuild is recommended only when both ask
+the result's readiness doesn't count them (a run-plan task with defects [parks](run-plan.md#parked-tasks-answers-and-resume)). A rebuild is recommended only when both ask
 for one on `restructure` or `redesign`, meaning what was learned changes module boundaries or
 interfaces, not just the code inside them. The author then writes `room/pair-rethink/REBUILD.md`,
 a spec for an author who hasn't seen this build: the same goal, the design direction and why,
