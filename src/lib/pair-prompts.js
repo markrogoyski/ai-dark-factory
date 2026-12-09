@@ -437,8 +437,9 @@ function pairBaseline(S, author = false) {
     'The design says which of the full command\'s checks the implementation must pass and how the new tests are checked.'
 }
 
+// The checkout's directory name under snap/ is its path's last part (a stand-in's has a suffix).
 function hostMaterializationNote(S, label, tag, checkout) {
-  return `If that checkout does not exist, create it with ${S.cli} materialize --run-dir ${shq(S.run.runDir)} --seat A --label ${shq(tag)} --name ${shq(`pair-review-${label}`)}. The CLI transport normally creates it before your turn. Inspect this checkout, not the main repository's working files.`
+  return `If that checkout does not exist, create it with ${S.cli} materialize --run-dir ${shq(S.run.runDir)} --seat A --label ${shq(tag)} --name ${shq(String(checkout).split('/').pop())}. The CLI transport normally creates it before your turn. Inspect this checkout, not the main repository's working files.`
 }
 
 // --brief prints the result already in the output schema's shape, without what each execution

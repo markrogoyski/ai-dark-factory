@@ -2006,31 +2006,33 @@ stage${t.polish?`; a polish pass on minor ${t.polish.minors.join(", ")}, ${t.pol
 160)})`:"kept"}`:""}${t.stop?` (${y(t.stop,200)})`:""}. Findings: ${t.findings.length?de(t.findings,s=>`${s.stage} ${s.severity}\
  ${s.status}`):"none"}. Verification command: ${e.verify?`\`${y(e.verify,200)}\``:"none"}.`+(n.lenses?` Lenses: ${(t.lensPasses||
 []).map(s=>`${s.lens} by ${s.model} at ${s.stage} (${s.ok?`${s.findings.join(", ")||"no findings"}`:"no usable review"})`).
-join("; ")||`${n.lenses.join(", ")}, none ran`}.`:"")+(t.asked?.length?` Questions for the user: ${t.asked.map(s=>`${s.id}\
- (about ${s.about}, asked in ${s.label})`).join(", ")}; answered: ${t.decisions.map(s=>s.id).join(", ")||"none"}.`:"")}function Si(e,t){
-const n=e.turnLog.filter(r=>r.vendor==="claude");const i=["codex","gemini","openrouter"].map(r=>[r,e.turnLog.filter(d=>d.
-vendor===r)]).filter(([,r])=>r.length);const s=e.turnLog.filter(r=>!r.ok).map(r=>r.turn);const o=e.ledger.filter(r=>String(
-r.ruledBy||"").startsWith("panel")).length;return[`- Run ${e.run.runId} in ${e.run.repoRoot}, ${e.mode} mode. Task: ${y(
-e.task,300)}`,ra(e),`- Seats: ${e.seats.map(r=>`${r.L}=${r.name} (${r.effort})${r.active?"":", dropped"}`).join(", ")}. \
-Panel: ${e.panel.map(r=>r.name).join(", ")}. Checkers: ${e.checkModel}.`,e.pair?Ho(e):!t.outcome?`- Outcome: the Simple \
-change by ${t.W.L}${t.audit&&t.audit.fixPass?", with one fix pass":""}.`:e.build?ja(e,t):L(e).architecture?Ia(e,t):`- Ou\
-tcome: ${t.outcome.kind==="consensus"?`consensus on ${t.outcome.W} in round ${t.outcome.round}${t.outcome.via==="blind"?
-`, before any debate, because ${t.outcome.same.join(", ")} were byte-identical`:t.outcome.via==="identical"?` by pooling\
- the votes for identical versions ${t.outcome.same.join(", ")}`:t.outcome.via==="approval"?" by approval":""}`:`no conse\
-nsus after ${k(t.outcome.round,"round")}; the scorecard picked ${t.outcome.W}`}, with up to ${k(e.rounds,"round")} allow\
-ed. Endorsed at ratification by ${t.endorsements.length?t.endorsements.join(", "):"nobody"}${t.fixPass?"; one fix pass f\
-or upheld objections":""}.`,e.dropped.length?`- Left contention: ${e.dropped.map(r=>`${r.seat} after round ${r.afterRound}`).
-join(", ")}.`:"",`- Claude agent turns: ${n.length} (${de(n,r=>r.role)}).${i.map(([r,d])=>` ${He[r]} turns: ${d.length} \
-(${de(d,l=>l.role)}).`).join("")}`,s.length?`- Turns that returned nothing: ${s.join(", ")}.`:"",e.relayFailures.length?
-`- Relay attempts that didn't return a result: ${e.relayFailures.map(r=>`${r.turn} via ${r.model}: ${r.status}${r.errorClass?
-` [${r.errorClass}]`:""}${r.error?` (${r.error})`:""}`).join("; ")}.`:"",Go(e),e.longPosts.length?`- Posts over the ${e.
-postWords}-word limit: ${e.longPosts.map(r=>`${r.turn} ${r.words} words`).join(", ")}.`:"",`- Ledger: ${k(e.ledger.length,
-"item")} (${de(e.ledger,r=>r.status||"open")}), ${k(e.challenges.length,"challenge")}, ${o} ruled by the panel. Question\
-s raised: ${e.questions.length}.`,`- Ledger by kind: ${["fact","verification","finding","test"].map(r=>[r,e.ledger.filter(
-d=>d.kind===r)]).filter(([,r])=>r.length).map(([r,d])=>`${r} ${d.length} (${de(d,l=>l.status)})`).join("; ")}.`,`- Votes\
- by round: ${Uo(e)||"none"}.`,e.spec.ran?`- Spec review: ${Fo(e)}.`:"",t.audit&&t.audit.ran?`- Audit: ${_o(e,t.audit)}.`:
-"",t.ready?`- Final readiness: ${Se(t.ready)}.`:"",e.baselineOk?"":`- The verification command failed at baseline (expec\
-ted when the task is to fix a failing test): ${e.baselineNote}`,e.notes.length?`- Problems during the run:
+join("; ")||`${n.lenses.join(", ")}, none ran`}.`:"")+(t.standIns?.length?` Stand-ins after a used-up quota: ${t.standIns.
+map(s=>`${s.by} for ${s.replaced} as ${s.role} from ${s.from}`).join("; ")}.`:"")+(t.asked?.length?` Questions for the u\
+ser: ${t.asked.map(s=>`${s.id} (about ${s.about}, asked in ${s.label})`).join(", ")}; answered: ${t.decisions.map(s=>s.id).
+join(", ")||"none"}.`:"")}function Si(e,t){const n=e.turnLog.filter(r=>r.vendor==="claude");const i=["codex","gemini","o\
+penrouter"].map(r=>[r,e.turnLog.filter(d=>d.vendor===r)]).filter(([,r])=>r.length);const s=e.turnLog.filter(r=>!r.ok).map(
+r=>r.turn);const o=e.ledger.filter(r=>String(r.ruledBy||"").startsWith("panel")).length;return[`- Run ${e.run.runId} in ${e.
+run.repoRoot}, ${e.mode} mode. Task: ${y(e.task,300)}`,ra(e),`- Seats: ${e.seats.map(r=>`${r.L}=${r.name} (${r.effort})${r.
+active?"":", dropped"}`).join(", ")}. Panel: ${e.panel.map(r=>r.name).join(", ")}. Checkers: ${e.checkModel}.`,e.pair?Ho(
+e):!t.outcome?`- Outcome: the Simple change by ${t.W.L}${t.audit&&t.audit.fixPass?", with one fix pass":""}.`:e.build?ja(
+e,t):L(e).architecture?Ia(e,t):`- Outcome: ${t.outcome.kind==="consensus"?`consensus on ${t.outcome.W} in round ${t.outcome.
+round}${t.outcome.via==="blind"?`, before any debate, because ${t.outcome.same.join(", ")} were byte-identical`:t.outcome.
+via==="identical"?` by pooling the votes for identical versions ${t.outcome.same.join(", ")}`:t.outcome.via==="approval"?
+" by approval":""}`:`no consensus after ${k(t.outcome.round,"round")}; the scorecard picked ${t.outcome.W}`}, with up to\
+ ${k(e.rounds,"round")} allowed. Endorsed at ratification by ${t.endorsements.length?t.endorsements.join(", "):"nobody"}${t.
+fixPass?"; one fix pass for upheld objections":""}.`,e.dropped.length?`- Left contention: ${e.dropped.map(r=>`${r.seat} \
+after round ${r.afterRound}`).join(", ")}.`:"",`- Claude agent turns: ${n.length} (${de(n,r=>r.role)}).${i.map(([r,d])=>`\
+ ${He[r]} turns: ${d.length} (${de(d,l=>l.role)}).`).join("")}`,s.length?`- Turns that returned nothing: ${s.join(", ")}\
+.`:"",e.relayFailures.length?`- Relay attempts that didn't return a result: ${e.relayFailures.map(r=>`${r.turn} via ${r.
+model}: ${r.status}${r.errorClass?` [${r.errorClass}]`:""}${r.error?` (${r.error})`:""}`).join("; ")}.`:"",Go(e),e.longPosts.
+length?`- Posts over the ${e.postWords}-word limit: ${e.longPosts.map(r=>`${r.turn} ${r.words} words`).join(", ")}.`:"",
+`- Ledger: ${k(e.ledger.length,"item")} (${de(e.ledger,r=>r.status||"open")}), ${k(e.challenges.length,"challenge")}, ${o}\
+ ruled by the panel. Questions raised: ${e.questions.length}.`,`- Ledger by kind: ${["fact","verification","finding","te\
+st"].map(r=>[r,e.ledger.filter(d=>d.kind===r)]).filter(([,r])=>r.length).map(([r,d])=>`${r} ${d.length} (${de(d,l=>l.status)}\
+)`).join("; ")}.`,`- Votes by round: ${Uo(e)||"none"}.`,e.spec.ran?`- Spec review: ${Fo(e)}.`:"",t.audit&&t.audit.ran?`-\
+ Audit: ${_o(e,t.audit)}.`:"",t.ready?`- Final readiness: ${Se(t.ready)}.`:"",e.baselineOk?"":`- The verification comman\
+d failed at baseline (expected when the task is to fix a failing test): ${e.baselineNote}`,e.notes.length?`- Problems du\
+ring the run:
 ${e.notes.slice(0,30).map(r=>`  - ${y(r,300)}`).join("\n")}${e.notes.length>30?`
   - … ${e.notes.length-30} more`:""}`:"- Problems during the run: none."].filter(Boolean).join("\n")}function _o(e,t){
 const n=e.ledger.filter(r=>U(r.author));const i=n.filter(r=>r.kind==="finding"&&r.round==="H"),s=n.filter(r=>r.kind==="t\

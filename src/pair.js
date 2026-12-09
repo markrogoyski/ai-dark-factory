@@ -235,12 +235,14 @@ async function pairReview(label) {
     if (dropped.length) S.notes.push(`review ${at}: dropped rejecting checks that do not cover the challenged criterion (${dropped.join('; ')}).`)
     return review
   }
+  // A reviewer lost to quota with no stand-in admissible says why in the stop.
+  const ingest = review => { const error = pairIngestReview(S, review); return error && !review ? error + pairStandInStop(S, !!hostRuntime) : error }
   let review = trim(await pairReviewTurn(label), label)
-  let error = pairIngestReview(S, review)
+  let error = ingest(review)
   if (error && review?.complete === true && review.version === pairVersion(S) && pairCorrectableError(S, review)) {
     S.notes.push(`review ${label}: ${error} Requested one reviewer correction; the invalid review changed no findings.`)
-    review = trim(await pairReviewTurn(`${label}-corrected`, { error, review }), `${label}-corrected`)
-    error = pairIngestReview(S, review)
+    review = trim(await pairReviewTurn(`${label}-corrected`, { error, review, by: S.auditors[0].key }), `${label}-corrected`)
+    error = ingest(review)
   }
   return { review, error }
 }
@@ -250,22 +252,25 @@ async function pairReview(label) {
 // returned, in the configured order. The lenses run one after another, not in parallel: a run
 // limit then ends the run rather than reading as a failed lens, and the Codex host's checkpoint
 // records each turn on its own, so a resumed run replays the same requests. A lens whose vendor is
-// out of quota is skipped like any failed lens, as Pair's reviewer is: no stand-in, which a run
-// pinned to its vendors could not admit.
+// out of quota gets the reviewer's Claude stand-in (pairStandInTurn); with none admissible it is
+// skipped like any failed lens.
 async function pairLensPass(label) {
-  const seats = pairLensSeats(S), results = []
+  const results = []
   phase(S.pair.stage === 'design' ? 'Review design' : 'Review code')
-  for (const a of seats) results.push(await pairLensTurn(a, label))
-  const passes = pairIngestLenses(S, seats.map((seat, j) => ({ seat, res: results[j] || null })), label)
+  for (const [j, a] of pairLensSeats(S).entries()) {
+    results.push(await pairStandInTurn(S.auditors, j + 1, `the ${a.lens} lens`, `review ${label} ${a.lens}`, seat => pairLensTurn(seat, label)))
+  }
+  // Read after the turns, so each pass records the model that actually reviewed.
+  const passes = pairIngestLenses(S, pairLensSeats(S).map((seat, j) => ({ seat, res: results[j] || null })), label)
   for (const pass of passes) pairMilestone(pairLensLine(S, pass))
 }
 
 function pairLensTurn(a, label) {
-  const name = `${label}-${a.lens}`, checkout = `${S.run.runDir}/snap/pair-review-${name}`
+  const name = `${label}-${a.lens}`, checkout = `${S.run.runDir}/snap/pair-review-${name}${pairStandInSuffix(a)}`
   const prompt = pairLensPrompt(S, a, name, checkout)
   const ph = S.pair.stage === 'design' ? 'Review design' : 'Review code', tag = `review ${label} ${a.lens}`
   if (a.vendor === 'claude' && !hostRuntime) return ask(prompt, { label: tag, phase: ph, schema: PAIR_LENS_SCHEMA, model: a.model, effort: a.effort }, 'reviewer', a.name)
-  return externalTurn({ key: `review-${name}`, threadKey: `review-${name}`, configKey: `pair-lens-${a.lens}`, fresh: true,
+  return externalTurn({ key: `review-${name}${pairStandInSuffix(a)}`, threadKey: `review-${name}${pairStandInSuffix(a)}`, configKey: `pair-lens-${a.lens}`, fresh: true,
     vendor: a.vendor, model: a.model, effort: a.effort, role: 'reviewer', who: a.name,
     sandbox: 'workspace-write', cwd: checkout, writable: [`${S.run.room}/review-${name}`, `${S.run.runDir}/jobs`, `${S.run.runDir}/logs`],
     timeoutKind: 'audit', checkout: `A-${pairReviewTag(S)}`,
@@ -309,15 +314,16 @@ async function pairPolish(transportModel) {
 // readings ledger; a conflict only the user can settle stops the run. Returns null to go on to
 // the author, true when the user answered the stop (setup runs again), or the stop's result.
 async function pairSpecReview() {
-  const r = S.specReviewers[0], p = S.pair
-  if (!r) return null
+  const p = S.pair
+  if (!S.specReviewers[0]) return null
   phase('Spec')
   const label = p.spec.passes.length ? `spec-${p.spec.passes.length + 1}` : 'spec'
   const prompt = pairSpecPrompt(S)
-  const res = r.vendor === 'claude' && !hostRuntime
-    ? await ask(prompt, { label, phase: 'Spec', schema: PAIR_SPEC_SCHEMA, model: r.model, effort: r.effort }, 'spec', r.name)
-    : await externalTurn({ key: label, threadKey: label, configKey: 'pair-spec', fresh: true, vendor: r.vendor, model: r.model, effort: r.effort,
-        role: 'spec', who: r.name, sandbox: 'read-only', cwd: S.run.repoRoot, writable: [], timeoutKind: 'spec' }, prompt, PAIR_SPEC_SCHEMA, label, 'Spec')
+  const res = await pairStandInTurn(S.specReviewers, 0, 'the spec reviewer', label, r => r.vendor === 'claude' && !hostRuntime
+    ? ask(prompt, { label, phase: 'Spec', schema: PAIR_SPEC_SCHEMA, model: r.model, effort: r.effort }, 'spec', r.name)
+    : externalTurn({ key: `${label}${pairStandInSuffix(r)}`, threadKey: `${label}${pairStandInSuffix(r)}`, configKey: 'pair-spec', fresh: true, vendor: r.vendor, model: r.model, effort: r.effort,
+        role: 'spec', who: r.name, sandbox: 'read-only', cwd: S.run.repoRoot, writable: [], timeoutKind: 'spec' }, prompt, PAIR_SPEC_SCHEMA, label, 'Spec'))
+  const r = S.specReviewers[0]
   const pass = pairIngestSpec(S, res, label)
   if (!res) S.notes.push(`The spec review (${label}, ${r.name}) returned nothing; the criteria stand as setup wrote them.`)
   pairMilestone(pairSpecLine(S, pass))
@@ -550,7 +556,7 @@ async function pairRetro(result) {
 // recommended to the user, never started.
 async function pairRethink(result) {
   if (!pairRethinkDue(S, result)) return result
-  const a = S.seats[0], r = S.auditors[0], label = 'pair-rethink'
+  const a = S.seats[0], label = 'pair-rethink'
   phase('Rethink')
   const prompt = pairRethinkPrompt(S, result)
   const author = a.vendor === 'claude' && !hostRuntime
@@ -563,18 +569,21 @@ async function pairRethink(result) {
   if (author) {
     delete author.process
     pairMilestone(`${a.name} looked back on the build: ${author.recommendation}${author.rebuild ? ', and build it again' : ''}.`)
-    const checkout = `${S.run.runDir}/snap/pair-review-rethink`, cp = pairRethinkCheckPrompt(S, author, checkout)
-    check = r.vendor === 'claude' && !hostRuntime
-      ? await ask(cp, { label: 'review rethink', phase: 'Rethink', schema: PAIR_RETHINK_CHECK_SCHEMA, model: r.model, effort: r.effort }, 'reviewer', r.name)
-      : await externalTurn({ key: 'review-rethink', threadKey: 'review-rethink', configKey: 'pair-reviewer', fresh: true,
-        vendor: r.vendor, model: r.model, effort: r.effort, role: 'reviewer', who: r.name,
-        sandbox: 'workspace-write', cwd: checkout, writable: [`${S.run.room}/review-rethink`, `${S.run.runDir}/jobs`, `${S.run.runDir}/logs`],
-        timeoutKind: 'audit', checkout: `A-${pairReviewTag(S)}`,
-      }, cp, PAIR_RETHINK_CHECK_SCHEMA, 'review rethink', 'Rethink')
+    // The challenger is a reviewer-side turn: it gets the reviewer's stand-in as a review does.
+    check = await pairStandInTurn(S.auditors, 0, 'the reviewer', 'review rethink', r => {
+      const checkout = `${S.run.runDir}/snap/pair-review-rethink${pairStandInSuffix(r)}`, cp = pairRethinkCheckPrompt(S, author, checkout)
+      return r.vendor === 'claude' && !hostRuntime
+        ? ask(cp, { label: 'review rethink', phase: 'Rethink', schema: PAIR_RETHINK_CHECK_SCHEMA, model: r.model, effort: r.effort }, 'reviewer', r.name)
+        : externalTurn({ key: `review-rethink${pairStandInSuffix(r)}`, threadKey: `review-rethink${pairStandInSuffix(r)}`, configKey: 'pair-reviewer', fresh: true,
+          vendor: r.vendor, model: r.model, effort: r.effort, role: 'reviewer', who: r.name,
+          sandbox: 'workspace-write', cwd: checkout, writable: [`${S.run.room}/review-rethink`, `${S.run.runDir}/jobs`, `${S.run.runDir}/logs`],
+          timeoutKind: 'audit', checkout: `A-${pairReviewTag(S)}`,
+        }, cp, PAIR_RETHINK_CHECK_SCHEMA, 'review rethink', 'Rethink')
+    })
     if (!check) S.notes.push('The challenge of the implementation retro failed; the retro stands unchecked and recommends no rebuild.')
   } else S.notes.push('The implementation retro failed; the result is as the review left it.')
   const rethink = pairRethinkRecord(S, author, check)
-  if (check) pairMilestone(`${r.name} challenged the retro: ${check.recommendation}${check.rebuild ? ', and build it again' : ''}. Verdict: ${rethink.recommendation}${rethink.rebuild ? '; build it twice' : ''}.`)
+  if (check) pairMilestone(`${S.auditors[0].name} challenged the retro: ${check.recommendation}${check.rebuild ? ', and build it again' : ''}. Verdict: ${rethink.recommendation}${rethink.rebuild ? '; build it twice' : ''}.`)
   const guide = ' Show the "Implementation retro" section from report.markdown as it is: what the author would do differently, and the challenger\'s view.' + (rethink.rebuild
     ? ' Both recommend building it again, from the new spec in rethink.briefFile. Don\'t start the rebuild, apply this run\'s snapshot or clean up this run yourself: ask the user. The second build starts from the same base (HEAD as it is now) with /dark-factory:pair, the task "Build it again from scratch as the attached spec says" and plan: [rethink.briefFile], and reads this run\'s tests from final.snapshotRef; compare the two results with the user before delivering either.'
     : '')
@@ -594,19 +603,55 @@ function pairAuthorTurn(label, correction = '') {
   }, prompt, PAIR_AUTHOR_SCHEMA, label, ph)
 }
 
+// A correction goes to the seat that wrote the review. A stand-in that takes over at the correction
+// did not write it, so it reviews the version afresh instead of repairing another model's review:
+// the invalid review filed no findings, so nothing of it is lost.
 function pairReviewTurn(label, correction = null) {
-  const a = S.auditors[0]
-  const checkout = `${S.run.runDir}/snap/pair-review-${label}`
-  const prompt = pairReviewPrompt(S, label, checkout, correction)
-  const ph = S.pair.stage === 'design' ? 'Review design' : 'Review code'
-  if (a.vendor === 'claude' && !hostRuntime) return ask(prompt, {
-    label: `review ${label}`, phase: ph, schema: PAIR_REVIEW_SCHEMA, model: a.model, effort: a.effort,
-  }, 'reviewer', a.name)
-  return externalTurn({ key: `review-${label}`, threadKey: `review-${label}`, configKey: 'pair-reviewer', fresh: true,
-    vendor: a.vendor, model: a.model, effort: a.effort, role: 'reviewer', who: a.name,
-    sandbox: 'workspace-write', cwd: checkout, writable: [`${S.run.room}/review-${label}`, `${S.run.runDir}/jobs`, `${S.run.runDir}/logs`],
-    timeoutKind: 'audit', checkout: `A-${pairReviewTag(S)}`,
-  }, prompt, PAIR_REVIEW_SCHEMA, `review ${label}`, ph)
+  return pairStandInTurn(S.auditors, 0, 'the reviewer', `review ${label.replace(/-corrected$/, '')}`, a => {
+    const checkout = `${S.run.runDir}/snap/pair-review-${label}${pairStandInSuffix(a)}`
+    const prompt = pairReviewPrompt(S, label, checkout, correction && correction.by === a.key ? correction : null)
+    const ph = S.pair.stage === 'design' ? 'Review design' : 'Review code'
+    if (a.vendor === 'claude' && !hostRuntime) return ask(prompt, {
+      label: `review ${label}`, phase: ph, schema: PAIR_REVIEW_SCHEMA, model: a.model, effort: a.effort,
+    }, 'reviewer', a.name)
+    return externalTurn({ key: `review-${label}${pairStandInSuffix(a)}`, threadKey: `review-${label}${pairStandInSuffix(a)}`, configKey: 'pair-reviewer', fresh: true,
+      vendor: a.vendor, model: a.model, effort: a.effort, role: 'reviewer', who: a.name,
+      sandbox: 'workspace-write', cwd: checkout, writable: [`${S.run.room}/review-${label}`, `${S.run.runDir}/jobs`, `${S.run.runDir}/logs`],
+      timeoutKind: 'audit', checkout: `A-${pairReviewTag(S)}`,
+    }, prompt, PAIR_REVIEW_SCHEMA, `review ${label}`, ph)
+  })
+}
+
+// A stand-in reviews in a checkout, job and thread of its own, on both hosts: a turn lost to quota
+// partway may have left the replaced reviewer's checkout edited.
+const pairStandInSuffix = a => a.standIn ? `-${a.key}` : ''
+
+// Runs a reviewer-side turn, group[i] (the reviewer, the spec reviewer or a lens), as withStandIn
+// runs a fresh-context role's: when the seat's vendor is out of quota, before the turn or because of
+// it, its Claude stand-in (pairStandIn) takes the seat for the rest of the run, and the turn runs
+// again on it with the same label, version and snapshot. A failed turn recorded no review and spent
+// no budget, so the stand-in takes the review that failed and every later one. `from` names that
+// turn for the notes, the run story and the report.
+async function pairStandInTurn(group, i, role, from, turn) {
+  const replace = () => {
+    const m = group[i], r = pairStandIn(S, m, !!hostRuntime)
+    if (!r) return false
+    if (r.why) {
+      const note = `No Claude model could stand in for ${m.name} as ${role} after ${VENDOR_NAME[m.vendor]}'s quota ran out: ${r.why}.`
+      if (!S.notes.includes(note)) S.notes.push(note)
+      return false
+    }
+    group[i] = r.seat
+    const x = { role, replaced: m.name, by: r.seat.name, from, vendor: VENDOR_NAME[m.vendor], reason: S.exhausted[m.vendor] }
+    ;(S.pair.standIns ||= []).push(x)
+    S.notes.push(pairStandInLine(S, x))
+    pairMilestone(pairStandInLine(S, x))
+    return true
+  }
+  replace()
+  let res = await turn(group[i])
+  if (!res && replace()) res = await turn(group[i])
+  return res
 }
 
 // The participants are named so the runner's Codex defaults (an Astra author) don't replace the

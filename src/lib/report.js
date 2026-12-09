@@ -408,6 +408,7 @@ function pairOutcomeFacts(S) {
     `${p.stop ? ` (${oneLine(p.stop, 200)})` : ''}. Findings: ${p.findings.length ? countsOf(p.findings, f => `${f.stage} ${f.severity} ${f.status}`) : 'none'}. ` +
     `Verification command: ${S.verify ? `\`${oneLine(S.verify, 200)}\`` : 'none'}.` +
     (o.lenses ? ` Lenses: ${(p.lensPasses || []).map(x => `${x.lens} by ${x.model} at ${x.stage} (${x.ok ? `${x.findings.join(', ') || 'no findings'}` : 'no usable review'})`).join('; ') || `${o.lenses.join(', ')}, none ran`}.` : '') +
+    (p.standIns?.length ? ` Stand-ins after a used-up quota: ${p.standIns.map(x => `${x.by} for ${x.replaced} as ${x.role} from ${x.from}`).join('; ')}.` : '') +
     (p.asked?.length ? ` Questions for the user: ${p.asked.map(q => `${q.id} (about ${q.about}, asked in ${q.label})`).join(', ')}; ` +
       `answered: ${p.decisions.map(d => d.id).join(', ') || 'none'}.` : '')
 }

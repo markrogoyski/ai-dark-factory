@@ -3259,6 +3259,7 @@ function pairOutcomeFacts(S) {
     `${p.stop ? ` (${oneLine(p.stop, 200)})` : ''}. Findings: ${p.findings.length ? countsOf(p.findings, f => `${f.stage} ${f.severity} ${f.status}`) : 'none'}. ` +
     `Verification command: ${S.verify ? `\`${oneLine(S.verify, 200)}\`` : 'none'}.` +
     (o.lenses ? ` Lenses: ${(p.lensPasses || []).map(x => `${x.lens} by ${x.model} at ${x.stage} (${x.ok ? `${x.findings.join(', ') || 'no findings'}` : 'no usable review'})`).join('; ') || `${o.lenses.join(', ')}, none ran`}.` : '') +
+    (p.standIns?.length ? ` Stand-ins after a used-up quota: ${p.standIns.map(x => `${x.by} for ${x.replaced} as ${x.role} from ${x.from}`).join('; ')}.` : '') +
     (p.asked?.length ? ` Questions for the user: ${p.asked.map(q => `${q.id} (about ${q.about}, asked in ${q.label})`).join(', ')}; ` +
       `answered: ${p.decisions.map(d => d.id).join(', ') || 'none'}.` : '')
 }
@@ -5309,7 +5310,7 @@ function pairAnsweredQuestions(S) {
 function pairIngestSpec(S, res, label) {
   const p = S.pair, sp = p.spec, text = v => String(v ?? '').trim(), same = v => text(v).replace(/\s+/g, ' ')
   const list = v => (Array.isArray(v) ? v : []).map(text).filter(Boolean)
-  const pass = { label, reviewer: S.specReviewers[0]?.name || '', ok: !!res, summary: text(res?.summary), findings: [], stopped: false }
+  const pass = { label, reviewer: S.specReviewers[0]?.name || '', ...(S.specReviewers[0]?.standIn ? { standInFor: S.specReviewers[0].standInFor } : {}), ok: !!res, summary: text(res?.summary), findings: [], stopped: false }
   sp.passes.push(pass)
   const stops = sp.passes.filter(x => x.stopped).length
   const answered = pairAnsweredQuestions(S)
@@ -5364,7 +5365,7 @@ function pairSpecQuestion(f) {
 
 // The story line after a spec review pass.
 function pairSpecLine(S, pass) {
-  const by = `Spec review by ${pass.reviewer}`
+  const by = `Spec review by ${pass.reviewer}${pass.standInFor ? ` (standing in for ${pass.standInFor})` : ''}`
   if (!pass.ok) return `${by} returned nothing; the criteria stand as setup wrote them.`
   const fs = pass.findings.map(id => S.pair.spec.findings.find(f => f.id === id))
   if (!fs.length) return `${by}: no problems in the criteria.`
@@ -5824,9 +5825,10 @@ function pairIngestReview(S, review) {
   // The process note is for the retro (S.processNotes), not for the author's next turn.
   const { process: note, ...kept } = review
   p.lastReview = kept
+  const by = S.auditors[0]?.standIn ? { standIn: S.auditors[0].name } : {}
   // The polish check is not one of the run's reviews: it spends none of the budget.
-  if (polish) p.polish.review = { label: p.label, ...kept }
-  else p.reviews.push({ stage: p.stage, label: p.label, ...kept })
+  if (polish) p.polish.review = { label: p.label, ...kept, ...by }
+  else p.reviews.push({ stage: p.stage, label: p.label, ...kept, ...by })
   if (p.stage === 'design') {
     ;(p.designRounds ||= []).push({ review: p.reviews.length, label: p.label, fresh: p.findings.length - before,
       ...pairSeverityCounts(pairOpen(S).filter(f => f.stage === 'design')), words: String(p.design || '').split(/\s+/).filter(Boolean).length })
@@ -5944,7 +5946,7 @@ function pairPolishAuthorLine(S) {
 // After the polish check is recorded; `before` is how many findings there were before it.
 function pairPolishReviewLine(S, review, before) {
   const p = S.pair, ready = pairReadiness(S)
-  const out = [`Polish check by ${S.pairOptions.reviewer.name}: ${ready.state === 'ready' ? 'confirmed' : 'the polish broke something'}.`]
+  const out = [`Polish check by ${pairReviewerName(S)}: ${ready.state === 'ready' ? 'confirmed' : 'the polish broke something'}.`]
   for (const [status, word] of [['fixed', 'Fixed'], ['refuted', 'Refuted']]) {
     const ids = pairReviewResolutions(S, review).filter(r => r.status === status).map(r => r.id)
     if (ids.length) out.push(`${word} ${ids.join(', ')}.`)
@@ -6001,7 +6003,7 @@ function pairIngestLenses(S, results, label) {
   p.lensPasses ||= []
   const version = pairVersion(S), ref = p.stage === 'code' ? p.measurement?.snapshot?.ref || '' : '', before = p.findings.length
   const passes = results.map(({ seat, res }) => {
-    const pass = { lens: seat.lens, model: seat.name, stage: p.stage, label, version, ref, ok: false, summary: text(res?.summary), findings: [], suggestions: [] }
+    const pass = { lens: seat.lens, model: seat.name, ...(seat.standIn ? { standInFor: seat.standInFor } : {}), stage: p.stage, label, version, ref, ok: false, summary: text(res?.summary), findings: [], suggestions: [] }
     p.lensPasses.push(pass)
     if (!res || res.complete !== true || res.version !== version) {
       S.notes.push(`The ${seat.lens} lens (${label}, ${seat.name}) ${!res ? 'returned nothing' : res.complete !== true ? 'did not complete its review' : `reviewed version ${oneLine(String(res.version), 80)}, not the current one`}; the run went on without it.`)
@@ -6044,10 +6046,46 @@ const PAIR_SEVERITY_RANK = { minor: 0, major: 1, blocker: 2 }
 
 // The story line after one lens's review.
 function pairLensLine(S, pass) {
-  const by = `${pass.lens[0].toUpperCase()}${pass.lens.slice(1)} lens by ${pass.model} (${pass.stage})`
+  const by = `${pass.lens[0].toUpperCase()}${pass.lens.slice(1)} lens by ${pass.model}${pass.standInFor ? ` (standing in for ${pass.standInFor})` : ''} (${pass.stage})`
   if (!pass.ok) return `${by} returned no usable review; the run went on without it.`
   const fs = pass.findings.map(id => S.pair.findings.find(f => f.id === id))
   return fs.length ? `${by}: ${fs.map(f => `${f.id} (${f.severity}) ${pairBrief(f.statement, 140)}`).join('; ')}.` : `${by}: no findings.`
+}
+
+// The Claude stand-in for a reviewer-side seat m (the reviewer, the spec reviewer or a lens) whose
+// vendor's quota ran out: null when none applies (m is Claude, or its vendor still has quota),
+// {why} when none is admissible, else {seat}. The pick is claudeStandIn's (Opus, Sonnet, Fable),
+// with the author's model and every Claude model the run configured for a reviewer-side role
+// counted as taken, so the stand-in is never the author's model; it is deterministic, so every
+// seat of the exhausted vendor gets the same model. On the standalone runtime (standalone true)
+// the runner admits only the vendors the configuration names, so a run with no Claude participant
+// gets no stand-in rather than a turn the admission would refuse.
+function pairStandIn(S, m, standalone) {
+  if (!m || m.vendor === 'claude' || !S.exhausted?.[m.vendor]) return null
+  const claude = x => x && x.vendor === 'claude' && !x.standIn
+  if (S.exhausted.claude) return { why: 'Claude\'s quota ran out too' }
+  if (standalone && ![...S.lineup, ...S.auditors, ...(S.panel || []), ...S.specReviewers].some(claude))
+    return { why: 'the run has no Claude participant, and the standalone runtime admits only the vendors its configuration names' }
+  const seat = claudeStandIn(S, [S.seats?.[0] || S.lineup[0], ...[...S.auditors, ...S.specReviewers].filter(claude), m], m)
+  return seat ? { seat: { ...seat, standInFor: m.name } } : { why: 'the author and the run\'s other reviewers already use Opus, Sonnet and Fable' }
+}
+
+// The sentence the notes, the run story and the report give a stand-in (S.pair.standIns).
+function pairStandInLine(S, x) {
+  return `${x.by} stood in for ${x.replaced} as ${x.role} from ${x.from} on: ${x.vendor}'s quota ran out (${x.reason}).`
+}
+
+// Why the reviewer's turn could not be taken over, for the stop: '' unless its vendor is out of
+// quota and no stand-in is admissible.
+function pairStandInStop(S, standalone) {
+  const m = S.auditors[0], r = pairStandIn(S, m, standalone)
+  return r?.why ? ` ${VENDOR_NAME[m.vendor]}'s quota ran out (${S.exhausted[m.vendor]}), and no Claude model could stand in for ${m.name}: ${r.why}.` : ''
+}
+
+// The reviewer as a story line names it: a stand-in with the reviewer it replaced.
+function pairReviewerName(S) {
+  const a = S.auditors[0]
+  return a?.standIn ? `${a.name} (standing in for ${a.standInFor})` : S.pairOptions.reviewer.name
 }
 
 // The design reviews the run may spend before it stops for the user: maxDesignReviews, and as many
@@ -6246,7 +6284,7 @@ function pairReviewLine(S, review, before) {
   const verdict = ready.state === 'ready' ? 'approved' : ready.state === 'blocked' ? 'changes requested'
     : ready.state === 'unverified' ? 'nothing open, but the snapshot could not be measured'
     : `incomplete (${pairBrief(ready.incomplete[0] || 'no reason recorded', 160)})`
-  const out = [`${p.stage === 'design' ? 'Design' : 'Code'} review ${p.reviews.length}/${pairReviewBudget(S)} by ${S.pairOptions.reviewer.name}: ${verdict}.`]
+  const out = [`${p.stage === 'design' ? 'Design' : 'Code'} review ${p.reviews.length}/${pairReviewBudget(S)} by ${pairReviewerName(S)}: ${verdict}.`]
   for (const [status, word] of [['fixed', 'Fixed'], ['refuted', 'Refuted']]) {
     const ids = pairReviewResolutions(S, review).filter(r => r.status === status).map(r => r.id)
     if (ids.length) out.push(`${word} ${ids.join(', ')}.`)
@@ -6269,7 +6307,7 @@ function pairReviewLine(S, review, before) {
 
 // Who asked a stop's questions, as the run story names them.
 function pairAsker(S, kind) {
-  return kind === 'reviewer' ? S.pairOptions.reviewer.name : kind === 'author' ? S.pairOptions.author.name : kind === 'spec' ? 'The spec review' : 'Setup'
+  return kind === 'reviewer' ? pairReviewerName(S) : kind === 'author' ? S.pairOptions.author.name : kind === 'spec' ? 'The spec review' : 'Setup'
 }
 
 function pairQuestionsLine(S, kind, questions) {
@@ -6288,7 +6326,8 @@ function pairEndLine(S, status, ready) {
 // What a reader of the report would want pointed out: the author's disputes and how they ended,
 // findings that took more than one revision, blockers, readings ruled on, and designs sent back.
 function pairHighlights(S) {
-  const p = S.pair, A = S.pairOptions.author.name, R = S.pairOptions.reviewer.name, out = [], told = new Set()
+  // With a stand-in the reviews had more than one author, so the points name the role.
+  const p = S.pair, A = S.pairOptions.author.name, R = p.standIns?.some(x => x.role === 'the reviewer') ? 'the reviewer' : S.pairOptions.reviewer.name, out = [], told = new Set()
   const fate = f => f.status === 'refuted' ? `${R} accepted that and refuted it` : f.status === 'fixed' ? 'it was later fixed' : f.status === 'dismissed' ? 'the panel dismissed it' : 'it is still open'
   const disputes = [...new Map(p.replies.filter(r => r.action === 'disputed').map(r => [r.id, r])).values()]
   for (const r of disputes) {
@@ -6311,8 +6350,8 @@ function pairHighlights(S) {
   }
   for (const r of p.readings.filter(r => r.status === 'accepted' || r.status === 'rejected')) {
     const f = r.finding && p.findings.find(f => f.id === r.finding)
-    out.push(r.status === 'accepted' ? `${R} accepted ${A}'s reading ${r.id} of ${pairBrief(r.requirement, 80)}: ${sentence(pairBrief(r.reading, 200))}`
-      : `${R} rejected ${A}'s reading ${r.id} of ${pairBrief(r.requirement, 80)} ("${pairBrief(r.reading, 160)}"); it was filed as ${r.finding}, now ${f ? f.status : 'open'}.`)
+    out.push(r.status === 'accepted' ? `${R[0].toUpperCase()}${R.slice(1)} accepted ${A}'s reading ${r.id} of ${pairBrief(r.requirement, 80)}: ${sentence(pairBrief(r.reading, 200))}`
+      : `${R[0].toUpperCase()}${R.slice(1)} rejected ${A}'s reading ${r.id} of ${pairBrief(r.requirement, 80)} ("${pairBrief(r.reading, 160)}"); it was filed as ${r.finding}, now ${f ? f.status : 'open'}.`)
   }
   p.reviews.forEach((r, i) => {
     if (r.stage === 'code' && r.requiresDesignRevision && pairDesigned(S)) out.push(`Code review ${i + 1} sent the work back to design: ${sentence(pairBrief(r.summary, 240) || 'no summary given')}`)
@@ -6375,7 +6414,8 @@ function pairResult(S, status = 'blocked') {
   const live = ready.liveChecks, pending = [...new Set(live.map(c => c.criterion))]
   const highlights = pairHighlights(S), minors = pairMinorSection(S)
   const lenses = pairLensSeats(S)
-  const report = [`Pair: ${S.pairOptions.author.name} authors; ${S.pairOptions.reviewer.name} reviews.${lenses.length ? ` Lenses: ${lenses.map(a => `${a.lens} (${a.name})`).join(', ')}.` : ''}`,
+  const report = [`Pair: ${S.pairOptions.author.name} authors; ${S.pairOptions.reviewer.name} reviews.${lenses.length ? ` Lenses: ${lenses.map(a => `${a.lens} (${a.standInFor || a.name})`).join(', ')}.` : ''}`,
+    ...(p.standIns?.length ? [`Stand-ins: ${p.standIns.map(x => pairStandInLine(S, x)).join(' ')}`] : []),
     `Readiness: ${ready.state}${pending.length ? `; live checks pending: ${pending.join(', ')}` : ''}. Reviews: ${p.reviews.length}/${pairReviewBudget(S)}.`,
     ...live.map(c => `Live check for ${c.criterion}: ${c.check}${c.reason ? ` (${c.reason})` : ''}`),
     `Verification: ${!S.verify ? 'no automated gate configured; no test pass claimed' : !m?.suite?.ran ? 'not run on a final snapshot' : m.suite.passed ? 'passed on the reviewed snapshot' : 'failed on the reviewed snapshot'}.`,
@@ -6397,6 +6437,7 @@ function pairResult(S, status = 'blocked') {
   return {
     forTheOrchestrator: 'Read final.readiness first. Report unresolved findings or missing evidence before any success summary. ' +
       ((p.arbitrations || []).length ? 'Show the "Decided by the panel" list from report.markdown as it is: the panel settled those findings and questions instead of stopping for the user, so the user should know each decision and may overrule it: when the run stopped at the same stop as the panel\'s answers, an answer to one of them under its ID in clarifications replaces the panel\'s on resume; any other takes a new run. ' : '') +
+      (p.standIns?.length ? 'Tell the user that a Claude stand-in reviewed after a vendor\'s quota ran out (standIns, and "Stand-ins" in report.markdown): it is another model than the author\'s, but it may share the author\'s vendor. ' : '') +
       (p.readings.some(r => r.status === 'accepted') ? 'Report the accepted readings (readings with status accepted): requirements the reviewer agreed the work may read other than literally. ' : '') +
       (live.length ? 'Before delivery, run each live check (final.readiness.liveChecks) against the real service or resource it names and report its outcome: a ready run with live checks pending is not done until they pass. ' : '') +
       'Spot-check the reviewed snapshot. Show the "How the run went" and "Points of interest" lists from report.markdown as they are: they give the design and implementation reviews in order, from the run\'s record. ' +
@@ -6415,7 +6456,7 @@ function pairResult(S, status = 'blocked') {
     room: S.run?.room || null, refs: S.refs, stage: p.stage, stopReason: p.stop,
     design: p.design, testContract: p.approvedContract || p.testContract, replayMapping: p.replayMapping,
     author: S.pairOptions.author.name, reviewer: S.pairOptions.reviewer.name,
-    reviews: p.reviews, ...(p.polish ? { polish: p.polish } : {}), ...((p.arbitrations || []).length ? { arbitrations: p.arbitrations } : {}), ...(lenses.length ? { lenses: p.lensPasses || [], ...(p.lensGrants?.length ? { lensGrants: p.lensGrants } : {}) } : {}), findings: p.findings, readings: p.readings, spec: p.spec, liveChecks: live, questions, decisions: p.decisions, unusedAnswers: unused,
+    reviews: p.reviews, ...(p.standIns?.length ? { standIns: p.standIns } : {}), ...(p.polish ? { polish: p.polish } : {}), ...((p.arbitrations || []).length ? { arbitrations: p.arbitrations } : {}), ...(lenses.length ? { lenses: p.lensPasses || [], ...(p.lensGrants?.length ? { lensGrants: p.lensGrants } : {}) } : {}), findings: p.findings, readings: p.readings, spec: p.spec, liveChecks: live, questions, decisions: p.decisions, unusedAnswers: unused,
     ...(resumable ? { resumable: true, resumeSteps } : {}), notes: S.notes,
     report: { markdown: report },
     final: { author: 'A', model: S.pairOptions.author.name, summary: p.author?.summary || '',
@@ -6458,7 +6499,7 @@ function pairRethinkRecord(S, author, check) {
 }
 
 function pairRethinkSection(S, rec) {
-  const a = rec.author, c = rec.check, who = S.pairOptions.author.name, by = S.pairOptions.reviewer.name
+  const a = rec.author, c = rec.check, who = S.pairOptions.author.name, by = pairReviewerName(S)
   if (!a) return `### Implementation retro\n\n${who}'s implementation retro failed; there is nothing to report.`
   const list = (items, f) => items.length ? items.map(x => `- ${f(x)}`).join('\n') : '- (none)'
   const out = [`### Implementation retro\n\n${who} looked back on the build; ${c ? `${by} challenged it` : `${by}'s challenge failed, so it stands unchecked`}. The full retro is in ${rec.retroFile}.`,
@@ -6913,8 +6954,9 @@ function pairBaseline(S, author = false) {
     'The design says which of the full command\'s checks the implementation must pass and how the new tests are checked.'
 }
 
+// The checkout's directory name under snap/ is its path's last part (a stand-in's has a suffix).
 function hostMaterializationNote(S, label, tag, checkout) {
-  return `If that checkout does not exist, create it with ${S.cli} materialize --run-dir ${shq(S.run.runDir)} --seat A --label ${shq(tag)} --name ${shq(`pair-review-${label}`)}. The CLI transport normally creates it before your turn. Inspect this checkout, not the main repository's working files.`
+  return `If that checkout does not exist, create it with ${S.cli} materialize --run-dir ${shq(S.run.runDir)} --seat A --label ${shq(tag)} --name ${shq(String(checkout).split('/').pop())}. The CLI transport normally creates it before your turn. Inspect this checkout, not the main repository's working files.`
 }
 
 // --brief prints the result already in the output schema's shape, without what each execution

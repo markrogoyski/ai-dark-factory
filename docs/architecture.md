@@ -225,8 +225,9 @@ function call" came back labelled "sandboxed", and Gemini was blocked for the re
   spec reviewers, which start fresh, go to a Claude stand-in for the rest of the run (the first
   of Opus, Sonnet and Fable not already in that group, with checkouts and threads of its own),
   and the notes say who stood in. A seat keeps its own thread and worktree, so its turns are
-  skipped instead, and so are Pair's and Ensemble's reviewers: a Claude stand-in there could
-  share the author's vendor.
+  skipped instead. Pair's reviewer, spec reviewer and lenses get a Claude stand-in too, one that
+  is not the author's model ([Pair](pair.md#when-the-reviewers-quota-runs-out)). Ensemble's
+  reviewers are still skipped.
 - Each external turn's output schema pins a per-turn tag (`turn`, a one-value enum), so a stale
   answer from an earlier turn is rejected.
 

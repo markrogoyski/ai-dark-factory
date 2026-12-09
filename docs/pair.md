@@ -346,7 +346,8 @@ A lens doesn't run again after a return to design or a later code round, so a de
 after a code review sent the work back has had no lens review: `lenses` in the result records
 the label and version each lens reviewed, and at the code stage the snapshot ref. A lens turn that fails, is incomplete or
 reviews another version is noted, and the run goes on without it. A lens whose vendor is out of
-quota is skipped the same way (no stand-in, as for Pair's reviewer).
+quota gets the reviewer's Claude stand-in, and is skipped the same way only when no stand-in is
+admissible ([When the reviewer's quota runs out](#when-the-reviewers-quota-runs-out)).
 
 Factory runs lenses through its pair strategy only: `strategy: "pair"` with `pair: {lenses}`,
 `lenses`, or `--strategy pair --lenses a,b` ([Factory](factory.md)). Factory's Pair always designs
@@ -460,6 +461,64 @@ Claude participant's model, to run the helper with `--brief`, which omits each e
 checkout path and log digest. Both hosts give the engine and prompts the same summary. The author
 and reviewer read output tails in the job's full record,
 `<runDir>/jobs/measure-A-<label>/status.json`, or in the logs it lists.
+
+### When the reviewer's quota runs out
+
+A used-up quota (the helper's `errorClass` `quota`) ends that vendor for the run, as in the other
+workflows: its later turns are skipped without a relay. Pair's reviewer-side roles, the reviewer
+(with its correction and the polish check), the spec reviewer and the lenses, start fresh every
+time, so when their vendor's quota runs out, before a turn or during one, a Claude model takes the
+role for the rest of the run, as Factory's and the council's auditors and spec reviewers do. Any
+other failure is handled as before, with no stand-in. With `rethink`, the implementation retro's
+challenger is a reviewer-side turn too and gets the reviewer's stand-in the same way (the report is
+written before it runs, so a takeover there is in the notes and the retro's section names the
+stand-in). The author's
+turns, the panel's judges and the process retro get none.
+
+- **Which model stands in.** The first of Opus, Sonnet and Fable that is neither the author's
+  model nor a Claude model the run configured for a reviewer-side role (the reviewer, the spec
+  reviewer, a lens): Sonnet for the default Opus author and Astra reviewer, Opus for a Sonnet
+  author. Its effort is the replaced seat's when Claude accepts it, else `max`. The pick is
+  deterministic, so every seat of the exhausted vendor gets the same model, and lenses keep
+  sharing the reviewer's model as they do by default. Independence from a Claude author comes from
+  a different model in a fresh context, with no access to the author's session, reviewing the
+  measured evidence and the ledger. That shares a vendor with the author, which is weaker than a
+  cross-vendor review but better than losing the run; the report flags it so you can weigh it. A
+  reviewer that is itself Claude gets no stand-in.
+- **Which reviews it takes.** The review that failed and every later one, not a re-review of the
+  completed ones. The failed turn recorded no review and spent none of the budget, so the
+  stand-in runs it again under the same label, version and snapshot ref (no new measurement).
+  When the quota runs out at a review's correction (a review whose structured fields were invalid),
+  the stand-in reviews that version afresh rather than repairing the replaced reviewer's review:
+  it didn't write that review, and the invalid review filed no findings, so nothing is lost. Its
+  takeover sentence names the review being corrected (`from review pair-design-1 on`).
+  Completed reviews stand: their approvals and findings are evidence about the versions they
+  reviewed, and redoing them would spend budget. The stand-in reads the whole ledger and can
+  reopen any finding, and every code review reads the whole diff. It reviews in a checkout, job
+  and thread of its own (`snap/pair-review-<label>-<model>`) of the same snapshot, on both hosts,
+  since a turn lost to quota partway may have left the replaced reviewer's checkout edited.
+- **Ledger and thread.** Every Pair review is already a fresh context with its own thread, and its
+  prompt carries the findings with their history, the author's replies, the readings and their
+  rulings, the spec findings, your decisions and the lens notes. The stand-in gets exactly the
+  prompt the replaced reviewer would have had, so open findings keep their IDs, it resolves them
+  or leaves them open like any review, and new ones keep counting from the last.
+- **How it is marked.** At the takeover the notes and the run story get one sentence: "Claude
+  Sonnet stood in for Codex Astra as the reviewer from review pair-design-2 on: Codex's quota ran
+  out (…)". Each later line names it, as in "Design review 2/8 by Claude Sonnet (standing in for
+  Codex Astra)", and so do the spec, lens and polish lines. The report repeats the sentences in a
+  "Stand-ins" paragraph after its header, and the points of interest name "the reviewer" rather
+  than one model. The result has `standIns`, each review the stand-in made has `standIn`, a spec
+  or lens pass it made has `standInFor`, and `forTheOrchestrator` asks the orchestrator to tell
+  you.
+
+When no stand-in is admissible the run says why in its notes and goes on as it would have without
+one: a spec review lost this way leaves the criteria as setup wrote them, a lens is skipped, and a
+lost main review stops the run `failed` with the reason in `stopReason`. That happens when the
+author and the run's other Claude reviewers already use Opus, Sonnet and Fable, when Claude's own
+quota ran out too, or on the standalone runner when no participant in the configuration is
+Claude: that runner admits only the vendors its configuration names, and a turn on any other
+would end the run. A judge whose vendor is out of quota returns no ruling, and the run goes on as
+it would without the panel.
 
 ### The standalone runner in Claude Code
 
@@ -695,6 +754,10 @@ cleanup command for after delivery), followed by `design`, `testContract`, `repl
   label, version, snapshot ref (code stage only), whether it counted, its summary, the finding IDs it filed and its
   suggestions. `metrics.lensFindings` counts each lens's findings, blocking ones, and how many the
   main reviewer closed as fixed or refuted.
+- `standIns`, only when a Claude model took a reviewer-side role after its vendor's quota ran
+  out: each with the role, the model it `replaced`, who stood in (`by`), the turn it took over
+  `from`, the vendor and the quota error (`reason`). See
+  [When the reviewer's quota runs out](#when-the-reviewers-quota-runs-out).
 - `final.replay`, `final.suite` and `final.readiness`. The first two are the measurement summary;
   the job's `status.json` keeps the output tails.
 
