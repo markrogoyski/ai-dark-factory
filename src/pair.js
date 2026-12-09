@@ -558,7 +558,7 @@ async function pairRethink(result) {
   if (!pairRethinkDue(S, result)) return result
   const a = S.seats[0], label = 'pair-rethink'
   phase('Rethink')
-  const prompt = pairRethinkPrompt(S, result)
+  const prompt = pairRethinkPrompt(S, result, a.vendor === 'claude' && !hostRuntime)
   const author = a.vendor === 'claude' && !hostRuntime
     ? await ask(prompt, { label, phase: 'Rethink', schema: PAIR_RETHINK_SCHEMA, model: a.model, effort: a.effort }, 'author', a.name)
     : await externalTurn({ key: label, threadKey: 'pair-author', configKey: 'pair-author', fresh: false, vendor: a.vendor,
@@ -584,7 +584,9 @@ async function pairRethink(result) {
   } else S.notes.push('The implementation retro failed; the result is as the review left it.')
   const rethink = pairRethinkRecord(S, author, check)
   if (check) pairMilestone(`${S.auditors[0].name} challenged the retro: ${check.recommendation}${check.rebuild ? ', and build it again' : ''}. Verdict: ${rethink.recommendation}${rethink.rebuild ? '; build it twice' : ''}.`)
-  const guide = ' Show the "Implementation retro" section from report.markdown as it is: what the author would do differently, and the challenger\'s view.' + (rethink.rebuild
+  if (rethink.defects.length) pairMilestone(`The retro's challenge showed ${rethink.defects.length === 1 ? 'a defect' : `${rethink.defects.length} defects`} to fix before delivery.`)
+  const guide = ' Show the "Implementation retro" section from report.markdown as it is: what the author would do differently, and the challenger\'s view.' + (rethink.defects.length
+    ? ' The challenger showed defects (rethink.defects) that review missed: the result\'s readiness does not count them. Tell the user, and fix them, or have the user decide, before delivering the snapshot.' : '') + (rethink.rebuild
     ? ' Both recommend building it again, from the new spec in rethink.briefFile. Don\'t start the rebuild, apply this run\'s snapshot or clean up this run yourself: ask the user. The second build starts from the same base (HEAD as it is now) with /dark-factory:pair, the task "Build it again from scratch as the attached spec says" and plan: [rethink.briefFile], and reads this run\'s tests from final.snapshotRef; compare the two results with the user before delivering either.'
     : '')
   return { ...result, rethink, report: { ...result.report, markdown: `${result.report.markdown}\n\n${rethink.markdown}` },

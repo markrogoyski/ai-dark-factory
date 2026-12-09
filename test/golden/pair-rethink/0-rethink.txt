@@ -17,7 +17,7 @@ For a focused test or an intended red, put the command in a file and pass --comm
 
 # What you have
 - Your worktree, /repo/.council/pair-test/wt/A, holding the reviewed implementation: the snapshot refs/council/pair-test/A-pair-code-2, whose diff from base is /repo/.council/pair-test/room/pair-code-2/A.diff. Read it; don't change it. This turn changes no code.
-- The run's record in /repo/.council/pair-test/room: each author turn's handoff (<label>/A.md), each review (review-<label>/) and the probes. Use what you remember of the build as well.
+- The run's record in /repo/.council/pair-test/room: each author turn's handoff (<label>/A.md), each review (review-<label>/) and the probes. You start in a fresh context and remember none of the build: work from this record, the diff and the code.
 - The approved design, the findings and readings ledgers, and how the run went, below.
 
 # How to look

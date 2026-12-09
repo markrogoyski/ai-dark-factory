@@ -583,14 +583,14 @@ Say in summary what you decided and why, in one or two sentences.`
 
 // The implementation retro (rethink: true): the author, review over, looks back on what it built.
 // It designed the work when it knew the least about it; now it knows what the design did not.
-function pairRethinkPrompt(S, result) {
+function pairRethinkPrompt(S, result, fresh = false) {
   const p = S.pair, m = p.measurement.snapshot, paths = pairRethinkPaths(S)
   return `You are the author in a pair workflow, and the build is finished${result.stopReason ? ` (${oneLine(result.stopReason, 300)})` : ': review passed'}. This is the implementation retro. You designed this work before you started on it, when you knew the least about it. Now you know what the design did not: the edge cases, the dead ends, what review found, what turned out harder or simpler than it looked. Look back on what you built and answer: if you implemented it again, what would you do differently? What did you learn? Which edge cases came up? How would you change the architecture to make it simpler, cleaner and more tolerant of change: deeper modules, fewer special cases, fewer leaky abstractions?
 
 ${taskCore(S)}${pairDecisionsBlock(S)}
 # What you have
 - Your worktree, ${S.seats[0].wt}, holding the reviewed implementation: the snapshot ${m.ref}, whose diff from base is ${m.diff}. Read it; don't change it. This turn changes no code.
-- The run's record in ${S.run.room}: each author turn's handoff (<label>/A.md), each review (review-<label>/) and the probes. Use what you remember of the build as well.
+- The run's record in ${S.run.room}: each author turn's handoff (<label>/A.md), each review (review-<label>/) and the probes.${fresh ? ' You start in a fresh context and remember none of the build: work from this record, the diff and the code.' : ' Use what you remember of the build as well.'}
 - The approved design, the findings and readings ledgers, and how the run went, below.
 
 # How to look
@@ -636,7 +636,8 @@ ${JSON.stringify(author)}
 - Advice that would hold for any codebase is not a learning: object to it.
 - Edge cases the retro lists that the design already planned for (the design turns' handoffs are in the record): those are not learnings; object to them.
 - What the retro missed: edge cases or learnings the run shows and the retro leaves out, such as findings that came back, or branches in the diff added for one case.
-- A variation that grows past the task's scope is the second-system effect: object to it.${author.rebuild ? `
+- A variation that grows past the task's scope is the second-system effect: object to it.
+- Defects: behaviour the build gets wrong today, such as a turn that should run and doesn't or a wrong result, as opposed to style, naming or an untested branch. Probe for them where the retro's claims or the diff suggest one, and list each in defects with its evidence. A defect means keep is not enough: it is fixed before the build is delivered.${author.rebuild ? `
 - The author wants to build it again and wrote the spec for that at ${paths.brief}. Read it too: object to anything in it beyond the task's scope, a carried-over test that pins this build's mistake, and an edge case above it leaves out.` : ''}
 Then give your own recommendation on the same rungs: keep, cleanup, restructure, redesign. Keep is often right. In summary give the main reason in one sentence, without restating the rung; in why, say only why this rung and not the one below it. Set rebuild to true only if you would build it again yourself: what was learned changes module boundaries or interfaces, and a second build from a new spec would beat refactoring this one.
 

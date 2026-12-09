@@ -1589,12 +1589,16 @@ function pairRethinkPaths(S) {
 
 // The lower of the author's and the challenger's rungs, and a rebuild only when both ask for one on
 // a rung that changes the structure: a second build costs a whole run, so the doubt goes to keeping.
+// A defect the challenger shows is not a matter of taste: it lifts keep to cleanup, and stays listed
+// for a fix before delivery.
 function pairRethinkVerdict(author, check) {
   const rank = r => Math.max(0, PAIR_RUNGS.indexOf(r))
   const rungs = [author, check].filter(Boolean).map(x => x.recommendation)
-  const recommendation = rungs.length ? PAIR_RUNGS[Math.min(...rungs.map(rank))] : 'keep'
+  const defects = (check?.defects || []).filter(d => d && d.defect)
+  const lower = rungs.length ? Math.min(...rungs.map(rank)) : 0
+  const recommendation = PAIR_RUNGS[defects.length ? Math.max(lower, rank('cleanup')) : lower]
   const rebuild = !!(author?.rebuild && check?.rebuild && rank(recommendation) >= rank('restructure'))
-  return { recommendation, rebuild }
+  return { recommendation, rebuild, defects }
 }
 
 function pairRethinkRecord(S, author, check) {
@@ -1614,8 +1618,9 @@ function pairRethinkSection(S, rec) {
     `Variations, simplest first:\n\n${list(a.variations || [], v => `**${v.rung}: ${v.title}.** ${v.change} Buys: ${v.buys} Costs: ${v.costs} Risks: ${v.risks}`)}`]
   if (c) out.push(`**${by}: ${c.recommendation}${c.rebuild ? ', and build it again' : ''}.** ${c.summary}${c.why ? ` ${c.why}` : ''}`,
     ...(c.objections || []).length ? [`Objections:\n\n${list(c.objections, o => `${o.claim}: ${o.objection}${o.evidence ? ` (${o.evidence})` : ''}`)}`] : [],
-    ...(c.missed || []).length ? [`Missed:\n\n${list(c.missed, m => `${m.point}${m.evidence ? ` (${m.evidence})` : ''}`)}`] : [])
+    ...(c.missed || []).length ? [`Missed:\n\n${list(c.missed, m => `${m.point}${m.evidence ? ` (${m.evidence})` : ''}`)}`] : [],
+    ...rec.defects.length ? [`**Defects to fix before delivery:**\n\n${list(rec.defects, d => `${d.defect}${d.evidence ? ` (${d.evidence})` : ''}`)}`] : [])
   out.push(rec.rebuild ? `**Verdict: ${rec.recommendation}; build it twice.** The new spec is ${rec.briefFile}. Nothing has been rebuilt: the second build starts from the same base, from that spec, and is compared with this one before either is delivered.`
-    : `**Verdict: ${rec.recommendation}.** ${a.rebuild || c?.rebuild ? 'Only one of them asked for a second build, so there is none.' : 'No second build.'}`)
+    : `**Verdict: ${rec.recommendation}.** ${rec.defects.length ? `${by} showed ${rec.defects.length === 1 ? 'a defect' : `${rec.defects.length} defects`}, so the build is not kept as it is: fix ${rec.defects.length === 1 ? 'it' : 'them'} before delivering. ` : ''}${a.rebuild || c?.rebuild ? 'Only one of them asked for a second build, so there is none.' : 'No second build.'}`)
   return out.join('\n\n')
 }

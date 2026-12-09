@@ -679,7 +679,12 @@ the reviewed snapshot and the record. It objects to unsupported claims, to gener
 any variation that grows past the task (the second-system effect), lists what the retro missed,
 and makes its own recommendation.
 
-The verdict is the lower of the two recommendations. A rebuild is recommended only when both ask
+The verdict is the lower of the two recommendations, with one exception: a defect the challenger
+shows (behaviour the build gets wrong today, with a probe or file:line as evidence, not style or a
+missing test) lifts `keep` to `cleanup`. The report lists each under "Defects to fix before
+delivery", the result carries them as `rethink.defects`, and `forTheOrchestrator` asks the
+orchestrator to tell you and have them fixed, or decided by you, before the snapshot is delivered;
+the result's readiness doesn't count them. A rebuild is recommended only when both ask
 for one on `restructure` or `redesign`, meaning what was learned changes module boundaries or
 interfaces, not just the code inside them. The author then writes `room/pair-rethink/REBUILD.md`,
 a spec for an author who hasn't seen this build: the same goal, the design direction and why,
@@ -687,7 +692,7 @@ what to avoid, every edge case as an acceptance criterion, and the tests worth c
 path in `final.snapshotRef`. The run never builds it twice itself, and the result's readiness and
 snapshot don't change. The report gains an "Implementation retro" section (which the process
 retro reads too, when there is one: Factory's pair strategy runs it only on a notable run), and the result carries `rethink`: `recommendation`, `rebuild`, `author`, `check`,
-`retroFile` and `briefFile`. To build it twice, keep this run (don't apply its snapshot or clean it
+`retroFile`, `briefFile` and `defects`. To build it twice, keep this run (don't apply its snapshot or clean it
 up yet), run `/dark-factory:pair` from the same HEAD with the task "Build it again from scratch as
 the attached spec says" and `plan: [briefFile]`, then compare the two results before delivering
 either. The two turns count toward `maxTurns`. [Factory](factory.md) runs it too with

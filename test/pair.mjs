@@ -3608,6 +3608,34 @@ test('rethink: one rebuild vote is not enough, the lower rung wins, and a failed
   assert.equal(unchecked.result.rethink.recommendation, 'restructure')
 })
 
+// A defect the challenger shows overrides keep: the verdict is at least cleanup, the report lists
+// it for a fix before delivery, and the orchestrator is told. Readiness is unchanged.
+test('rethink: a defect the challenger shows lifts keep to cleanup and is listed for a fix before delivery', async () => {
+  const defect = { defect: 'The empty input returns the wrong result.', evidence: 'probe-empty.mjs prints 1, expected 0' }
+  const r = await run({ native: true, args: { rethink: true }, rethink: (v, kind) => kind === 'rethink-check' ? { ...v, recommendation: 'keep', defects: [defect] } : { ...v, recommendation: 'keep' } })
+  assert.equal(r.result.rethink.recommendation, 'cleanup')
+  assert.deepEqual(r.result.rethink.defects, [defect])
+  assert.equal(r.result.final.readiness.state, 'ready', 'the retro never changes readiness')
+  assert.match(r.result.report.markdown, /\*\*Defects to fix before delivery:\*\*\n\n- The empty input returns the wrong result\. \(probe-empty\.mjs prints 1, expected 0\)/)
+  assert.match(r.result.report.markdown, /\*\*Verdict: cleanup\.\*\* Codex Astra showed a defect, so the build is not kept as it is: fix it before delivering\./)
+  assert.match(r.result.forTheOrchestrator, /The challenger showed defects \(rethink\.defects\)/)
+  // A higher rung stays; without defects the lower rung wins as before.
+  const high = await run({ native: true, args: { rethink: true }, rethink: (v, kind) => ({ ...v, recommendation: 'restructure', ...(kind === 'rethink-check' ? { defects: [defect] } : {}) }) })
+  assert.equal(high.result.rethink.recommendation, 'restructure')
+  const none = await run({ native: true, args: { rethink: true }, rethink: v => ({ ...v, recommendation: 'keep' }) })
+  assert.deepEqual([none.result.rethink.recommendation, none.result.rethink.defects], ['keep', []])
+  assert.doesNotMatch(none.result.forTheOrchestrator, /showed defects/)
+})
+
+test('rethink: a fresh native author is told it remembers none of the build; a resumed CLI author is not', async () => {
+  const native = await run({ native: true, args: { rethink: true } })
+  const hosted = await run({ native: false, args: { rethink: true } })
+  const prompt = r => r.calls.find(c => c.kind === 'rethink').prompt
+  assert.match(prompt(native), /You start in a fresh context and remember none of the build/)
+  assert.doesNotMatch(prompt(native), /what you remember of the build/)
+  assert.match(prompt(hosted), /Use what you remember of the build as well\./)
+})
+
 test('rethink: a stop for the user gets none', async () => {
   const { result, events } = await run({ native: true, args: { rethink: true },
     author: (a, call) => call.label === 'pair-design-1' ? { ...a, status: 'needs-user', questions: ['Which format?'] } : a })

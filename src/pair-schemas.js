@@ -193,6 +193,9 @@ const PAIR_RETHINK_CHECK_SCHEMA = strict({ type: 'object', properties: {
   missed: { type: 'array', description: 'Learnings or edge cases the retro left out; [] if none.', items: { type: 'object', properties: {
     point: { type: 'string' }, evidence: { type: 'string' },
   } } },
+  defects: { type: 'array', description: 'Behaviour the build gets wrong today, shown by a probe, the code or the record: not style, naming or a missing test. [] if none.', items: { type: 'object', properties: {
+    defect: { type: 'string' }, evidence: { type: 'string', description: 'The probe and its output, or file:line.' },
+  } } },
   recommendation: { type: 'string', enum: PAIR_RUNGS },
   rebuild: { type: 'boolean' },
   why: { type: 'string', description: 'Why this rung and not the one below it; for keep, why no change is worth making.' },

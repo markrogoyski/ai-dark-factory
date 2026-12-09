@@ -1353,11 +1353,12 @@ lastReview?.criteria||[],readiness:i},delivery:{status:t==="done"&&i.state==="re
 keep","cleanup","restructure","redesign"];function go(e,t){return!!(e.pairOptions?.rethink&&e.run&&t&&!["needs-user","fa\
 iled"].includes(t.status)&&e.pair.stage==="code"&&e.pair.measurement?.snapshot?.ref)}function ht(e){const t=`${e.run.room}\
 /pair-rethink`;return{dir:t,retro:`${t}/A.md`,brief:`${t}/REBUILD.md`,check:`${e.run.room}/review-rethink`}}function yo(e,t){
-const n=s=>Math.max(0,ye.indexOf(s));const r=[e,t].filter(Boolean).map(s=>s.recommendation);const i=r.length?ye[Math.min(
-...r.map(n))]:"keep";const o=!!(e?.rebuild&&t?.rebuild&&n(i)>=n("restructure"));return{recommendation:i,rebuild:o}}function wo(e,t,n){
-const r=yo(t,n),i=ht(e);const o={...r,author:t||null,check:n||null,retroFile:t?i.retro:"",briefFile:r.rebuild?i.brief:""};
-return{...o,markdown:vo(e,o)}}function vo(e,t){const n=t.author,r=t.check,i=e.pairOptions.author.name,o=Ne(e);if(!n)return`\
-### Implementation retro
+const n=c=>Math.max(0,ye.indexOf(c));const r=[e,t].filter(Boolean).map(c=>c.recommendation);const i=(t?.defects||[]).filter(
+c=>c&&c.defect);const o=r.length?Math.min(...r.map(n)):0;const s=ye[i.length?Math.max(o,n("cleanup")):o];const a=!!(e?.rebuild&&
+t?.rebuild&&n(s)>=n("restructure"));return{recommendation:s,rebuild:a,defects:i}}function wo(e,t,n){const r=yo(t,n),i=ht(
+e);const o={...r,author:t||null,check:n||null,retroFile:t?i.retro:"",briefFile:r.rebuild?i.brief:""};return{...o,markdown:vo(
+e,o)}}function vo(e,t){const n=t.author,r=t.check,i=e.pairOptions.author.name,o=Ne(e);if(!n)return`### Implementation re\
+tro
 
 ${i}'s implementation retro failed; there is nothing to report.`;const s=(c,u)=>c.length?c.map(l=>`- ${u(l)}`).join("\n"):
 "- (none)";const a=[`### Implementation retro
@@ -1378,46 +1379,51 @@ objections||[]).length?[`Objections:
 ${s(r.objections,c=>`${c.claim}: ${c.objection}${c.evidence?` (${c.evidence})`:""}`)}`]:[],...(r.missed||[]).length?[`Mi\
 ssed:
 
-${s(r.missed,c=>`${c.point}${c.evidence?` (${c.evidence})`:""}`)}`]:[]);a.push(t.rebuild?`**Verdict: ${t.recommendation}\
+${s(r.missed,c=>`${c.point}${c.evidence?` (${c.evidence})`:""}`)}`]:[],...t.defects.length?[`**Defects to fix before del\
+ivery:**
+
+${s(t.defects,c=>`${c.defect}${c.evidence?` (${c.evidence})`:""}`)}`]:[]);a.push(t.rebuild?`**Verdict: ${t.recommendation}\
 ; build it twice.** The new spec is ${t.briefFile}. Nothing has been rebuilt: the second build starts from the same base\
-, from that spec, and is compared with this one before either is delivered.`:`**Verdict: ${t.recommendation}.** ${n.rebuild||
-r?.rebuild?"Only one of them asked for a second build, so there is none.":"No second build."}`);return a.join("\n\n")}const bo='\
-Before step 2 creates the run, check that the work starts from HEAD. Stop when the task, the context or a reference docu\
-ment tells the author to apply a patch, diff, stash or saved snapshot before starting, or says the work to fix or extend\
- is uncommitted (for example "fix the review findings in my uncommitted change"): return status "needs-commit", with err\
-or naming those changes and quoting the words that show it, and empty values elsewhere. The worktrees, the baseline and \
-every review start from HEAD, so the run would measure and review code without them. When the task only calls the work u\
-ncommitted, check `git status --short` first: if it lists no tracked changes and HEAD\'s code already has the work, it wa\
-s committed after the task was written, so continue and say so in repositoryNotes. Work already in history does not coun\
-t (a commit, a branch, or an earlier change the task names), nor do reference documents, committed or not, which the aut\
-hor and reviewer read by path, nor a patch or diff given only to read rather than to apply first.';function $o(e){return vi(
-e)+"\n\nPair also requires head: copy the full original commit from the helper init output (head), or run.json. Do not use\
- a later author commit or snapshot. This identity will be checked against every baseline replay.\n"+bo+"\nKeep the origin\
-al task unchanged, including in TASK.md. Return repositoryNotes with observations from HEAD, configuration/tool paths, a\
-nd proposed interpretations of outdated wording. These are proposals for the author and reviewer to check, not replaceme\
-nt requirements. Explicit user decisions and required plan filenames override the default separate-test-file preference.\
- If substantive requirements conflict, return status needs-user with precise questions immediately. Leave questions=[] w\
-hen none remain.\nYou own the criteria you write: word each one so evidence inside this run can check it, by a test, the \
-gate, or inspection of the code. When the deliverable is text bound for a system with a hard size or format limit that t\
-he task names or implies (a Jira field holds at most 32,767 characters; a GitHub issue or pull request body, 65,536), wr\
-ite that limit as a criterion with its number and the check for it (for example `wc -c` on the file), so the author meet\
-s it from the first draft instead of finding it late. A limitation that the task or a reference document explicitly acce\
-pts is not a gap: write the criterion to match what it accepts, cite where it says so, and leave it out of unverifiable.\
- List in unverifiable only the criteria that you have established cannot be fully met with evidence available inside thi\
-s run, with origin supplied when the task, criteria or a reference document states the criterion in substance, and writt\
-en when you drafted it and no checkable wording keeps its intent: anything that needs downstream, post-delivery, product\
-ion or live-service evidence, or a capability the author and reviewer lack. Give the criterion ID and the reason. If a t\
-ool or capability a criterion needs might be missing, check it with one command first (for example `php -m | grep -i pco\
-v` for a coverage driver, or run the target itself), and list the criterion only when that check shows it is missing, ci\
-ting the command and its output in the reason. Doubt alone (\"may not be runnable\") is not a reason: record it in reposit\
-oryNotes. The verification gate and the test replays run in the helper's measurement, outside your sandbox: a check that\
- fails only inside your own sandbox (a refused port bind, socket or network call, or a denied tool) does not make a crit\
-erion unverifiable. Record that in repositoryNotes instead. Return unverifiable=[] when every criterion can be checked h\
-ere.\nList in liveChecks each criterion that the run can check only against a stand-in for something outside it, where th\
-e real thing can behave differently: a network service, credentials, the machine's certificate store or another platform\
--specific resource, an external CLI's login. Give the criterion ID, the command or action that checks it against the rea\
-l thing, and why the stand-in can't show it. Don't list such a criterion in unverifiable: the run still checks it with t\
-he stand-in, and the user runs the live check before delivery. Return liveChecks=[] when there are none."+(P(e)&&`
+, from that spec, and is compared with this one before either is delivered.`:`**Verdict: ${t.recommendation}.** ${t.defects.
+length?`${o} showed ${t.defects.length===1?"a defect":`${t.defects.length} defects`}, so the build is not kept as it is:\
+ fix ${t.defects.length===1?"it":"them"} before delivering. `:""}${n.rebuild||r?.rebuild?"Only one of them asked for a s\
+econd build, so there is none.":"No second build."}`);return a.join("\n\n")}const bo='Before step 2 creates the run, che\
+ck that the work starts from HEAD. Stop when the task, the context or a reference document tells the author to apply a p\
+atch, diff, stash or saved snapshot before starting, or says the work to fix or extend is uncommitted (for example "fix \
+the review findings in my uncommitted change"): return status "needs-commit", with error naming those changes and quotin\
+g the words that show it, and empty values elsewhere. The worktrees, the baseline and every review start from HEAD, so t\
+he run would measure and review code without them. When the task only calls the work uncommitted, check `git status --sh\
+ort` first: if it lists no tracked changes and HEAD\'s code already has the work, it was committed after the task was wri\
+tten, so continue and say so in repositoryNotes. Work already in history does not count (a commit, a branch, or an earli\
+er change the task names), nor do reference documents, committed or not, which the author and reviewer read by path, nor\
+ a patch or diff given only to read rather than to apply first.';function $o(e){return vi(e)+"\n\nPair also requires head:\
+ copy the full original commit from the helper init output (head), or run.json. Do not use a later author commit or snap\
+shot. This identity will be checked against every baseline replay.\n"+bo+"\nKeep the original task unchanged, including i\
+n TASK.md. Return repositoryNotes with observations from HEAD, configuration/tool paths, and proposed interpretations of\
+ outdated wording. These are proposals for the author and reviewer to check, not replacement requirements. Explicit user\
+ decisions and required plan filenames override the default separate-test-file preference. If substantive requirements c\
+onflict, return status needs-user with precise questions immediately. Leave questions=[] when none remain.\nYou own the c\
+riteria you write: word each one so evidence inside this run can check it, by a test, the gate, or inspection of the cod\
+e. When the deliverable is text bound for a system with a hard size or format limit that the task names or implies (a Ji\
+ra field holds at most 32,767 characters; a GitHub issue or pull request body, 65,536), write that limit as a criterion \
+with its number and the check for it (for example `wc -c` on the file), so the author meets it from the first draft inst\
+ead of finding it late. A limitation that the task or a reference document explicitly accepts is not a gap: write the cr\
+iterion to match what it accepts, cite where it says so, and leave it out of unverifiable. List in unverifiable only the\
+ criteria that you have established cannot be fully met with evidence available inside this run, with origin supplied wh\
+en the task, criteria or a reference document states the criterion in substance, and written when you drafted it and no \
+checkable wording keeps its intent: anything that needs downstream, post-delivery, production or live-service evidence, \
+or a capability the author and reviewer lack. Give the criterion ID and the reason. If a tool or capability a criterion \
+needs might be missing, check it with one command first (for example `php -m | grep -i pcov` for a coverage driver, or r\
+un the target itself), and list the criterion only when that check shows it is missing, citing the command and its outpu\
+t in the reason. Doubt alone (\"may not be runnable\") is not a reason: record it in repositoryNotes. The verification gat\
+e and the test replays run in the helper's measurement, outside your sandbox: a check that fails only inside your own sa\
+ndbox (a refused port bind, socket or network call, or a denied tool) does not make a criterion unverifiable. Record tha\
+t in repositoryNotes instead. Return unverifiable=[] when every criterion can be checked here.\nList in liveChecks each c\
+riterion that the run can check only against a stand-in for something outside it, where the real thing can behave differ\
+ently: a network service, credentials, the machine's certificate store or another platform-specific resource, an externa\
+l CLI's login. Give the criterion ID, the command or action that checks it against the real thing, and why the stand-in \
+can't show it. Don't list such a criterion in unverifiable: the run still checks it with the stand-in, and the user runs\
+ the live check before delivery. Return liveChecks=[] when there are none."+(P(e)&&`
 This setup runs again because ${e.pair.decisions.some(t=>t.by==="panel")?"questions the run asked were answered":"the us\
 er answered questions the run asked"}, listed below: write the acceptance criteria so that they follow every answer.
 ${P(e)}`)}function P(e){return ko(e)+xo(e)}function ko(e){const t=(e.pair?.decisions||[]).filter(n=>n.by!=="panel");if(!t.
@@ -2255,20 +2261,21 @@ p false. '}Set confidence high only when the task, its documents or the code set
 utside the repository), and that question goes to the user. Give your reason. Another judge checks each answer. Return c\
 hecks=[].`}
 `:"Return answers=[] and checks=[].\n"}
-Say in summary what you decided and why, in one or two sentences.`}function Ho(e,t){const n=e.pair,r=n.measurement.snapshot,
-i=ht(e);return`You are the author in a pair workflow, and the build is finished${t.stopReason?` (${v(t.stopReason,300)})`:
-": review passed"}. This is the implementation retro. You designed this work before you started on it, when you knew the\
- least about it. Now you know what the design did not: the edge cases, the dead ends, what review found, what turned out\
- harder or simpler than it looked. Look back on what you built and answer: if you implemented it again, what would you d\
-o differently? What did you learn? Which edge cases came up? How would you change the architecture to make it simpler, c\
-leaner and more tolerant of change: deeper modules, fewer special cases, fewer leaky abstractions?
+Say in summary what you decided and why, in one or two sentences.`}function Ho(e,t,n=false){const r=e.pair,i=r.measurement.
+snapshot,o=ht(e);return`You are the author in a pair workflow, and the build is finished${t.stopReason?` (${v(t.stopReason,
+300)})`:": review passed"}. This is the implementation retro. You designed this work before you started on it, when you \
+knew the least about it. Now you know what the design did not: the edge cases, the dead ends, what review found, what tu\
+rned out harder or simpler than it looked. Look back on what you built and answer: if you implemented it again, what wou\
+ld you do differently? What did you learn? Which edge cases came up? How would you change the architecture to make it si\
+mpler, cleaner and more tolerant of change: deeper modules, fewer special cases, fewer leaky abstractions?
 
 ${V(e)}${P(e)}
 # What you have
-- Your worktree, ${e.seats[0].wt}, holding the reviewed implementation: the snapshot ${r.ref}, whose diff from base is ${r.
+- Your worktree, ${e.seats[0].wt}, holding the reviewed implementation: the snapshot ${i.ref}, whose diff from base is ${i.
 diff}. Read it; don't change it. This turn changes no code.
 - The run's record in ${e.run.room}: each author turn's handoff (<label>/A.md), each review (review-<label>/) and the pr\
-obes. Use what you remember of the build as well.
+obes.${n?" You start in a fresh context and remember none of the build: work from this record, the diff and the code.":"\
+ Use what you remember of the build as well."}
 - The approved design, the findings and readings ledgers, and how the run went, below.
 
 # How to look
@@ -2290,29 +2297,29 @@ oundaries or interfaces, not just the code inside them: that kind of change is c
 better spec than to refactor into this code.
 
 # Approved design
-${n.approvedDesign||n.design||"(this run had no design stage)"}
+${r.approvedDesign||r.design||"(this run had no design stage)"}
 
 # Findings ledger
-${JSON.stringify(n.findings.map(({id:o,stage:s,severity:a,status:c,statement:u,resolution:l})=>({id:o,stage:s,severity:a,
-status:c,statement:u,resolution:l})))}
+${JSON.stringify(r.findings.map(({id:s,stage:a,severity:c,status:u,statement:l,resolution:h})=>({id:s,stage:a,severity:c,
+status:u,statement:l,resolution:h})))}
 
 # Readings ledger
-${JSON.stringify(n.readings.map(({id:o,requirement:s,reading:a,status:c})=>({id:o,requirement:s,reading:a,status:c})))}
+${JSON.stringify(r.readings.map(({id:s,requirement:a,reading:c,status:u})=>({id:s,requirement:a,reading:c,status:u})))}
 
 # How the run went
-${(e.story||[]).map((o,s)=>`${s+1}. ${o}`).join("\n")||"(no record)"}
+${(e.story||[]).map((s,a)=>`${a+1}. ${s}`).join("\n")||"(no record)"}
 
 # Author continuity
-${n.author?.notes||"(none)"}
+${r.author?.notes||"(none)"}
 
 # Save it
-1. Write your retro at ${i.retro} (create the directory), in prose a reader who skipped the run can follow.
-2. Only if rebuild is true, write the spec for building it again at ${i.brief}. Write it for an author who starts from t\
+1. Write your retro at ${o.retro} (create the directory), in prose a reader who skipped the run can follow.
+2. Only if rebuild is true, write the spec for building it again at ${o.brief}. Write it for an author who starts from t\
 he same base and has not seen this build: the goal (the task's, unchanged in scope), the design direction you would take\
  and why, what you would avoid and why, every edge case above as an acceptance criterion, and the tests worth carrying o\
-ver, by path in ${r.ref} (git show ${r.ref}:<path>), with the behaviour each one pins. Don't paste this build's code int\
+ver, by path in ${i.ref} (git show ${i.ref}:<path>), with the behaviour each one pins. Don't paste this build's code int\
 o it.
-Return the retro in the fields. Change nothing outside ${i.dir}. Do not delegate or launch other models.`}function Go(e,t,n){
+Return the retro in the fields. Change nothing outside ${o.dir}. Do not delegate or launch other models.`}function Go(e,t,n){
 const r=e.pair.measurement.snapshot,i=ht(e),o=_(e);return`You challenge an implementation retro in a pair workflow. This\
  is a fresh context; you did not author the work. The author built the task below and, with review over, looked back on \
 it: what it learned, the edge cases it met, and what it would do differently, from keeping the build as it is to redesig\
@@ -2334,7 +2341,11 @@ ${JSON.stringify(t)}
 re not learnings; object to them.
 - What the retro missed: edge cases or learnings the run shows and the retro leaves out, such as findings that came back\
 , or branches in the diff added for one case.
-- A variation that grows past the task's scope is the second-system effect: object to it.${t.rebuild?`
+- A variation that grows past the task's scope is the second-system effect: object to it.
+- Defects: behaviour the build gets wrong today, such as a turn that should run and doesn't or a wrong result, as oppose\
+d to style, naming or an untested branch. Probe for them where the retro's claims or the diff suggest one, and list each\
+ in defects with its evidence. A defect means keep is not enough: it is fixed before the build is delivered.${t.rebuild?
+`
 - The author wants to build it again and wrote the spec for that at ${i.brief}. Read it too: object to anything in it be\
 yond the task's scope, a carried-over test that pins this build's mistake, and an edge case above it leaves out.`:""}
 Then give your own recommendation on the same rungs: keep, cleanup, restructure, redesign. Keep is often right. In summa\
@@ -2623,45 +2634,48 @@ object",properties:{summary:{type:"string",description:"One sentence: the main r
 estating the rung."},objections:{type:"array",description:"Claims in the retro that the code or the run does not support\
 ; [] if none.",items:{type:"object",properties:{claim:{type:"string"},objection:{type:"string"},evidence:{type:"string"}}}},
 missed:{type:"array",description:"Learnings or edge cases the retro left out; [] if none.",items:{type:"object",properties:{
-point:{type:"string"},evidence:{type:"string"}}}},recommendation:{type:"string",enum:ye},rebuild:{type:"boolean"},why:{type:"\
-string",description:"Why this rung and not the one below it; for keep, why no change is worth making."}}});const pr=e=>({
-type:"string",description:`Feedback on the ${e} process, not on the task: at most two sentences on anything in this turn\
-'s instructions, inputs or tools that got in your way, such as an unclear or conflicting instruction, missing context, w\
-asted effort, a limit that cut you short, or a command that failed. Name the instruction or input. "" if nothing did; do\
-n't invent feedback.`});const Ra=pr("council"),ja=pr("pair");function fr(e){if(!d.retro||!e)return e;return{...e,properties:{
-...e.properties,process:d.pair?ja:Ra},required:[...e.required||[],"process"]}}function Aa(e,t=""){const n=d.workflowName===
-"council"?"":us(d,gr());log(`${t}${Lr(d,e)}${n?` · ${n}`:""}`)}const Ia=mr();function mr(){try{return typeof budget!=="\
-undefined"&&budget&&typeof budget.spent==="function"?budget.spent():null}catch{return null}}function gr(){if($?.usage){try{
-return $.usage()}catch{return null}}const e=mr();const t=Y.delegated?Y.meterStart:Ia;return e===null||t===null?null:{meter:Math.
-max(0,e-t)}}function yr(){if(!$?.history)return null;try{return $.history()}catch{return null}}function Ta(){if(d.controls.
-maxRunMin&&!$?.now)throw new Error("maxRunMin requires the standalone dark-factory-codex runner; the native workflow run\
-time has no replay-safe clock. Use maxTurns for native runs.");return $?.now?$.now()-($.elapsedBefore||0):null}function _e(e){
-return e?.code==="CHECKPOINT_MISMATCH"||e?.code==="RUN_LIMIT"||e?.code==="ENGINE_DRIFT"}function ve(){const e=Y;if(e.maxTurns&&
-e.turns>=e.maxTurns||e.maxRunMin&&$.now()-e.started>=e.maxRunMin*6e4){const t=new Error(e.maxTurns&&e.turns>=e.maxTurns?
-`Run turn budget exhausted (${e.maxTurns}).`:`Run time budget exhausted (${e.maxRunMin} minutes).`);e.stop=t.message;t.code=
-"RUN_LIMIT";throw t}e.turns++}async function wr(e){try{return await e()}catch(t){if(t.code!=="RUN_LIMIT")throw t;return{
-status:"blocked",stopReason:t.message,task:d.task,runDir:d.run?.runDir||null,final:{readiness:{state:"incomplete",blocked:[],
-incomplete:[t.message]}}}}}function vr(e){if(Y.stop&&e.final?.readiness?.state!=="ready"){e.status="blocked";e.stopReason=
-Y.stop;e.final={...e.final,readiness:{state:"incomplete",blocked:e.final?.readiness?.blocked||[],incomplete:[...e.final?.
-readiness?.incomplete||[],Y.stop]}}}_r(e);e.plan=e.plan||Qt(d);e.metrics=Zt(d,e,Y.started!==null?$.now()-Y.started:null,
-Y.turns);if(!Y.delegated&&d.workflowName!=="council"&&e.report&&typeof e.report.markdown==="string"){const t=ls(d,gr());
-if(t)e.report={...e.report,markdown:`${e.report.markdown}${t}`}}if((d.factory||d.pairOptions)&&e.runDir){e.artifactType=
-"dark-factory-result";e.artifactVersion=1;const{summary:t,...n}=e;return{summary:qi(d,e),...n}}return e}async function Ca(e){
-return vr(await wr(e))}function $t(e,t,n,r){const i=r&&typeof r.process==="string"?v(r.process,400):"";if(d.retro&&i&&!/^(none|n\/a|nothing)\.?$/i.
-test(i))d.processNotes.push({turn:e,role:t,who:n,text:i})}function We(e,t){const n=t&&t.permissionDenials;if(n)d.notes.push(
-`${e}: ${n.count} tool permission denial(s) (${n.tools.join(", ")}). ${t.status==="done"?"The completed submission was a\
-ccepted for verification and review":"The submission was not accepted"}. Denied checks are not evidence of passing; deta\
-ils: ${n.source}`)}async function L(e,t,n,r){ve();const i=Et(d,n,t);const{copies:o,...s}=t;const{measures:a,...c}=s;const u=o?
-t.schema:fr(t.schema);const l=$?await kt(e,{...s,schema:u},n,r):await agent(e,{...c,schema:u});d.turnLog.push({turn:t.label,
-role:n,vendor:$?i.vendor:"claude",ok:!!l});$t(t.label,n,r||($?i.name:t.model),l);return l}async function kt(e,t,n,r,i={}){
-const o=Et(d,n,t);try{return await $.agent({...t,prompt:e,vendor:o.vendor,model:o.model,effort:o.effort,role:n,who:r||o.
-name,run:d.run,fresh:true,onResult:s=>{We(t.label,s);if(s.status!=="done")d.notes.push(`${n} turn ${t.label} failed: ${v(
-s.error||s.status,300)}`)},timeoutMin:br(n),...n==="setup"?{preflightVendors:Se(d),setupRunId:et(d)}:{},...i})}catch(s){
-if(_e(s))throw s;d.notes.push(`${n} turn ${t.label} failed: ${v(s&&s.message||s,300)}`);return null}}function br(e){const t=d.
-raw.timeoutMin;const n=t&&typeof t==="object"?t[e]:t;const r=Math.round(Number(n));return r>0?r:null}async function ne(e,t,n,r,i){
-ve();const o=re[e.vendor];if(d.blocked[e.vendor]){d.notes.push(`${o} turn ${e.key} skipped: the ${X[e.vendor]} can't run\
- in this session's sandbox.`);return null}if(d.exhausted[e.vendor]){d.notes.push(`${o} turn ${e.key} skipped: ${o}'s quo\
-ta ran out earlier in the run.`);return null}const s=`${e.key}-${F(t).split("-")[1]}`;const a=va(fr(n),s);const c=`${t}
+point:{type:"string"},evidence:{type:"string"}}}},defects:{type:"array",description:"Behaviour the build gets wrong toda\
+y, shown by a probe, the code or the record: not style, naming or a missing test. [] if none.",items:{type:"object",properties:{
+defect:{type:"string"},evidence:{type:"string",description:"The probe and its output, or file:line."}}}},recommendation:{
+type:"string",enum:ye},rebuild:{type:"boolean"},why:{type:"string",description:"Why this rung and not the one below it; \
+for keep, why no change is worth making."}}});const pr=e=>({type:"string",description:`Feedback on the ${e} process, not\
+ on the task: at most two sentences on anything in this turn's instructions, inputs or tools that got in your way, such \
+as an unclear or conflicting instruction, missing context, wasted effort, a limit that cut you short, or a command that \
+failed. Name the instruction or input. "" if nothing did; don't invent feedback.`});const Ra=pr("council"),ja=pr("pair");
+function fr(e){if(!d.retro||!e)return e;return{...e,properties:{...e.properties,process:d.pair?ja:Ra},required:[...e.required||
+[],"process"]}}function Aa(e,t=""){const n=d.workflowName==="council"?"":us(d,gr());log(`${t}${Lr(d,e)}${n?` · ${n}`:""}`)}
+const Ia=mr();function mr(){try{return typeof budget!=="undefined"&&budget&&typeof budget.spent==="function"?budget.spent():
+null}catch{return null}}function gr(){if($?.usage){try{return $.usage()}catch{return null}}const e=mr();const t=Y.delegated?
+Y.meterStart:Ia;return e===null||t===null?null:{meter:Math.max(0,e-t)}}function yr(){if(!$?.history)return null;try{return $.
+history()}catch{return null}}function Ta(){if(d.controls.maxRunMin&&!$?.now)throw new Error("maxRunMin requires the stan\
+dalone dark-factory-codex runner; the native workflow runtime has no replay-safe clock. Use maxTurns for native runs.");
+return $?.now?$.now()-($.elapsedBefore||0):null}function _e(e){return e?.code==="CHECKPOINT_MISMATCH"||e?.code==="RUN_LI\
+MIT"||e?.code==="ENGINE_DRIFT"}function ve(){const e=Y;if(e.maxTurns&&e.turns>=e.maxTurns||e.maxRunMin&&$.now()-e.started>=
+e.maxRunMin*6e4){const t=new Error(e.maxTurns&&e.turns>=e.maxTurns?`Run turn budget exhausted (${e.maxTurns}).`:`Run tim\
+e budget exhausted (${e.maxRunMin} minutes).`);e.stop=t.message;t.code="RUN_LIMIT";throw t}e.turns++}async function wr(e){
+try{return await e()}catch(t){if(t.code!=="RUN_LIMIT")throw t;return{status:"blocked",stopReason:t.message,task:d.task,runDir:d.
+run?.runDir||null,final:{readiness:{state:"incomplete",blocked:[],incomplete:[t.message]}}}}}function vr(e){if(Y.stop&&e.
+final?.readiness?.state!=="ready"){e.status="blocked";e.stopReason=Y.stop;e.final={...e.final,readiness:{state:"incomple\
+te",blocked:e.final?.readiness?.blocked||[],incomplete:[...e.final?.readiness?.incomplete||[],Y.stop]}}}_r(e);e.plan=e.plan||
+Qt(d);e.metrics=Zt(d,e,Y.started!==null?$.now()-Y.started:null,Y.turns);if(!Y.delegated&&d.workflowName!=="council"&&e.report&&
+typeof e.report.markdown==="string"){const t=ls(d,gr());if(t)e.report={...e.report,markdown:`${e.report.markdown}${t}`}}
+if((d.factory||d.pairOptions)&&e.runDir){e.artifactType="dark-factory-result";e.artifactVersion=1;const{summary:t,...n}=e;
+return{summary:qi(d,e),...n}}return e}async function Ca(e){return vr(await wr(e))}function $t(e,t,n,r){const i=r&&typeof r.
+process==="string"?v(r.process,400):"";if(d.retro&&i&&!/^(none|n\/a|nothing)\.?$/i.test(i))d.processNotes.push({turn:e,role:t,
+who:n,text:i})}function We(e,t){const n=t&&t.permissionDenials;if(n)d.notes.push(`${e}: ${n.count} tool permission denia\
+l(s) (${n.tools.join(", ")}). ${t.status==="done"?"The completed submission was accepted for verification and review":"T\
+he submission was not accepted"}. Denied checks are not evidence of passing; details: ${n.source}`)}async function L(e,t,n,r){
+ve();const i=Et(d,n,t);const{copies:o,...s}=t;const{measures:a,...c}=s;const u=o?t.schema:fr(t.schema);const l=$?await kt(
+e,{...s,schema:u},n,r):await agent(e,{...c,schema:u});d.turnLog.push({turn:t.label,role:n,vendor:$?i.vendor:"claude",ok:!!l});
+$t(t.label,n,r||($?i.name:t.model),l);return l}async function kt(e,t,n,r,i={}){const o=Et(d,n,t);try{return await $.agent(
+{...t,prompt:e,vendor:o.vendor,model:o.model,effort:o.effort,role:n,who:r||o.name,run:d.run,fresh:true,onResult:s=>{We(t.
+label,s);if(s.status!=="done")d.notes.push(`${n} turn ${t.label} failed: ${v(s.error||s.status,300)}`)},timeoutMin:br(n),
+...n==="setup"?{preflightVendors:Se(d),setupRunId:et(d)}:{},...i})}catch(s){if(_e(s))throw s;d.notes.push(`${n} turn ${t.
+label} failed: ${v(s&&s.message||s,300)}`);return null}}function br(e){const t=d.raw.timeoutMin;const n=t&&typeof t==="o\
+bject"?t[e]:t;const r=Math.round(Number(n));return r>0?r:null}async function ne(e,t,n,r,i){ve();const o=re[e.vendor];if(d.
+blocked[e.vendor]){d.notes.push(`${o} turn ${e.key} skipped: the ${X[e.vendor]} can't run in this session's sandbox.`);return null}
+if(d.exhausted[e.vendor]){d.notes.push(`${o} turn ${e.key} skipped: ${o}'s quota ran out earlier in the run.`);return null}
+const s=`${e.key}-${F(t).split("-")[1]}`;const a=va(fr(n),s);const c=`${t}
 
 Set \`turn\` in your output to exactly "${s}".
 
@@ -2959,26 +2973,29 @@ nel")}function D(e){Aa(e,"pair: ")}async function Or(e){if(!d.run||!d.factory&&!
 final.readiness;phase(Jt(d,{ready:t})?"Retro":"Record");const n=await Da({outcome:null,W:null,endorsements:[],fixPass:false,
 ready:t,audit:null,reportMd:e.report.markdown});return{...e,retro:n,forTheOrchestrator:e.forTheOrchestrator+(n&&n.markdown?
 " Last, show retro.markdown as it is: notes on the workflow, not the user's project.":"")}}async function qr(e){if(!go(d,
-e))return e;const t=d.seats[0],n="pair-rethink";phase("Rethink");const r=Ho(d,e);const i=t.vendor==="claude"&&!$?await L(
-r,{label:n,phase:"Rethink",schema:lr,model:t.model,effort:t.effort},"author",t.name):await ne({key:n,threadKey:"pair-aut\
-hor",configKey:"pair-author",fresh:false,vendor:t.vendor,model:t.model,effort:t.effort,role:"author",who:t.name,sandbox:"\
-workspace-write",cwd:t.wt,writable:[d.run.room,`${d.run.runDir}/jobs`,`${d.run.runDir}/logs`],timeoutKind:"solve"},r,lr,
-n,"Rethink");let o=null;if(i){delete i.process;D(`${t.name} looked back on the build: ${i.recommendation}${i.rebuild?", \
-and build it again":""}.`);o=await Je(d.auditors,0,"the reviewer","review rethink",c=>{const u=`${d.run.runDir}/snap/pai\
-r-review-rethink${B(c)}`,l=Go(d,i,u);return c.vendor==="claude"&&!$?L(l,{label:"review rethink",phase:"Rethink",schema:hr,
-model:c.model,effort:c.effort},"reviewer",c.name):ne({key:`review-rethink${B(c)}`,threadKey:`review-rethink${B(c)}`,configKey:"\
-pair-reviewer",fresh:true,vendor:c.vendor,model:c.model,effort:c.effort,role:"reviewer",who:c.name,sandbox:"workspace-wr\
-ite",cwd:u,writable:[`${d.run.room}/review-rethink`,`${d.run.runDir}/jobs`,`${d.run.runDir}/logs`],timeoutKind:"audit",checkout:`\
-A-${_(d)}`},l,hr,"review rethink","Rethink")});if(!o)d.notes.push("The challenge of the implementation retro failed; the\
- retro stands unchecked and recommends no rebuild.")}else d.notes.push("The implementation retro failed; the result is a\
-s the review left it.");const s=wo(d,i,o);if(o)D(`${d.auditors[0].name} challenged the retro: ${o.recommendation}${o.rebuild?
-", and build it again":""}. Verdict: ${s.recommendation}${s.rebuild?"; build it twice":""}.`);const a=` Show the "Implem\
-entation retro" section from report.markdown as it is: what the author would do differently, and the challenger's view.`+
-(s.rebuild?` Both recommend building it again, from the new spec in rethink.briefFile. Don't start the rebuild, apply th\
-is run's snapshot or clean up this run yourself: ask the user. The second build starts from the same base (HEAD as it is\
- now) with /dark-factory:pair, the task "Build it again from scratch as the attached spec says" and plan: [rethink.brief\
-File], and reads this run's tests from final.snapshotRef; compare the two results with the user before delivering either\
-.`:"");return{...e,rethink:s,report:{...e.report,markdown:`${e.report.markdown}
+e))return e;const t=d.seats[0],n="pair-rethink";phase("Rethink");const r=Ho(d,e,t.vendor==="claude"&&!$);const i=t.vendor===
+"claude"&&!$?await L(r,{label:n,phase:"Rethink",schema:lr,model:t.model,effort:t.effort},"author",t.name):await ne({key:n,
+threadKey:"pair-author",configKey:"pair-author",fresh:false,vendor:t.vendor,model:t.model,effort:t.effort,role:"author",
+who:t.name,sandbox:"workspace-write",cwd:t.wt,writable:[d.run.room,`${d.run.runDir}/jobs`,`${d.run.runDir}/logs`],timeoutKind:"\
+solve"},r,lr,n,"Rethink");let o=null;if(i){delete i.process;D(`${t.name} looked back on the build: ${i.recommendation}${i.
+rebuild?", and build it again":""}.`);o=await Je(d.auditors,0,"the reviewer","review rethink",c=>{const u=`${d.run.runDir}\
+/snap/pair-review-rethink${B(c)}`,l=Go(d,i,u);return c.vendor==="claude"&&!$?L(l,{label:"review rethink",phase:"Rethink",
+schema:hr,model:c.model,effort:c.effort},"reviewer",c.name):ne({key:`review-rethink${B(c)}`,threadKey:`review-rethink${B(
+c)}`,configKey:"pair-reviewer",fresh:true,vendor:c.vendor,model:c.model,effort:c.effort,role:"reviewer",who:c.name,sandbox:"\
+workspace-write",cwd:u,writable:[`${d.run.room}/review-rethink`,`${d.run.runDir}/jobs`,`${d.run.runDir}/logs`],timeoutKind:"\
+audit",checkout:`A-${_(d)}`},l,hr,"review rethink","Rethink")});if(!o)d.notes.push("The challenge of the implementation \
+retro failed; the retro stands unchecked and recommends no rebuild.")}else d.notes.push("The implementation retro failed\
+; the result is as the review left it.");const s=wo(d,i,o);if(o)D(`${d.auditors[0].name} challenged the retro: ${o.recommendation}${o.
+rebuild?", and build it again":""}. Verdict: ${s.recommendation}${s.rebuild?"; build it twice":""}.`);if(s.defects.length)
+D(`The retro's challenge showed ${s.defects.length===1?"a defect":`${s.defects.length} defects`} to fix before delivery.`);
+const a=` Show the "Implementation retro" section from report.markdown as it is: what the author would do differently, a\
+nd the challenger's view.`+(s.defects.length?" The challenger showed defects (rethink.defects) that review missed: the r\
+esult's readiness does not count them. Tell the user, and fix them, or have the user decide, before delivering the snaps\
+hot.":"")+(s.rebuild?` Both recommend building it again, from the new spec in rethink.briefFile. Don't start the rebuild\
+, apply this run's snapshot or clean up this run yourself: ask the user. The second build starts from the same base (HEA\
+D as it is now) with /dark-factory:pair, the task "Build it again from scratch as the attached spec says" and plan: [ret\
+hink.briefFile], and reads this run's tests from final.snapshotRef; compare the two results with the user before deliver\
+ing either.`:"");return{...e,rethink:s,report:{...e.report,markdown:`${e.report.markdown}
 
 ${s.markdown}`},forTheOrchestrator:e.forTheOrchestrator+a}}function be(e,t=""){const n=d.seats[0],r=Ao(d,e,t);const i=d.
 pair.stage==="design"?"Design":"Implement";if(n.vendor==="claude"&&!$)return L(r,{label:e,phase:i,schema:ar,model:n.model,

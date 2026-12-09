@@ -55,6 +55,8 @@ or plan: the author writes it directly and review starts at the measured result.
 says what it would do differently and a fresh challenger tests that; show the report's
 "Implementation retro" section. When both recommend building it again, `rethink.briefFile` is the
 new spec: ask the user, and never start the second build or apply or clean up the first yourself.
+Defects the challenger showed (`rethink.defects`) are not counted by readiness: tell the user and
+get them fixed or decided before delivering.
 `--lenses a,b` (`lenses`) adds focused reviews, each once per stage after the reviewer approves it:
 `performance`, `security`, `maintainability` (best practices, abstractions, refactoring), `tests`
 and `numerical` (floating-point accuracy: cancellation, overflow, convergence, special values). Map a request such as "add a performance review" or "and a security pass" to it; add
