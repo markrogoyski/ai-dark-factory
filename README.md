@@ -25,6 +25,109 @@ Factory, pair and council first settle the goal: a shaper writes the outcome and
 challenger asks only what the repository can't settle. A [groomed ticket](docs/groom.md) gets
 one re-check turn instead, and `--no-brief` skips the stage.
 
+## How Each Workflow Works
+
+Every run follows the same rules:
+
+- **Isolated worktrees.** Each run works in its own git worktrees, and nothing reaches your
+  checkout until you deliver it.
+- **Fresh reviewers from other vendors.** A Claude author is checked by Codex or Gemini, and the
+  reverse. Each reviewer starts in a fresh context.
+- **Criteria first.** Setup writes the acceptance criteria before anyone starts.
+- **Code decides readiness.** A neutral check runs the gate on a frozen snapshot. A result is
+  ready only when every criterion is met, the checks pass and no blocker or major finding is
+  open.
+
+### Factory
+
+**Solves:** you don't know how much process a task needs. Too little lets bugs through; too much
+costs dozens of turns.
+
+1. **Goal brief.** The goal is shaped and challenged.
+2. **Intake.** An Opus agent reads the task and the code, then picks the lowest tier that
+   plausibly suffices:
+   - **Simple:** Sonnet implements and Codex reviews, with one fix pass.
+   - **Fix:** a two-seat council.
+   - **Feature:** two plans are written blind, debated, then built in up to 4 checked
+     increments and audited.
+   - **Architecture:** designs are written blind and debated. The result is a milestone plan,
+     and nothing is built.
+3. **Escalation.** It moves up only, on evidence: an oversized diff, an upheld design finding or
+   a failing gate. The higher tier starts blind.
+
+[More](docs/factory.md)
+
+### Pair
+
+**Solves:** a scoped change that one agent should own, reviewed before any code exists and
+after every revision.
+
+1. **Goal brief, setup and spec review.** One reviewer checks the criteria against the task.
+2. **Design loop.** The author writes a design and a test contract. For every criterion, the
+   reviewer names a plausible wrong implementation and the checks that reject it. This repeats
+   until the design is approved.
+3. **Code loop.** The author implements, the helper measures the snapshot, and a fresh reviewer
+   reviews that exact snapshot. This repeats until no blocker or major finding is open.
+4. **Polish.** Minor findings never block. They get one polish pass.
+
+[More](docs/pair.md)
+
+### Council
+
+**Solves:** a subtle bug or a design with real trade-offs, where the obvious answer may be wrong
+and one agent's first idea isn't trusted.
+
+1. **Goal brief, setup and spec review.** Two reviewers attack the criteria before any seat
+   starts.
+2. **Blind round.** Opus, Sonnet, Codex and Gemini each solve the task alone.
+3. **Neutral checks.** Each claim is ruled verified, refuted or fabricated on an evidence
+   ledger.
+4. **Debate.** Seats file findings, concede, adopt each other's ideas and vote. Consensus needs
+   two-thirds of the seats across two vendors; otherwise a scorecard picks.
+5. **Synthesis, ratification and audit.** The chosen author folds in the adopted ideas, the
+   other seats endorse or object, and auditors who never saw the debate review the result.
+
+[More](docs/council.md)
+
+### Ensemble
+
+**Solves:** you want to see several approaches before choosing, instead of agents arguing
+until they agree.
+
+1. **Setup.** One worktree per candidate.
+2. **Blind solvers.** Four solvers each work alone under their own stance, such as minimal,
+   root-cause, edge-cases or contrarian.
+3. **Review.** Each candidate is measured and reviewed through two lenses.
+4. **Compare.** An advisory comparison ranks the candidates and proposes a merge plan. You pick
+   or merge.
+
+[More](docs/ensemble.md)
+
+### Run-plan
+
+**Solves:** a whole multi-task plan built and committed without you supervising each task.
+
+1. **Groom.** Every task gets one grooming pass, and all open questions are asked at once.
+2. **Run tasks.** Each task runs in dependency order through factory or pair.
+3. **Commit or park.** A ready task is applied, verified and committed locally. A blocked task
+   parks, and the tasks that depend on it wait.
+4. **Acceptance.** Once every task is done, a fresh council checks the integrated result.
+
+[More](docs/run-plan.md)
+
+### Brief and Groom
+
+**Solves:** a ticket that allows two outcomes its owner would judge differently. Agents guess,
+and the result passes every check while being the wrong thing.
+
+1. **Shape.** A shaper writes the outcome, scope and examples.
+2. **Challenge.** A fresh challenger tests the wording against the repository and asks only what
+   the code can't settle.
+3. **Verdict.** The pass returns `ready`, `needs-answers`, `needs-split` or `not-actionable`. The
+   `groom` skill repeats it with you until the verdict is `ready`.
+
+[More](docs/groom.md)
+
 ## Install
 
 ### Claude Code
