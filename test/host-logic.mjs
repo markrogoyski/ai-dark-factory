@@ -503,7 +503,7 @@ describe('Codex factory phase routing', () => {
     assert.equal(result.factory.startedAt, 'simple')
     assert.equal(result.escalated, true)
     assert.equal(calls.filter(c => c.role === 'setup').length, 2)
-    assert.ok(calls.filter(c => c.role === 'checker').every(c => c.model === 'gpt-6.2-astra'))
+    assert.ok(calls.filter(c => c.role === 'checker').every(c => c.model === 'gpt-6.3-astra'))
     const attempts = calls.filter(c => c.role === 'seat' && /-r0$/.test(c.key))
     assert.equal(attempts.length, 4)
     assert.notEqual(attempts[0].run.runDir, attempts[1].run.runDir)

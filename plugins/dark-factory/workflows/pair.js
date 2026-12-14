@@ -43,7 +43,7 @@ function Ye(e,t){const n=e.launchArgs||e.factory?.launchArgs;return n?`exactly t
 const Hr=/\b(design|architect\w*|propos(e|al)|approach(es)?|trade-?offs?|strategy|plan)\b/i;const ue=["implement","inves\
 tigate","design"];const Gr={implement:800,investigate:1500,design:4e3,plan:1500};const Ke={opus:{vendor:"claude",model:"\
 opus",name:"Claude Opus"},sonnet:{vendor:"claude",model:"sonnet",name:"Claude Sonnet"},fable:{vendor:"claude",model:"fab\
-le",name:"Claude Fable"},haiku:{vendor:"claude",model:"haiku",name:"Claude Haiku"},astra:{vendor:"codex",model:"gpt-6.2-\
+le",name:"Claude Fable"},haiku:{vendor:"claude",model:"haiku",name:"Claude Haiku"},astra:{vendor:"codex",model:"gpt-6.3-\
 astra",name:"Codex Astra"},sol:{vendor:"codex",model:"gpt-6.2-sol",name:"Codex Sol"},luna:{vendor:"codex",model:"gpt-6-l\
 una",name:"Codex Luna"},terra:{vendor:"codex",model:"gpt-6.1-terra",name:"Codex Terra"},gemini:{vendor:"gemini",model:"g\
 emini-4-hydrogen",name:"Gemini Hydrogen",efforts:["low","medium","high","xhigh"]},argon:{vendor:"gemini",model:"gemini-4\

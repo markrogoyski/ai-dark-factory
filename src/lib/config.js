@@ -55,7 +55,7 @@ const CATALOG = {
   sonnet: { vendor: 'claude', model: 'sonnet',        name: 'Claude Sonnet' },
   fable:  { vendor: 'claude', model: 'fable',         name: 'Claude Fable' },
   haiku:  { vendor: 'claude', model: 'haiku',         name: 'Claude Haiku' },
-  astra:  { vendor: 'codex',  model: 'gpt-6.2-astra', name: 'Codex Astra' },
+  astra:  { vendor: 'codex',  model: 'gpt-6.3-astra', name: 'Codex Astra' },
   sol:    { vendor: 'codex',  model: 'gpt-6.2-sol',   name: 'Codex Sol' },
   luna:   { vendor: 'codex',  model: 'gpt-6-luna',    name: 'Codex Luna' },
   terra:  { vendor: 'codex',  model: 'gpt-6.1-terra', name: 'Codex Terra' },

@@ -623,7 +623,7 @@ test('the ensemble variant runs through the stub CLIs, and grade grades each can
   assert.equal(record.snapshotRef, null, 'an ensemble has no single snapshot')
   const calls = readFileSync(log, 'utf8').trim().split('\n').map(line => JSON.parse(line))
   const model = c => c.vendor === 'claude' ? c.args[c.args.indexOf('--model') + 1] : c.args[c.args.indexOf('-m') + 1]
-  assert.deepEqual([...new Set(calls.map(c => `${c.vendor}:${model(c)}`))], ['codex:gpt-6.2-astra'])
+  assert.deepEqual([...new Set(calls.map(c => `${c.vendor}:${model(c)}`))], ['codex:gpt-6.3-astra'])
   assert.deepEqual(calls.reduce((n, c) => ({ ...n, [c.kind]: (n[c.kind] || 0) + 1 }), {}), { setup: 1, 'ensemble-solve': 4, checker: 4, 'ensemble-review': 8, 'ensemble-compare': 1 })
 
   const graded = await grade(paths, [join(paths.records, 'runs/sum-adds/ensemble/rep-1.json')])
@@ -649,7 +649,7 @@ test('the solo variant runs the task alone in one session on Pair\'s author seat
   const dry = await run(paths, 'sum-adds', { variant: 'solo', rep: 1 })
   assert.equal(dry.status, 'dry-run')
   assert.equal(dry.command, null)
-  assert.deepEqual(dry.solo, { vendor: 'codex', model: 'gpt-6.2-astra', name: 'Codex Astra', effort: 'high', timeoutMin: 90, ignoredArgs: [] })
+  assert.deepEqual(dry.solo, { vendor: 'codex', model: 'gpt-6.3-astra', name: 'Codex Astra', effort: 'high', timeoutMin: 90, ignoredArgs: [] })
   assert.deepEqual(runPlan(paths, 'sum-adds', { variant: 'solo-opus', rep: 1 }).solo, { vendor: 'claude', model: 'opus', name: 'Claude Opus', effort: 'xhigh', timeoutMin: 30, ignoredArgs: [] })
   assert.throws(() => runPlan(paths, 'sum-adds', { variant: 'solo-gemini', rep: 1 }), /Codex or Claude model/)
   assert.throws(() => runPlan(paths, 'sum-adds', { variant: 'solo-flags', rep: 1 }), /runnerFlags/)
@@ -664,7 +664,7 @@ test('the solo variant runs the task alone in one session on Pair\'s author seat
   assert.deepEqual([fixed.status, fixed.readiness, fixed.exitCode, fixed.workflow], ['done', 'ready', 0, 'solo'], JSON.stringify(fixed))
   assert.match(fixed.snapshotRef, /^refs\/council\/solo-\d+\/solo-final$/)
   const calls = readFileSync(log, 'utf8').trim().split('\n').map(line => JSON.parse(line))
-  assert.deepEqual(calls.map(c => [c.kind, c.vendor, c.args[c.args.indexOf('-m') + 1], c.cwd]), [['solo', 'codex', 'gpt-6.2-astra', fixed.clone]])
+  assert.deepEqual(calls.map(c => [c.kind, c.vendor, c.args[c.args.indexOf('-m') + 1], c.cwd]), [['solo', 'codex', 'gpt-6.3-astra', fixed.clone]])
   // The session saw the task and nothing else: the answer's schema went to the CLI, not into the prompt.
   assert.equal(readFileSync(join(fixed.hostRunDir, 'jobs/solo/prompt.md'), 'utf8'), manifest(source).task + '\n')
   // The snapshot leaves the clone as the session left it, and the run directory out of its status.

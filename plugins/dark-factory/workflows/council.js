@@ -93,7 +93,7 @@ const mr=/\b(design|architect\w*|propos(e|al)|approach(es)?|trade-?offs?|strateg
 tigate","design"];const lt={implement:800,investigate:1500,design:4e3,plan:1500};const zn=400;const gr=4e3;const Kt={opus:{
 vendor:"claude",model:"opus",name:"Claude Opus"},sonnet:{vendor:"claude",model:"sonnet",name:"Claude Sonnet"},fable:{vendor:"\
 claude",model:"fable",name:"Claude Fable"},haiku:{vendor:"claude",model:"haiku",name:"Claude Haiku"},astra:{vendor:"code\
-x",model:"gpt-6.2-astra",name:"Codex Astra"},sol:{vendor:"codex",model:"gpt-6.2-sol",name:"Codex Sol"},luna:{vendor:"cod\
+x",model:"gpt-6.3-astra",name:"Codex Astra"},sol:{vendor:"codex",model:"gpt-6.2-sol",name:"Codex Sol"},luna:{vendor:"cod\
 ex",model:"gpt-6-luna",name:"Codex Luna"},terra:{vendor:"codex",model:"gpt-6.1-terra",name:"Codex Terra"},gemini:{vendor:"\
 gemini",model:"gemini-4-hydrogen",name:"Gemini Hydrogen",efforts:["low","medium","high","xhigh"]},argon:{vendor:"gemini",
 model:"gemini-4-argon",name:"Gemini Argon",efforts:["low","medium","high"]},neon:{vendor:"gemini",model:"gemini-4-neon",
