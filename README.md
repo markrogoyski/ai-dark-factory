@@ -19,7 +19,7 @@ whether the result is ready. Nothing reaches your checkout until you deliver it.
 | [`council`](docs/council.md) | A subtle bug, a design with real trade-offs, or a problem with several plausible answers. Several seats solve it blind, then debate. | One converged result, or the scorecard's pick. | 30–50 turns, plus 2 that settle the goal. |
 | [`ensemble`](docs/ensemble.md) | A task worth several attempts. Independent solvers each try it, and every attempt is reviewed. | Ranked candidates for you to pick or merge. | About 18 turns. |
 | [`run-plan`](docs/run-plan.md) | A whole plan of tasks. Each goes through factory or pair and is committed once verified. | Local commits, parked questions, and a final acceptance check. | Per task. |
-| [`brief`](docs/groom.md#the-brief-workflow) | Checking a ticket before a run. One pass of the `groom` skill. | The ticket, its open questions, and a verdict. | 2 turns a pass, 1 on a groomed ticket. |
+| [`groom`](docs/groom.md) | Getting a ticket ready before a run. A skill that loops with you; each pass runs the [`brief`](docs/groom.md#the-brief-workflow) workflow. | `TICKET.md` to paste into Jira. | 2 turns a pass, 1 on a groomed ticket. |
 
 Factory, pair and council first settle the goal: a shaper writes the outcome and a fresh
 challenger asks only what the repository can't settle. A [groomed ticket](docs/groom.md) gets
@@ -115,7 +115,7 @@ until they agree.
 
 [More](docs/run-plan.md)
 
-### Brief and Groom
+### Groom
 
 **Solves:** a ticket that allows two outcomes its owner would judge differently. Agents guess,
 and the result passes every check while being the wrong thing.
