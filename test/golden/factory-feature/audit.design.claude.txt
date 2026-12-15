@@ -25,6 +25,11 @@ For a focused test or an intended red, put the command in a file and pass --comm
 
 Don't open anything else under /tmp/proj/.council/test-ffeat/room: it holds the discussion that produced this change, and reading it would cost you the independence you are here for. Write only to your checkout, to /tmp/proj/.council/test-ffeat/room/tests/ and to your review; the verification helper may also write its jobs and logs.
 
+# The gate result
+
+The neutral verifier ran `make test` on exactly this snapshot, and it passed. Log: /tmp/proj/.council/test-ffeat/logs/suite-A-inc2.log (full record: /tmp/proj/.council/test-ffeat/jobs/measure-A-inc2/status.json).
+That is the gate result for this snapshot, and the other auditors are working on this machine now. Don't rerun the full gate unless you have a specific reason to doubt that result, and then say why in your review. Run only the tests relevant to what you probe, and spend your time on targeted probes and mutation tests.
+
 # Your lens: design
 
 Judge whether this is the change a strong maintainer of this codebase would want to merge, not merely one that works:

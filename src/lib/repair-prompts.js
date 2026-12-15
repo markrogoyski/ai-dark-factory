@@ -9,7 +9,7 @@ ${arch ? `Repository: ${S.run.repoRoot}. Read only. The plan must be grounded, s
 Diff: ${S.run.room}/${tag}/${W.L}.diff
 Your disposable checkout: ${checkout}. Create it if needed: ${S.cli} materialize --run-dir ${shq(S.run.runDir)} --seat ${W.L} --label ${tag} --name ${round}-${a.lens}
 Run reproductions there; never alter the author's worktree.`}
-${arch ? 'Read only the named designs and repository; do not write files.' : `Write only in your disposable checkout, ${S.run.room}/tests/, and your review. The verification helper may write its jobs and logs. The user's repository at ${S.run.repoRoot} is read-only.`}
+${arch ? 'Read only the named designs and repository; do not write files.' : `Write only in your disposable checkout, ${S.run.room}/tests/, and your review. The verification helper may write its jobs and logs. The user's repository at ${S.run.repoRoot} is read-only.${measuredGateBlock(S, W, tag)}`}
 ${alternatives.length ? `Alternative designs, for the risk review only: ${alternatives.join(', ')}. Do not read their debate.` : ''}
 ${arch ? PLAN_LENS[a.lens] : a.lens === 'correctness' && S.auditors.some(x => x.lens === 'tests') ? AUDIT_LENS.correctness.replace(TESTS_BULLET, '') : AUDIT_LENS[a.lens] || AUDIT_LENS.correctness}
 ${reviewScope(arch)}

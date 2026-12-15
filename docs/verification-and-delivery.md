@@ -21,6 +21,13 @@ Factory setup stores the full gate in `<runDir>/verify.sh` and explicit executio
   `dark-factory verify --run-dir RUN --path CHECKOUT --label UNIQUE --max-wait 5`.
   `--command-file FILE` runs a focused test or intended red instead. Each job records its command,
   overrides, cwd, output, exit status and timing. `--suite-timeout` sets the gate deadline.
+- **Who runs it.** The neutral checker measures every snapshot it checks, once. A factory tier's
+  auditors and reviewers get that measurement of the snapshot they review (pass or fail, the
+  command, its log and job record, the tail on failure) and are told not to rerun the full gate
+  without a specific reason, which they must state: three auditors running it at once on one
+  machine slowed every probe and failed timing-sensitive tests. They run focused tests, probes and
+  mutations instead. A snapshot with no recorded suite run leaves them to run the gate as before.
+  `/council`'s audit is unchanged, and delivery verification always runs the gate again.
 
 **Baseline.** Pair's baseline is measured by setup natively in Claude Code. On the standalone
 runtime (the Codex host, `runtime: "cli"`, Run-plan) the runner measures it after setup returns,

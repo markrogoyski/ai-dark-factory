@@ -1670,6 +1670,25 @@ describe('the Feature tier', () => {
     const fix = L.auditFixPrompt(S, A, { upheld: [], disputed: [], failing: [], suggestions: [], suite: 'FAIL x', needed: true })
     assert.ok(fix.startsWith('# How the build works') && fix.includes('each through one lens: correctness, design and tests'))
   })
+
+  test('the audit is given the measured gate of its snapshot instead of each auditor rerunning it', () => {
+    const { L, S } = featureState()
+    const [A] = S.seats
+    S.auditedTag = 'inc2'
+    const pass = L.measuredGateBlock(S, A, 'inc2')
+    assert.ok(pass.includes('# The gate result') && pass.includes('ran `make test` on exactly this snapshot, and it passed. Log: /r/logs/suite-A-inc2.log (full record: /r/jobs/measure-A-inc2/status.json)') &&
+      pass.includes('the other auditors are working on this machine now') && pass.includes('Don\'t rerun the full gate unless') && !pass.includes('Tail:'), pass)
+    assert.ok(L.auditBody(S, S.auditors[0], A).includes(pass), 'the audit prompt carries it')
+    S.pos.A.suite = { ran: true, passed: false, tail: 'FAIL testBudget\nexpected 3' }
+    assert.ok(L.measuredGateBlock(S, A, 'inc2').includes('and it failed. Log:') && L.measuredGateBlock(S, A, 'inc2').includes('Tail: FAIL testBudget expected 3'))
+    assert.equal(L.measuredGateBlock(S, A, 'inc1'), '', 'another snapshot\'s measurement is not this one\'s')
+    S.pos.A.suite = { ran: false, passed: false, tail: '' }
+    assert.equal(L.measuredGateBlock(S, A, 'inc2'), '', 'no suite run: the auditors run the gate as before')
+    const { L: C, S: council } = makeRun()
+    council.verify = 'make test'
+    council.pos.A = { ...council.pos.A, snapTag: 'final', suite: { ran: true, passed: true, tail: 'OK' } }
+    assert.equal(C.measuredGateBlock(council, council.seats[0], 'final'), '', '/council is unchanged')
+  })
 })
 
 describe('the Architecture tier', () => {

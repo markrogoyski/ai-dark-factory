@@ -151,9 +151,10 @@ Feature), and a run handed up twice reports both steps.
 It reuses the council's machinery: setup (1–3 criteria, one worktree), the neutral checker, the
 audit with a single `review` lens (IDs `XR1`, `TXR1`), the panel for blocker and major findings,
 and one fix pass, which a failing verification command also earns. Every repair gets a fresh
-independent review as well as the neutral check. `repair: {maxPasses: 2}` allows a second pass
-(see [Process controls](process-controls.md#repairs)). "How the run went" lists each review item
-with its ruling and each repair pass (addressed and declined).
+independent review as well as the neutral check, whose gate result for that snapshot the reviewer
+gets instead of rerunning the gate. `repair: {maxPasses: 2}` allows a second pass (see
+[Process controls](process-controls.md#repairs)). "How the run went" lists each review item with
+its ruling and each repair pass (addressed and declined).
 
 `simple: {implementer, reviewer, maxLines, maxFiles}` changes the tier. Every
 `/dark-factory:council` argument passes through to the council tiers.
@@ -181,6 +182,9 @@ It spends its independence on the plans, where it is cheap, and builds once.
    catch; `audit: {tests: 'haiku'}` swaps it. Then the council's one fix pass (a failing
    verification command also earns it) and the auditors' re-review. What still stands after that
    gets [a second fix pass](#second-audit-fix-pass).
+   The auditors run in parallel, so they don't each rerun the gate: they get the neutral checker's
+   measurement of the snapshot they review, and the re-review that of the fixed version
+   ([who runs the gate](verification-and-delivery.md#the-verification-gate)).
 
 The report covers the plan chosen and why, the debate, the build by increment, and the audit. A
 Simple run handed up to feature runs this flow.

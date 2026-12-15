@@ -1777,6 +1777,7 @@ async function scenarioAudit() {
     assert.ok(c.prompt.includes("Don't open anything else under /tmp/proj/.council/test-audit/room"), `${c.label}: kept out of the room`)
     assert.ok(c.prompt.includes(`room/final/${W}.diff`), `${c.label}: given the final diff`)
   }
+  assert.ok(!calls.some(c => /audit/.test(c.role.kind) && c.prompt.includes('# The gate result')), '/council\'s auditors are not handed the gate result (Factory only)')
   assert.ok(design.prompt.includes('# Your lens: design') && corr.prompt.includes('# Your lens: correctness'))
   assert.ok(design.prompt.includes(`materialize --run-dir /tmp/proj/.council/test-audit --seat ${W} --label final --name audit-design`))
   assert.deepEqual([design.opts.model, /\(relay/.test(corr.label)], ['opus', true], 'design by Opus, correctness by Astra through a relay')
@@ -2539,6 +2540,10 @@ async function scenarioFactoryFeature() {
   assert.ok(at('tests').prompt.includes('# Your lens: the tests') && at('tests').opts.model === 'sonnet' && /\/room\/inc2\/[AB]\.diff/.test(at('tests').prompt))
   assert.ok(!at('correctness').prompt.includes('- The tests: whether they pin down'), 'the tests are the tests lens\'s, not correctness\'s')
   W = result.plan.author
+  for (const c of audits) {
+    assert.ok(c.prompt.includes(`ran \`make test\` on exactly this snapshot, and it passed. Log: /tmp/proj/.council/test-ffeat/logs/suite-${W}-inc2.log`) &&
+      c.prompt.includes('Don\'t rerun the full gate unless you have a specific reason to doubt that result'), `${c.label}: given the measured gate, not told to rerun it`)
+  }
   assert.ok(result.final.diff.endsWith(`/room/inc2/${W}.diff`) && result.final.snapshotRef === `refs/council/test-ffeat/${W}-inc2` && result.plan.post.endsWith(`/room/final/${W}.md`))
   assert.deepEqual(result.build.map(x => [x.n, x.title, x.reported, x.suite.passed]), [[1, 'Budget in the config', true, true], [2, 'Enforce the budget', true, true]])
   assert.deepEqual(result.audit.auditors.map(a => [a.lens, a.model]), [['correctness', 'Codex Astra'], ['design', 'Claude Opus'], ['tests', 'Claude Sonnet']])
@@ -2594,6 +2599,9 @@ async function scenarioFactoryFeatureHard() {
   assert.ok(fix.prompt.startsWith('# How the build works') || fix.prompt.startsWith('The council continues'), fix.prompt.slice(0, 80))
   assert.ok(fix.prompt.includes('After the build, auditors who never saw the planning reviewed your change, each through one lens: correctness, design and tests') && fix.prompt.includes('[XT1] tests auditor, major'))
   assert.equal(calls.filter(c => c.role.kind === 'reaudit').length, 3, 'every auditor re-reviews the fix')
+  for (const c of calls.filter(c => c.role.kind === 'reaudit')) {
+    assert.ok(c.prompt.includes(`Log: /tmp/proj/.council/test-ffhard/logs/suite-${result.plan.author}-final3.log`), `${c.label}: the fixed version's measured gate`)
+  }
   const refix = calls.filter(c => c.role.kind === 'refix')
   assert.equal(uniqueRounds(refix).length, 1, 'one second fix pass')
   assert.ok(refix[0].prompt.includes('# Second audit fix pass') && /\[XC\d+\] correctness auditor, major: the reset runs before the budget is read/.test(refix[0].prompt) && !refix[0].prompt.includes('[XT1]'), refix[0].prompt.slice(-1500))

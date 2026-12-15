@@ -66,6 +66,21 @@ ${owner && a.id === owner.id ? 'You own the historical acceptance check. Inspect
 `
 }
 
+// Factory only (/council must not change): the neutral check already ran the gate on the exact
+// snapshot under review, so its reviewers read that result instead of each rerunning the whole gate
+// at the same time, where the load slows every probe and fails timing-sensitive tests. Empty when
+// that snapshot has no recorded suite run; the reviewers then run the gate as before.
+function measuredGateBlock(S, W, tag) {
+  const p = S.pos[W.L]
+  if (!tierProfile(S).gated || S.mode !== 'implement' || p?.snapTag !== tag || !p.suite?.ran) return ''
+  return `
+
+# The gate result
+
+The neutral verifier ran \`${S.verify}\` on exactly this snapshot, and it ${p.suite.passed ? 'passed' : 'failed'}. Log: ${S.run.runDir}/logs/suite-${W.L}-${tag}.log (full record: ${S.run.runDir}/jobs/measure-${W.L}-${tag}/status.json).${p.suite.passed ? '' : `\nTail: ${oneLine(p.suite.tail, 600) || '(none)'}`}
+That is the gate result for this snapshot${S.auditors.length > 1 ? `, and the other ${tierProfile(S).changeReviewer}s are working on this machine now` : ''}. Don't rerun the full gate unless you have a specific reason to doubt that result, and then say why in your review. Run only the tests relevant to what you probe, and spend your time on targeted probes and mutation tests.`
+}
+
 // What the spec review settled without the user: the criteria already say it; this says why.
 function assumptionsBlock(S) {
   if (!S.spec.assumptions.length) return ''
@@ -928,7 +943,7 @@ ${taskBlock(S, 'H')}
 - Your own checkout of the changed code: ${auditCheckout(S, a, 'H')}. If it doesn't exist yet, create it with \`${S.cli} materialize --run-dir ${shp(S.run.runDir)} --seat ${W.L} --label ${tag} --name ${roundTag('H')}-${auditSlot(a)}\`, which prints its path. Run tests and experiments there; nobody else uses it.
 - The user's own checkout of the repository: ${S.run.repoRoot}. Read only. The code before the change is the diff's base; \`git log\` in your checkout gives the history.
 
-Don't open anything else under ${S.run.room}: it holds the discussion that produced this change, and reading it would cost you the independence you are here for. Write only to your checkout, to ${S.run.room}/tests/ and to your review${tierProfile(S).factory ? '; the verification helper may also write its jobs and logs' : ''}.${auditEvidenceBlock(S, a, W, tag)}
+Don't open anything else under ${S.run.room}: it holds the discussion that produced this change, and reading it would cost you the independence you are here for. Write only to your checkout, to ${S.run.room}/tests/ and to your review${tierProfile(S).factory ? '; the verification helper may also write its jobs and logs' : ''}.${measuredGateBlock(S, W, tag)}${auditEvidenceBlock(S, a, W, tag)}
 
 ${a.lens === 'correctness' && S.auditors.some(x => x.lens === 'tests') ? AUDIT_LENS.correctness.replace(TESTS_BULLET, '') : AUDIT_LENS[a.lens]}
 
@@ -971,7 +986,7 @@ The author has since made one fix pass:
 - The author's account of it: ${postPath(S, W.L, 'I')}
 - A checkout of the fixed version: ${auditCheckout(S, a, 'J')}. If it doesn't exist yet, create it with \`${S.cli} materialize --run-dir ${shp(S.run.runDir)} --seat ${W.L} --label ${roundTag('I')} --name ${roundTag('J')}-${auditSlot(a)}\`.
 
-Review only what the fix changed: defects it introduced, and fixes that don't fix what they claim to. Don't re-file findings the fix left alone, and don't widen the review to code the fix didn't touch. This is the last pass and there is no further fix, so what you find here is reported to the user as it is ruled. File fact findings only, each with evidence (a file:line, or a command and the real tail of its output). Leave \`tests\` and \`probes\` empty.
+Review only what the fix changed: defects it introduced, and fixes that don't fix what they claim to. Don't re-file findings the fix left alone, and don't widen the review to code the fix didn't touch. This is the last pass and there is no further fix, so what you find here is reported to the user as it is ruled. File fact findings only, each with evidence (a file:line, or a command and the real tail of its output). Leave \`tests\` and \`probes\` empty.${measuredGateBlock(S, W, roundTag('I'))}
 
 Write your review to ${auditPost(S, a, 'J')}.`
     + auditEvidenceBlock(S, a, W, roundTag('I'))
