@@ -14,6 +14,7 @@ export const LIB = [
   'src/lib/groom.js',
   'src/lib/tier-simple.js',
   'src/lib/tier-feature.js',
+  'src/lib/run-plan.js',
   'src/lib/tier-architecture.js',
   'src/lib/controls.js',
   'src/lib/repair-prompts.js',

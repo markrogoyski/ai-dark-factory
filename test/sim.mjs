@@ -29,6 +29,8 @@ candidateScript()
 function fnv(str) { let h = 0x811c9dc5; for (let i = 0; i < str.length; i++) { h = (h ^ str.charCodeAt(i)) >>> 0; h = Math.imul(h, 0x01000193) >>> 0 } return h }
 const normalize = t => String(t).replace(/\r\n/g, '\n').replace(/[ \t\n]+$/, '')
 const promptHash = t => { const n = normalize(t); return `${n.length}-${fnv(n).toString(16).padStart(8, '0')}` }
+// Run-plan's own check of a plan file, which an Architecture result's export must pass.
+const { runPlanDefinition } = loadLib()
 const MODEL_LEAK = /\b(Opus|Sonnet|Astra|Sol|Luna|Claude|Codex|Gemini|Flash|gpt-[\w.-]+|gemini-[\w.-]+)\b/
 
 const RELAY_PROMPTS = []   // every relay prompt the scenarios produced, for scenarioTranscript
@@ -192,6 +194,14 @@ async function run(name, scenario, args, hooks = {}) {
       calls.push({ label, role, prompt, opts })
       return { saved: '/x/retros/f.facts.json', error: '' }
     }
+    // The Architecture tier's run-plan export writes the file between the markers and prints its hash.
+    if (role.kind === 'planexport') {
+      assert.equal(calls.filter(c => c.role.kind === 'planexport').length, 0, 'one export per run')
+      calls.push({ label, role, prompt, opts })
+      if (hooks.planExport) return hooks.planExport(prompt, opts)
+      const text = prompt.match(/\n=====BEGIN FILE=====\n([\s\S]*)\n=====END FILE=====$/)[1]
+      return { hash: promptHash(text), error: '' }
+    }
     if (role.kind === 'retro') {
       assert.equal(calls.filter(c => c.role.kind === 'retro').length, 0, 'one retro per run')
       if (collect) RETRO_PROMPTS.push(prompt)
@@ -261,6 +271,7 @@ function roleOf(label) {
   if (label.startsWith('brief ')) return { kind: label.replace(' ', '-') }
   if (label === 'intake') return { kind: 'intake' }
   if (label === 'record') return { kind: 'record' }
+  if (label === 'plan export') return { kind: 'planexport' }
   if ((m = label.match(/^r(\d+):([A-F]) (\w+)/))) return { kind: m[1] === '0' ? 'solve' : 'debate', round: +m[1], L: m[2], key: m[3] }
   if ((m = label.match(/^b(\d+):([A-F]) (\w+)/))) return { kind: 'ballot', round: +m[1], L: m[2], key: m[3] }
   if ((m = label.match(/^final2:([A-F]) (\w+)/))) return { kind: 'fix', L: m[1], key: m[2] }
@@ -2633,7 +2644,7 @@ async function scenarioFactoryArchitecture() {
       case 'reaudit': return { summary: 'The revision holds.', findings: [] }
       case 'panel': return { rulings: [...prompt.matchAll(/^## \[([A-Za-z0-9]+)\]/gm)].map(m => ({ claim: m[1], verdict: 'verified', note: 'upheld' })) }
       case 'auditfix': return { ...synth(), summary: 'milestone 2 adds the page callback', addressed: [{ ref: 'XG1', how: 'milestone 2 now adds SyncClient::onPage' }],
-        milestones: MILESTONES.map((m, i) => i === 1 ? { ...m, task: 'Add a page callback to SyncClient::pull and resume from the stored cursor.' } : m) }
+        milestones: MILESTONES.map((m, i) => i === 1 ? { ...m, task: 'Add a page callback to SyncClient::pull and resume from the stored cursor.' } : i === 2 ? { ...m, working: 'every endpoint has a cursor' } : m) }
       default: throw new Error(`unexpected role ${role.kind}`)
     }
   }
@@ -2690,7 +2701,24 @@ async function scenarioFactoryArchitecture() {
     md.includes('fixed in the revision') && md.includes('- **Revision:**') && md.includes('- **Re-review of the revision** (grounding, sequencing, risk): nothing new.') && !md.includes('Ratification'), md)
   const fo = result.forTheOrchestrator
   assert.ok(fo.startsWith('The factory ran this at the architecture tier (intake\'s choice)') && fo.includes('nothing in the repository changed') && fo.includes('milestones[i].args') &&
-    fo.includes('Don\'t start one unasked') && fo.includes('(without --all)') && !fo.includes('git apply'), fo)
+    fo.includes('Don\'t chain them yourself') && fo.includes('(without --all)') && !fo.includes('git apply'), fo)
+  // The run-plan export: a Factory task per milestone with its own run's task, design and confirmed
+  // tier, which run-plan's own validator accepts, saved beside the design by a turn whose hash matches.
+  const rp = result.runPlan, design = `/tmp/proj/.council/test-farch/room/final3/${W}.md`
+  assert.deepEqual([rp.valid, rp.error, rp.planFile, rp.launchFile], [true, '', '/tmp/proj/.council/test-farch/room/run-plan.json', '/tmp/proj/architecture-test-farch.plan.json'])
+  assert.deepEqual(rp.plan.tasks.map(t => [t.id, t.after, t.workflow, t.args, t.criteria]), [
+    ['m1', [], 'factory', { tier: 'simple', tierConfirmed: true, noSplit: true }, ['CursorStore round-trips a cursor', 'make test passes']],
+    ['m2', ['m1'], 'factory', { tier: 'feature', tierConfirmed: true, noSplit: true }, ['a pull interrupted after page 2 resumes at page 3']],
+    ['m3', ['m2'], 'factory', { tier: 'feature', tierConfirmed: true, noSplit: true }, ['every endpoint has a cursor']]])
+  assert.deepEqual([rp.plan.id, rp.plan.defaults, rp.plan.acceptance.verify], ['architecture-test-farch', { plan: [design] }, 'make test'])
+  assert.ok(rp.plan.tasks[1].task.startsWith(a2.task.split('\n\nDraft acceptance criteria')[0]) && !rp.plan.tasks[1].task.includes('Draft acceptance criteria'), rp.plan.tasks[1].task)
+  assert.equal(runPlanDefinition(rp.plan).tasks.length, 3)
+  const exp = calls.find(c => c.role.kind === 'planexport')
+  assert.ok(exp.prompt.includes(`\n=====BEGIN FILE=====\n${JSON.stringify(rp.plan, null, 2)}\n=====END FILE=====`) && exp.prompt.includes("hash --file '/tmp/proj/.council/test-farch/room/run-plan.json'") && exp.opts.model === 'sonnet')
+  assert.ok(md.includes('- **Run-plan file:** /tmp/proj/.council/test-farch/room/run-plan.json, one task per milestone (m1, m2, m3)'), md)
+  assert.ok(fo.includes('(a) One at a time') && fo.includes('(b) The whole plan in one run-plan run, the deliberate way to chain them') &&
+    fo.includes("`cp /tmp/proj/.council/test-farch/room/run-plan.json /tmp/proj/architecture-test-farch.plan.json`") &&
+    fo.includes('Workflow({name: "dark-factory:run-plan", args: {planFile: "/tmp/proj/architecture-test-farch.plan.json", repo: "/tmp/proj"}})') && fo.includes('start neither unasked'), fo)
   const retro = calls.find(c => c.role.kind === 'retro').prompt
   assert.ok(retro.includes(`- Design: consensus on ${W} in round 1`) && retro.includes(`- Milestones: 3 (simple 1, feature 2) by ${W}, revised once after the review.`), retro)
   assert.deepEqual([factsIn(retro).tier, factsIn(retro).milestones], ['architecture', 3])

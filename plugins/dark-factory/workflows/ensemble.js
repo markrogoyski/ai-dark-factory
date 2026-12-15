@@ -1260,78 +1260,80 @@ e number of the milestone it is about; 0 for the plan as a whole."}}}}}});const 
 type:"string",description:"What this increment did, in 1-3 sentences."},deviations:{type:"array",items:{type:"string"},description:"\
 Each departure from the plan, and why. Empty if none."},claims:{type:"array",items:ie}}});const yi=b({type:"object",properties:{
 saved:{type:"string",description:'The "path" printed by council retro, or "".'},error:{type:"string",description:'What w\
-ent wrong, or "".'}}});const Wr=new Map([$t,Dr,Ce,_r,Fr,Hr,Br].map(e=>[e,Nr(e)]));const wi=b({type:"object",properties:{
-worked:{type:"array",description:"Up to 3 things in the process that worked and should be kept.",items:{type:"object",properties:{
-what:{type:"string"},evidence:{type:"string"}}}},changes:{type:"array",description:"3 to 5 changes to the workflow, most\
- valuable first; fewer if the run gave little evidence.",items:{type:"object",properties:{change:{type:"string",description:"\
-One change, concrete enough to make: a specific prompt, limit, step or command."},why:{type:"string"},evidence:{type:"st\
-ring",description:"What in this run shows the problem: turn labels such as r1:A, file paths, run facts."},where:{type:"s\
-tring",description:'Where it would change, e.g. "the debate prompt", "POST_WORDS in council.js", "bin/dark-factory seat-\
-run"; "" if unsure.'}}}},saved:{type:"string",description:`The "path" printed by council retro, or "" if it wasn't saved\
-.`},error:{type:"string",description:'What went wrong saving the retro, or "".'}}});function Ur(e){return{type:"object",
-properties:{status:{type:"string",enum:["done","error","sandboxed"]},error:{type:"string",description:'The printed "erro\
-r" text, copied as it is. "" when status is done.'},errorClass:{type:"string",description:'The printed "errorClass", if \
-there is one; otherwise "".'},seconds:{type:"number",description:'The printed "elapsedSec" when status is done; otherwis\
-e 0.'},result:e},required:["status"]}}function Kr(e,t){return{...e,properties:{...e.properties,turn:{type:"string",enum:[
-t],description:`Exactly "${t}".`}},required:[...e.required||[],"turn"]}}const Gr=b(a.mode==="implement"?{type:"object",properties:{
-approach:{type:"string",description:"What you did and why, 2-4 sentences."},worktreePath:{type:"string",description:"Out\
-put of `git rev-parse --show-toplevel` in your worktree."},filesChanged:{type:"array",items:{type:"string"}},diff:{type:"\
-string",description:"Full unified diff of your change (git diff)."},verification:{type:"string",description:"The exact c\
-ommands you ran and the real tail of their output. Say plainly if you did not run them."},risks:{type:"array",items:{type:"\
-string"},description:"What you are least sure about."},confidence:{type:"integer",minimum:1,maximum:5}},required:["appro\
-ach","worktreePath","diff","verification","confidence"]}:{type:"object",properties:{answer:{type:"string",description:"Y\
-our conclusion, stated directly."},evidence:{type:"array",items:{type:"object",properties:{claim:{type:"string"},source:{
-type:"string",description:"file:line, a git ref, or the command whose output supports it."}},required:["claim","source"]}},
-uncertainties:{type:"array",items:{type:"string"}},confidence:{type:"integer",minimum:1,maximum:5}},required:["answer","\
-evidence","confidence"]});const Rt=b({type:"object",properties:{complete:{type:"boolean"},snapshotTree:{type:"string"},criteria:kt.
-properties.criteria,verdict:{type:"string",enum:["sound","flawed-but-fixable","broken"]},defects:{type:"array",items:{type:"\
-object",properties:{severity:{type:"string",enum:["blocker","major","minor"]},description:{type:"string"},evidence:{type:"\
-string",description:"Triggering input, command output, or file:line. No evidence, no defect."}},required:["severity","de\
-scription"]}},bestIdea:{type:"string",description:"The single thing from this candidate worth keeping even if the candid\
-ate loses."},score:{type:"integer",minimum:0,maximum:10}},required:["verdict","defects","score"]});const It=b({type:"obj\
-ect",properties:{ranking:{type:"array",items:{type:"object",properties:{candidate:{type:"integer"},rank:{type:"integer"},
-why:{type:"string"}},required:["candidate","rank","why"]}},recommendation:{type:"string",enum:["adopt-one","merge","none\
--adequate"]},mergePlan:{type:"string",description:"Concretely: take X from candidate i, Y from candidate j, and why."},disagreements:{
-type:"array",items:{type:"string"},description:"Where reviewers contradicted each other — the main agent should adjudica\
-te these itself."},openQuestions:{type:"array",items:{type:"string"}}},required:["ranking","recommendation","mergePlan"]});
-const At=e=>({type:"string",description:`Feedback on the ${e} process, not on the task: at most two sentences on anythin\
-g in this turn's instructions, inputs or tools that got in your way, such as an unclear or conflicting instruction, miss\
-ing context, wasted effort, a limit that cut you short, or a command that failed. Name the instruction or input. "" if n\
-othing did; don't invent feedback.`});const Vr=At("council"),Jr=At("pair");function Ct(e){if(!a.retro||!e)return e;return{
-...e,properties:{...e.properties,process:a.pair?Jr:Vr},required:[...e.required||[],"process"]}}function se(e,t=""){const n=a.
-workflowName==="council"?"":br(a,Dt());log(`${t}${Ft(a,e)}${n?` · ${n}`:""}`)}const zr=Et();function Et(){try{return typeof budget!==
-"undefined"&&budget&&typeof budget.spent==="function"?budget.spent():null}catch{return null}}function Dt(){if(k?.usage){
-try{return k.usage()}catch{return null}}const e=Et();const t=O.delegated?O.meterStart:zr;return e===null||t===null?null:
-{meter:Math.max(0,e-t)}}function Xr(){if(!k?.history)return null;try{return k.history()}catch{return null}}function Qr(){
-if(a.controls.maxRunMin&&!k?.now)throw new Error("maxRunMin requires the standalone dark-factory-codex runner; the nativ\
-e workflow runtime has no replay-safe clock. Use maxTurns for native runs.");return k?.now?k.now()-(k.elapsedBefore||0):
-null}function Ot(e){return e?.code==="CHECKPOINT_MISMATCH"||e?.code==="RUN_LIMIT"||e?.code==="ENGINE_DRIFT"}function Ee(){
-const e=O;if(e.maxTurns&&e.turns>=e.maxTurns||e.maxRunMin&&k.now()-e.started>=e.maxRunMin*6e4){const t=new Error(e.maxTurns&&
-e.turns>=e.maxTurns?`Run turn budget exhausted (${e.maxTurns}).`:`Run time budget exhausted (${e.maxRunMin} minutes).`);
-e.stop=t.message;t.code="RUN_LIMIT";throw t}e.turns++}async function Zr(e){try{return await e()}catch(t){if(t.code!=="RU\
-N_LIMIT")throw t;return{status:"blocked",stopReason:t.message,task:a.task,runDir:a.run?.runDir||null,final:{readiness:{state:"\
-incomplete",blocked:[],incomplete:[t.message]}}}}}function Yr(e){if(O.stop&&e.final?.readiness?.state!=="ready"){e.status=
-"blocked";e.stopReason=O.stop;e.final={...e.final,readiness:{state:"incomplete",blocked:e.final?.readiness?.blocked||[],
-incomplete:[...e.final?.readiness?.incomplete||[],O.stop]}}}Ht(e);e.plan=e.plan||mt(a);e.metrics=wr(a,e,O.started!==null?
-k.now()-O.started:null,O.turns);if(!O.delegated&&a.workflowName!=="council"&&e.report&&typeof e.report.markdown==="strin\
-g"){const t=$r(a,Dt());if(t)e.report={...e.report,markdown:`${e.report.markdown}${t}`}}if((a.factory||a.pairOptions)&&e.
-runDir){e.artifactType="dark-factory-result";e.artifactVersion=1;const{summary:t,...n}=e;return{summary:cr(a,e),...n}}return e}
-async function Sr(e){return Yr(await Zr(e))}function De(e,t,n,r){const i=r&&typeof r.process==="string"?v(r.process,400):
-"";if(a.retro&&i&&!/^(none|n\/a|nothing)\.?$/i.test(i))a.processNotes.push({turn:e,role:t,who:n,text:i})}function oe(e,t){
-const n=t&&t.permissionDenials;if(n)a.notes.push(`${e}: ${n.count} tool permission denial(s) (${n.tools.join(", ")}). ${t.
-status==="done"?"The completed submission was accepted for verification and review":"The submission was not accepted"}. \
-Denied checks are not evidence of passing; details: ${n.source}`)}async function N(e,t,n,r){Ee();const i=He(a,n,t);const{
-copies:o,...s}=t;const{measures:d,...c}=s;const u=o?t.schema:Ct(t.schema);const l=k?await ei(e,{...s,schema:u},n,r):await agent(
-e,{...c,schema:u});a.turnLog.push({turn:t.label,role:n,vendor:k?i.vendor:"claude",ok:!!l});De(t.label,n,r||(k?i.name:t.model),
-l);return l}async function ei(e,t,n,r,i={}){const o=He(a,n,t);try{return await k.agent({...t,prompt:e,vendor:o.vendor,model:o.
-model,effort:o.effort,role:n,who:r||o.name,run:a.run,fresh:true,onResult:s=>{oe(t.label,s);if(s.status!=="done")a.notes.
-push(`${n} turn ${t.label} failed: ${v(s.error||s.status,300)}`)},timeoutMin:Nt(n),...n==="setup"?{preflightVendors:ge(a),
-setupRunId:ye(a)}:{},...i})}catch(s){if(Ot(s))throw s;a.notes.push(`${n} turn ${t.label} failed: ${v(s&&s.message||s,300)}`);
-return null}}function Nt(e){const t=a.raw.timeoutMin;const n=t&&typeof t==="object"?t[e]:t;const r=Math.round(Number(n));
-return r>0?r:null}async function W(e,t,n,r,i){Ee();const o=he[e.vendor];if(a.blocked[e.vendor]){a.notes.push(`${o} turn ${e.
-key} skipped: the ${_[e.vendor]} can't run in this session's sandbox.`);return null}if(a.exhausted[e.vendor]){a.notes.push(
-`${o} turn ${e.key} skipped: ${o}'s quota ran out earlier in the run.`);return null}const s=`${e.key}-${de(t).split("-")[1]}`;
-const d=Kr(Ct(n),s);const c=`${t}
+ent wrong, or "".'}}});const wi=b({type:"object",properties:{hash:{type:"string",description:'The "hash" printed by dark\
+-factory hash, or "".'},error:{type:"string",description:'What went wrong, or "".'}}});const Wr=new Map([$t,Dr,Ce,_r,Fr,
+Hr,Br].map(e=>[e,Nr(e)]));const vi=b({type:"object",properties:{worked:{type:"array",description:"Up to 3 things in the \
+process that worked and should be kept.",items:{type:"object",properties:{what:{type:"string"},evidence:{type:"string"}}}},
+changes:{type:"array",description:"3 to 5 changes to the workflow, most valuable first; fewer if the run gave little evi\
+dence.",items:{type:"object",properties:{change:{type:"string",description:"One change, concrete enough to make: a speci\
+fic prompt, limit, step or command."},why:{type:"string"},evidence:{type:"string",description:"What in this run shows th\
+e problem: turn labels such as r1:A, file paths, run facts."},where:{type:"string",description:'Where it would change, e\
+.g. "the debate prompt", "POST_WORDS in council.js", "bin/dark-factory seat-run"; "" if unsure.'}}}},saved:{type:"string",
+description:`The "path" printed by council retro, or "" if it wasn't saved.`},error:{type:"string",description:'What wen\
+t wrong saving the retro, or "".'}}});function Ur(e){return{type:"object",properties:{status:{type:"string",enum:["done",
+"error","sandboxed"]},error:{type:"string",description:'The printed "error" text, copied as it is. "" when status is don\
+e.'},errorClass:{type:"string",description:'The printed "errorClass", if there is one; otherwise "".'},seconds:{type:"nu\
+mber",description:'The printed "elapsedSec" when status is done; otherwise 0.'},result:e},required:["status"]}}function Kr(e,t){
+return{...e,properties:{...e.properties,turn:{type:"string",enum:[t],description:`Exactly "${t}".`}},required:[...e.required||
+[],"turn"]}}const Gr=b(a.mode==="implement"?{type:"object",properties:{approach:{type:"string",description:"What you did\
+ and why, 2-4 sentences."},worktreePath:{type:"string",description:"Output of `git rev-parse --show-toplevel` in your wo\
+rktree."},filesChanged:{type:"array",items:{type:"string"}},diff:{type:"string",description:"Full unified diff of your c\
+hange (git diff)."},verification:{type:"string",description:"The exact commands you ran and the real tail of their outpu\
+t. Say plainly if you did not run them."},risks:{type:"array",items:{type:"string"},description:"What you are least sure\
+ about."},confidence:{type:"integer",minimum:1,maximum:5}},required:["approach","worktreePath","diff","verification","co\
+nfidence"]}:{type:"object",properties:{answer:{type:"string",description:"Your conclusion, stated directly."},evidence:{
+type:"array",items:{type:"object",properties:{claim:{type:"string"},source:{type:"string",description:"file:line, a git \
+ref, or the command whose output supports it."}},required:["claim","source"]}},uncertainties:{type:"array",items:{type:"\
+string"}},confidence:{type:"integer",minimum:1,maximum:5}},required:["answer","evidence","confidence"]});const Rt=b({type:"\
+object",properties:{complete:{type:"boolean"},snapshotTree:{type:"string"},criteria:kt.properties.criteria,verdict:{type:"\
+string",enum:["sound","flawed-but-fixable","broken"]},defects:{type:"array",items:{type:"object",properties:{severity:{type:"\
+string",enum:["blocker","major","minor"]},description:{type:"string"},evidence:{type:"string",description:"Triggering in\
+put, command output, or file:line. No evidence, no defect."}},required:["severity","description"]}},bestIdea:{type:"stri\
+ng",description:"The single thing from this candidate worth keeping even if the candidate loses."},score:{type:"integer",
+minimum:0,maximum:10}},required:["verdict","defects","score"]});const It=b({type:"object",properties:{ranking:{type:"arr\
+ay",items:{type:"object",properties:{candidate:{type:"integer"},rank:{type:"integer"},why:{type:"string"}},required:["ca\
+ndidate","rank","why"]}},recommendation:{type:"string",enum:["adopt-one","merge","none-adequate"]},mergePlan:{type:"stri\
+ng",description:"Concretely: take X from candidate i, Y from candidate j, and why."},disagreements:{type:"array",items:{
+type:"string"},description:"Where reviewers contradicted each other — the main agent should adjudicate these itself."},
+openQuestions:{type:"array",items:{type:"string"}}},required:["ranking","recommendation","mergePlan"]});const At=e=>({type:"\
+string",description:`Feedback on the ${e} process, not on the task: at most two sentences on anything in this turn's ins\
+tructions, inputs or tools that got in your way, such as an unclear or conflicting instruction, missing context, wasted \
+effort, a limit that cut you short, or a command that failed. Name the instruction or input. "" if nothing did; don't in\
+vent feedback.`});const Vr=At("council"),Jr=At("pair");function Ct(e){if(!a.retro||!e)return e;return{...e,properties:{...e.
+properties,process:a.pair?Jr:Vr},required:[...e.required||[],"process"]}}function se(e,t=""){const n=a.workflowName==="c\
+ouncil"?"":br(a,Dt());log(`${t}${Ft(a,e)}${n?` · ${n}`:""}`)}const zr=Et();function Et(){try{return typeof budget!=="un\
+defined"&&budget&&typeof budget.spent==="function"?budget.spent():null}catch{return null}}function Dt(){if(k?.usage){try{
+return k.usage()}catch{return null}}const e=Et();const t=O.delegated?O.meterStart:zr;return e===null||t===null?null:{meter:Math.
+max(0,e-t)}}function Xr(){if(!k?.history)return null;try{return k.history()}catch{return null}}function Qr(){if(a.controls.
+maxRunMin&&!k?.now)throw new Error("maxRunMin requires the standalone dark-factory-codex runner; the native workflow run\
+time has no replay-safe clock. Use maxTurns for native runs.");return k?.now?k.now()-(k.elapsedBefore||0):null}function Ot(e){
+return e?.code==="CHECKPOINT_MISMATCH"||e?.code==="RUN_LIMIT"||e?.code==="ENGINE_DRIFT"}function Ee(){const e=O;if(e.maxTurns&&
+e.turns>=e.maxTurns||e.maxRunMin&&k.now()-e.started>=e.maxRunMin*6e4){const t=new Error(e.maxTurns&&e.turns>=e.maxTurns?
+`Run turn budget exhausted (${e.maxTurns}).`:`Run time budget exhausted (${e.maxRunMin} minutes).`);e.stop=t.message;t.code=
+"RUN_LIMIT";throw t}e.turns++}async function Zr(e){try{return await e()}catch(t){if(t.code!=="RUN_LIMIT")throw t;return{
+status:"blocked",stopReason:t.message,task:a.task,runDir:a.run?.runDir||null,final:{readiness:{state:"incomplete",blocked:[],
+incomplete:[t.message]}}}}}function Yr(e){if(O.stop&&e.final?.readiness?.state!=="ready"){e.status="blocked";e.stopReason=
+O.stop;e.final={...e.final,readiness:{state:"incomplete",blocked:e.final?.readiness?.blocked||[],incomplete:[...e.final?.
+readiness?.incomplete||[],O.stop]}}}Ht(e);e.plan=e.plan||mt(a);e.metrics=wr(a,e,O.started!==null?k.now()-O.started:null,
+O.turns);if(!O.delegated&&a.workflowName!=="council"&&e.report&&typeof e.report.markdown==="string"){const t=$r(a,Dt());
+if(t)e.report={...e.report,markdown:`${e.report.markdown}${t}`}}if((a.factory||a.pairOptions)&&e.runDir){e.artifactType=
+"dark-factory-result";e.artifactVersion=1;const{summary:t,...n}=e;return{summary:cr(a,e),...n}}return e}async function Sr(e){
+return Yr(await Zr(e))}function De(e,t,n,r){const i=r&&typeof r.process==="string"?v(r.process,400):"";if(a.retro&&i&&!/^(none|n\/a|nothing)\.?$/i.
+test(i))a.processNotes.push({turn:e,role:t,who:n,text:i})}function oe(e,t){const n=t&&t.permissionDenials;if(n)a.notes.push(
+`${e}: ${n.count} tool permission denial(s) (${n.tools.join(", ")}). ${t.status==="done"?"The completed submission was a\
+ccepted for verification and review":"The submission was not accepted"}. Denied checks are not evidence of passing; deta\
+ils: ${n.source}`)}async function N(e,t,n,r){Ee();const i=He(a,n,t);const{copies:o,...s}=t;const{measures:d,...c}=s;const u=o?
+t.schema:Ct(t.schema);const l=k?await ei(e,{...s,schema:u},n,r):await agent(e,{...c,schema:u});a.turnLog.push({turn:t.label,
+role:n,vendor:k?i.vendor:"claude",ok:!!l});De(t.label,n,r||(k?i.name:t.model),l);return l}async function ei(e,t,n,r,i={}){
+const o=He(a,n,t);try{return await k.agent({...t,prompt:e,vendor:o.vendor,model:o.model,effort:o.effort,role:n,who:r||o.
+name,run:a.run,fresh:true,onResult:s=>{oe(t.label,s);if(s.status!=="done")a.notes.push(`${n} turn ${t.label} failed: ${v(
+s.error||s.status,300)}`)},timeoutMin:Nt(n),...n==="setup"?{preflightVendors:ge(a),setupRunId:ye(a)}:{},...i})}catch(s){
+if(Ot(s))throw s;a.notes.push(`${n} turn ${t.label} failed: ${v(s&&s.message||s,300)}`);return null}}function Nt(e){const t=a.
+raw.timeoutMin;const n=t&&typeof t==="object"?t[e]:t;const r=Math.round(Number(n));return r>0?r:null}async function W(e,t,n,r,i){
+Ee();const o=he[e.vendor];if(a.blocked[e.vendor]){a.notes.push(`${o} turn ${e.key} skipped: the ${_[e.vendor]} can't run\
+ in this session's sandbox.`);return null}if(a.exhausted[e.vendor]){a.notes.push(`${o} turn ${e.key} skipped: ${o}'s quo\
+ta ran out earlier in the run.`);return null}const s=`${e.key}-${de(t).split("-")[1]}`;const d=Kr(Ct(n),s);const c=`${t}\
+
 
 Set \`turn\` in your output to exactly "${s}".
 

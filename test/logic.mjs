@@ -1751,6 +1751,112 @@ describe('the Architecture tier', () => {
     assert.ok(!L.architectureResult(S, { outcome, W, rows, table: '', ready, audit, report, retro: null }).forTheOrchestrator.includes('nothing in the repository changed'), 'a design asked for is no surprise')
   })
 
+  test('run-plan export: a Factory task per milestone, dependencies and tiers mapped, accepted by run-plan\'s own validator', () => {
+    const { L, S } = archState()
+    const W = S.seats[0]
+    S.verify = 'make test'
+    S.plan = ['/abs/PLAN.md']
+    S.milestones = L.planMilestones([
+      { title: 'Store', task: 'Add a cursor store.', criteria: ['round-trips a cursor'], after: [], tier: 'simple', working: 'cursors are saved' },
+      { title: 'Resume', task: 'Resume from the cursor.', criteria: [], after: [1], tier: 'feature', working: 'an interrupted sync resumes' },
+      { title: 'Backfill', task: 'Backfill old endpoints.', criteria: ['old endpoints get a cursor'], after: [1, 2], tier: 'nonsense', working: '' },
+    ])
+    const c = L.addClaim(S, { id: 'XS1', round: 'H', author: 'XS', kind: 'finding', target: 'A', severity: 'minor', statement: 'Resume needs the read path', evidence: 'final/A.md' })
+    Object.assign(c, { status: 'verified', milestone: 2 })
+    const x = L.milestoneRunPlan(S, W)
+    assert.equal(x.error, '')
+    assert.deepEqual([x.file, x.launchFile, x.plan.id, x.plan.version], ['/r/room/run-plan.json', '/repo/architecture-run-a.plan.json', 'architecture-run-a', 1])
+    assert.deepEqual(x.plan.tasks.map(t => [t.id, t.title, t.after, t.workflow, t.args, t.criteria]), [
+      ['m1', 'Store', [], 'factory', { tier: 'simple', tierConfirmed: true, noSplit: true }, ['round-trips a cursor']],
+      ['m2', 'Resume', ['m1'], 'factory', { tier: 'feature', tierConfirmed: true, noSplit: true }, ['an interrupted sync resumes']],
+      ['m3', 'Backfill', ['m1', 'm2'], 'factory', { tier: 'feature', tierConfirmed: true, noSplit: true }, ['old endpoints get a cursor']],
+    ], 'milestone numbers become task IDs; a milestone with no criteria is checked by what works once it lands')
+    // Each task's text is its own Factory run's, without the draft criteria the task carries as criteria.
+    const own = L.milestoneArgs(S, S.milestones[1], '/r/room/final/A.md', L.milestoneFindings(S, 'A', 2))
+    assert.equal(x.plan.tasks[1].task, own.task)
+    assert.equal(x.plan.tasks[0].task, L.milestoneArgs(S, S.milestones[0], '/r/room/final/A.md', []).task.split('\n\nDraft acceptance criteria')[0])
+    assert.deepEqual(x.plan.defaults, { plan: ['/r/room/final/A.md', '/abs/PLAN.md'] }, 'the design and the run\'s own documents, as each milestone run gets them')
+    assert.deepEqual(x.plan.acceptance, { verify: 'make test', criteria: ['Together the milestones deliver the work the plan was made for, as the design /r/room/final/A.md describes: Make the sync resumable'] })
+    const checked = L.runPlanDefinition(x.plan)
+    assert.deepEqual(checked.tasks.map(t => [t.id, t.after, t.args.tier, t.args.tierConfirmed, t.args.noSplit]), [['m1', [], 'simple', true, true], ['m2', ['m1'], 'feature', true, true], ['m3', ['m1', 'm2'], 'feature', true, true]])
+    // Each task's Factory run gets the tier confirmed and the task unsplit; nothing else from the export is lost.
+    const brief = L.runPlanBrief({ plan: checked, decisions: [], tasks: { m1: { commit: 'abc' }, m2: {} }, active: { decisionsFile: '/repo/.council/run-plan-x/m2-1/decisions.json', turns: 50, milliseconds: 1800000 } }, checked.tasks[1])
+    assert.deepEqual([brief.tier, brief.tierConfirmed, brief.noSplit, brief.plan, brief.criteria], ['feature', true, true, ['/r/room/final/A.md', '/abs/PLAN.md', '/repo/.council/run-plan-x/m2-1/decisions.json'], ['an interrupted sync resumes']])
+
+    // The result and the report carry it; the orchestrator offers both ways and starts neither.
+    const outcome = { kind: 'consensus', W: 'A', voters: ['A', 'B', 'C'], via: 'votes', round: 1 }
+    const audit = { ran: true, checked: true, reviews: {}, fixPass: false, gaps: [], addressed: [], rereviews: {} }
+    const ready = L.readiness(S, 'A', 'F', [], [])
+    const runPlan = L.runPlanExport(x, true, '')
+    const report = L.architectureReport(S, { outcome, W, rows: L.rankPositions(S), ready, audit, runPlan })
+    assert.ok(report.markdown.includes('- **Run-plan file:** /r/room/run-plan.json, one task per milestone (m1, m2, m3), checked by run-plan\'s own validator. To build the whole plan in one /dark-factory:run-plan run instead of one milestone at a time, copy it to /repo/architecture-run-a.plan.json first.'), report.markdown)
+    const res = L.architectureResult(S, { outcome, W, rows: [], table: '', ready, audit, report, retro: null, runPlan })
+    assert.deepEqual([res.runPlan.valid, res.runPlan.planFile, res.runPlan.error, res.runPlan.plan], [true, '/r/room/run-plan.json', '', x.plan])
+    const fo = res.forTheOrchestrator
+    assert.ok(fo.includes('start neither unasked') && fo.includes('Workflow({name: "dark-factory:factory", args: milestones[i].args})') &&
+      fo.includes('the deliberate way to chain them') && fo.includes('`cp /r/room/run-plan.json /repo/architecture-run-a.plan.json`') &&
+      fo.includes('Workflow({name: "dark-factory:run-plan", args: {planFile: "/repo/architecture-run-a.plan.json", repo: "/repo"}})') && fo.includes('default limits'), fo)
+    // Valid but not saved: the orchestrator writes runPlan.plan itself if the user picks run-plan.
+    const unsaved = L.architectureResult(S, { outcome, W, rows: [], table: '', ready, audit, report, retro: null, runPlan: L.runPlanExport(x, false, 'the export turn returned nothing') })
+    assert.deepEqual([unsaved.runPlan.valid, unsaved.runPlan.planFile, unsaved.runPlan.error], [true, '', 'the export turn returned nothing'])
+    assert.ok(unsaved.forTheOrchestrator.includes('write runPlan.plan as JSON to /repo/architecture-run-a.plan.json yourself'), unsaved.forTheOrchestrator)
+    assert.ok(L.runPlanLine(S, unsaved.runPlan).startsWith('- **Run-plan file:** not saved (the export turn returned nothing)'))
+  })
+
+  test('run-plan export: the Codex host carries the options run-plan takes; the change\'s own criteria join the acceptance', () => {
+    const { L, S } = archState()
+    const W = S.seats[0]
+    S.verify = 'make test'
+    S.host = 'codex'
+    S.factory.args = { task: 'Make the sync resumable', host: 'codex', repo: '/repo', verify: 'make test', seats: ['opus', 'sol'], context: 'Keep the API.', timeoutMin: 30, criteria: ['no page is fetched twice'], tier: 'architecture' }
+    S.milestones[1].criteria = ['resumes']
+    const x = L.milestoneRunPlan(S, W)
+    assert.equal(x.error, '')
+    assert.deepEqual(x.plan.defaults, { verify: 'make test', seats: ['opus', 'sol'], context: 'Keep the API.', plan: ['/r/room/final/A.md'] }, 'host, repo and timeoutMin are the runner\'s, not a task\'s')
+    assert.deepEqual(x.plan.acceptance.criteria.slice(1), ['no page is fetched twice'], 'the change was asked for, so its criteria are the plan\'s')
+    S.factory.intake.mode = 'design'
+    assert.deepEqual(L.milestoneRunPlan(S, W).plan.acceptance.criteria.length, 1, 'a design\'s criteria describe the design, not the code')
+    const fo = L.architectureResult(S, { outcome: { kind: 'consensus', W: 'A', voters: ['A'], round: 1 }, W, rows: [], table: '', ready: L.readiness(S, 'A', 'F', [], []),
+      audit: { fixPass: false, gaps: [] }, report: { markdown: '' }, retro: null, runPlan: L.runPlanExport(x, true, '') }).forTheOrchestrator
+    assert.ok(fo.includes('write milestones[i].args to an args file and launch the runner') && fo.includes('launch the runner with --workflow run-plan --plan-file /repo/architecture-run-a.plan.json') && !fo.includes('Workflow('), fo)
+    assert.ok(L.planExportPrompt(S, x.file, null).startsWith('Check one file. The runtime wrote it to /r/room/run-plan.json.') && !L.planExportPrompt(S, x.file, null).includes('BEGIN FILE'))
+  })
+
+  test('run-plan export: a plan run-plan would refuse is reported, not written, and the milestones still run one at a time', () => {
+    const { L, S } = archState()
+    const W = S.seats[0]
+    S.verify = 'make test'
+    // Milestone 2 lists no criteria and says nothing about what works once it lands.
+    const x = L.milestoneRunPlan(S, W)
+    assert.equal(x.error, 'm2 needs a task and nonempty acceptance criteria')
+    S.milestones[1].working = 'resumes'
+    S.verify = ''
+    assert.equal(L.milestoneRunPlan(S, W).error, 'acceptance requires criteria and a verification command', 'no verification command, no final acceptance')
+    const runPlan = L.runPlanExport(x, false, '')
+    assert.deepEqual([runPlan.valid, runPlan.planFile, runPlan.error], [false, '', 'm2 needs a task and nonempty acceptance criteria'])
+    assert.equal(L.runPlanLine(S, runPlan), '- **Run-plan file:** not written: run-plan would refuse the plan (m2 needs a task and nonempty acceptance criteria). The milestones can still be built one at a time.')
+    const outcome = { kind: 'consensus', W: 'A', voters: ['A', 'B', 'C'], via: 'votes', round: 1 }
+    const fo = L.architectureResult(S, { outcome, W, rows: [], table: '', ready: L.readiness(S, 'A', 'F', [], []), audit: { fixPass: false, gaps: [] }, report: { markdown: '' }, retro: null, runPlan }).forTheOrchestrator
+    assert.ok(fo.includes('Then offer to build the milestones one at a time, in order.') && fo.includes('There is no run-plan file: run-plan would refuse the exported plan (runPlan.error: m2 needs') &&
+      !fo.includes('dark-factory:run-plan') && !fo.includes('(b)'), fo)
+    // No milestones: nothing to export or say.
+    S.milestones = []
+    assert.equal(L.runPlanLine(S, L.runPlanExport(L.milestoneRunPlan(S, W), false, '')), '')
+  })
+
+  test('run-plan options: tierConfirmed and noSplit are true or false, for Factory tasks only', () => {
+    const L = loadLib()
+    const plan = args => ({ version: 1, id: 'p', tasks: [{ id: 'a', task: 'Do a', criteria: ['a works'], workflow: args.workflow, args: args.args }], acceptance: { verify: 'true', criteria: ['done'] } })
+    assert.deepEqual(L.runPlanDefinition(plan({ args: { tier: 'simple', tierConfirmed: true, noSplit: false } })).tasks[0].args, { tier: 'simple', tierConfirmed: true, noSplit: false })
+    assert.throws(() => L.runPlanDefinition(plan({ args: { tierConfirmed: 'yes' } })), /run-plan: tierConfirmed must be true or false/)
+    const checked = L.runPlanDefinition({ ...plan({ workflow: 'pair', args: {} }), defaults: { tier: 'simple', tierConfirmed: true, noSplit: true } })
+    const S = { plan: checked, decisions: [], tasks: { a: {} }, active: { decisionsFile: '/d.json', turns: 5, milliseconds: 60000 } }
+    const pair = L.runPlanBrief(S, checked.tasks[0])
+    assert.deepEqual([pair.tier, pair.tierConfirmed, pair.noSplit], [undefined, undefined, undefined], 'Pair takes no tier')
+    const acceptance = L.runPlanBrief(S, { id: 'acceptance', workflow: 'council', task: 'Verify', criteria: ['done'], args: checked.acceptance.args })
+    assert.deepEqual([acceptance.tierConfirmed, acceptance.noSplit], [undefined, undefined], 'the acceptance council takes neither')
+  })
+
   test('prompts: design mode with milestones for the tier, unchanged for the council; the review reads, the revision returns milestones', () => {
     const { L, S } = archState()
     const A = S.seats[0]

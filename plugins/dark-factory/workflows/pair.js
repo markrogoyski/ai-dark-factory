@@ -2576,158 +2576,159 @@ e number of the milestone it is about; 0 for the plan as a whole."}}}}}});const 
 type:"string",description:"What this increment did, in 1-3 sentences."},deviations:{type:"array",items:{type:"string"},description:"\
 Each departure from the plan, and why. Empty if none."},claims:{type:"array",items:_e}}});const xa=x({type:"object",properties:{
 saved:{type:"string",description:'The "path" printed by council retro, or "".'},error:{type:"string",description:'What w\
-ent wrong, or "".'}}});const md=new Map([ar,ha,$t,va,ba,$a,ka].map(e=>[e,fa(e)]));const ja=x({type:"object",properties:{
-worked:{type:"array",description:"Up to 3 things in the process that worked and should be kept.",items:{type:"object",properties:{
-what:{type:"string"},evidence:{type:"string"}}}},changes:{type:"array",description:"3 to 5 changes to the workflow, most\
- valuable first; fewer if the run gave little evidence.",items:{type:"object",properties:{change:{type:"string",description:"\
-One change, concrete enough to make: a specific prompt, limit, step or command."},why:{type:"string"},evidence:{type:"st\
-ring",description:"What in this run shows the problem: turn labels such as r1:A, file paths, run facts."},where:{type:"s\
-tring",description:'Where it would change, e.g. "the debate prompt", "POST_WORDS in council.js", "bin/dark-factory seat-\
-run"; "" if unsure.'}}}},saved:{type:"string",description:`The "path" printed by council retro, or "" if it wasn't saved\
-.`},error:{type:"string",description:'What went wrong saving the retro, or "".'}}});function Ra(e){return{type:"object",
-properties:{status:{type:"string",enum:["done","error","sandboxed"]},error:{type:"string",description:'The printed "erro\
-r" text, copied as it is. "" when status is done.'},errorClass:{type:"string",description:'The printed "errorClass", if \
-there is one; otherwise "".'},seconds:{type:"number",description:'The printed "elapsedSec" when status is done; otherwis\
-e 0.'},result:e},required:["status"]}}function Aa(e,t){return{...e,properties:{...e.properties,turn:{type:"string",enum:[
-t],description:`Exactly "${t}".`}},required:[...e.required||[],"turn"]}}const M={type:"array",items:{type:"string"}};const kt={
-type:"string",description:"The bare criterion ID, such as C1, never its text."};const dr={type:"object",properties:{criterion:kt,
-check:{type:"string",description:"The command or action that checks the criterion against the real thing."},reason:{type:"\
-string",description:"Why the stand-in cannot show how the real thing behaves."}}};const Ta=x({type:"object",properties:{
-...wa.properties,status:{type:"string",enum:["ok","dirty","needs-plan","needs-commit","needs-user","preflight","error"]},
-repositoryNotes:{type:"string",description:"Repository observations, proposed interpretations, and actual tool/configura\
-tion paths; never replacement requirements."},questions:M,head:{type:"string",description:"The original full base commit\
- from init.head / run.json; never a later snapshot."},unverifiable:{type:"array",description:"Criteria (supplied or writ\
-ten) that evidence available inside this run cannot fully meet; [] when every criterion can be checked.",items:{type:"ob\
-ject",properties:{criterion:{type:"string"},reason:{type:"string"},origin:{type:"string",enum:["supplied","written"],description:"\
-supplied: given in the task, criteria or a reference document, in substance; written: drafted by setup."}}}},liveChecks:{
-type:"array",description:"Criteria the run can check only against a stand-in for something outside it that can behave di\
-fferently (a network service, credentials, a certificate store, an external CLI's login); [] when there are none.",items:dr}}});
-const cr=x({type:"object",properties:{summary:{type:"string",description:"Your verdict on the criteria, in one or two se\
-ntences."},findings:{type:"array",description:"Problems in the criteria; [] when they hold together.",items:{type:"objec\
-t",properties:{criteria:{...M,description:"The bare criterion IDs involved, such as C2; [] when no criterion states the \
-requirement."},statement:{type:"string",description:"What is wrong with the criteria."},quoted:{...M,description:"The ex\
-act words of each requirement involved."},evidence:{type:"string",description:"A file:line, a quote from the task or a d\
-ocument, or a command and the real tail of its output."},settle:{type:"string",enum:["reading","user"],description:"read\
-ing: a reading inside the words of the task, documents and decisions settles it; user: only the user can."},reading:{type:"\
-string",description:'For settle reading: what the work should do. "" for user.'},question:{type:"string",description:'Fo\
-r settle user: the question for the user, saying what conflicts and giving the options you see. "" for reading.'},revisits:{
-type:"string",description:'For settle user: the ID of the user decision (Q1, …) this question returns to. "" for a new q\
-uestion, and for reading.'},leftOpen:{type:"string",description:`For a revisit: what that decision's answer leaves open.\
- "" otherwise.`}}}}}});const Ia={type:"object",properties:{testRoots:{type:"array",items:{type:"object",properties:{path:{
-type:"string"},evidence:{type:"string"}}}},checks:{type:"array",items:{type:"object",properties:{id:{type:"string"},criteria:M,
-kind:{type:"string",enum:["test","gate","inspection"]},purpose:{type:"string",enum:["changed","preserved"]},scenario:{type:"\
-string"},expected:{type:"string"},boundaries:{type:"string"},file:{type:"string"},command:{type:"string"},fixtures:M,inspection:{
-type:"string"},reason:{type:"string"}}}}}};const ur={type:"array",items:{type:"object",properties:{file:{type:"string"},
-command:{type:"string"},checkIds:M,fixtures:M}}};const Ca={type:"object",properties:{base:{type:"string"},snapshot:{type:"\
-string"},snapshotTree:{type:"string"},testRoots:M,mapping:ur,changes:{type:"array",items:{type:"object",properties:{status:{
-type:"string"},path:{type:"string"},previousPath:{type:"string"}}}},exclusions:{type:"array",items:{type:"object",properties:{
-path:{type:"string"},reason:{type:"string"}}}},records:{type:"array",items:{type:"object",properties:{side:{type:"string",
-enum:["base","final"]},revision:{type:"string"},tree:{type:"string"},file:{type:"string"},command:{type:"string"},checkIds:M,
-attempted:{type:"boolean"},ran:{type:"boolean"},passed:{type:"boolean"},hasExitCode:{type:"boolean"},exitCode:{type:"int\
-eger",description:"Meaningful only when hasExitCode is true."},signal:{type:"integer",description:"Signal number, or zer\
-o if none."},timedOut:{type:"boolean"},seconds:{type:"number"},log:{type:"string"},launchError:{type:"string"},mutated:M,
-reused:{type:"boolean",description:"A base execution reused from an earlier measurement with the same inputs."}}}},elapsedSec:{
-type:"number"}}};const lr=x({type:"object",properties:{status:{type:"string",enum:["done","needs-user","blocked"]},summary:{
-type:"string"},design:{type:"string"},notes:{type:"string"},testContract:Ia,replayMapping:ur,addressed:{type:"array",items:{
-type:"object",properties:{id:{type:"string"},action:{type:"string",enum:["changed","disputed"]},response:{type:"string"},
-evidence:{type:"string"}}}},readings:{type:"array",description:"New readings only: each place this turn's work reads a r\
-equirement, criterion or approved contract check other than literally; [] when it follows everything literally.",items:{
-type:"object",properties:{requirement:{type:"string",description:"A criterion ID, or the requirement's own words in quot\
-es."},literal:{type:"string",description:"What the requirement literally says."},reading:{type:"string",description:"How\
- the work reads it."},reason:{type:"string"}}}},liveChecks:{type:"array",description:"New entries only: criteria this tu\
-rn's design or implementation makes rest on something outside the run that it checks only against a stand-in; [] otherwi\
-se.",items:dr},questions:{type:"array",items:{type:"string"}}}});const te=x({type:"object",properties:{version:{type:"st\
-ring"},complete:{type:"boolean"},summary:{type:"string"},requiresDesignRevision:{type:"boolean"},challenges:{type:"array",
-items:{type:"object",properties:{criterion:kt,wrongImplementation:{type:"string"},rejectingCheckIds:M}}},findings:{type:"\
-array",items:{type:"object",properties:{severity:de,statement:{type:"string"},evidence:{type:"string"},failure:{type:"st\
-ring",description:"For a blocker or major finding: the concrete input or situation, and what goes wrong in it. Empty for\
- a minor finding."}}}},resolutions:{type:"array",items:{type:"object",properties:{id:{type:"string"},status:{type:"strin\
-g",enum:["open","fixed","refuted"]},evidence:{type:"string"}}}},rulings:{type:"array",description:"Exactly one for each \
-reading still proposed in the readings ledger; [] when none is.",items:{type:"object",properties:{id:{type:"string"},ruling:{
-type:"string",enum:["accepted","rejected","needs-user"]},evidence:{type:"string"}}}},questions:{type:"array",description:"\
-Only for a conflict only the user can settle; [] otherwise. A question stops the run.",items:{type:"object",properties:{
-question:{type:"string",description:"The question, citing the finding or reading ID, with the options you see."},quoted:{
-...M,description:"The exact words of each requirement involved."}}}},criteria:{type:"array",items:{type:"object",properties:{
-...ga.properties.criteria.items.properties,criterion:kt}}},suggestions:{type:"array",items:{type:"string"}}}});const hr=x(
-{type:"object",properties:{version:te.properties.version,complete:te.properties.complete,summary:te.properties.summary,findings:te.
-properties.findings,suggestions:te.properties.suggestions}});const pr=x({type:"object",properties:{status:{type:"string",
-enum:["done","error"]},error:{type:"string"},scratchError:{type:"string",description:"Why the disposable verification ch\
-eckout failed; empty when it succeeded."},snapshot:{type:"object",properties:{ref:{type:"string"},tree:{type:"string"},diff:{
-type:"string"}}},suite:{type:"object",properties:{ran:{type:"boolean"},passed:{type:"boolean"},command:{type:"string"},failureKind:{
-type:"string"},log:{type:"string"},overrides:{type:"array",description:"The explicit env overrides from verification.jso\
-n the gate ran with, sorted by name.",items:{type:"object",properties:{name:{type:"string"},value:{type:"string"}}}}}},replay:Ca}});
-const Da=x({type:"object",properties:{status:{type:"string",enum:["ok","refused","error"]},reason:{type:"string"}}});const fr=x(
-{type:"object",properties:{summary:{type:"string",description:"What you decided and why, in one or two sentences."},rulings:{
-type:"array",description:"Exactly one for each finding you were asked to rule on; [] when none.",items:{type:"object",properties:{
-id:{type:"string"},ruling:{type:"string",enum:["uphold","downgrade","dismiss"]},reason:{type:"string",description:"Why, \
-with the evidence: a file:line, a probe and its output, or a quote from the task."}}}},answers:{type:"array",description:"\
-For the proposing judge: one for each question; [] otherwise.",items:{type:"object",properties:{id:{type:"string",description:"\
-The question ID, such as Q1."},answer:{type:"string",description:"The decision the run follows."},criterion:{type:"strin\
-g",description:'For a question about a criterion: its rewritten text; "" otherwise, or to drop it.'},drop:{type:"boolean",
-description:"For a question about a criterion: true to drop it; false otherwise."},confidence:{type:"string",enum:["high",
-"low"],description:"high only when the task, documents or code settle it, or every reasonable choice leads to the same w\
-ork."},reason:{type:"string"}}}},checks:{type:"array",description:"For the checking judge: one for each proposed answer;\
- [] otherwise.",items:{type:"object",properties:{id:{type:"string"},agree:{type:"boolean"},reason:{type:"string"}}}}}});
-const mr=x({type:"object",properties:{summary:{type:"string",description:"One sentence: the main reason for your recomme\
-ndation, without restating the rung."},learnings:{type:"array",description:"What building it taught you that the design \
-did not know; [] if nothing.",items:{type:"object",properties:{learning:{type:"string"},evidence:{type:"string",description:"\
-Where the run shows it: a turn label, finding ID, file:line or commit."}}}},edgeCases:{type:"array",description:"Edge ca\
-ses the design did not anticipate, which surfaced while building or in review; not the ones it planned for. [] if none.",
-items:{type:"object",properties:{edgeCase:{type:"string"},foundIn:{type:"string",description:"Where it surfaced: a findi\
-ng ID, a failed check, a reading, a probe or an author turn label."},handled:{type:"string",enum:["structure","special-c\
-ase","not-handled"],description:"structure: the design absorbs it; special-case: a branch or patch added for it."},where:{
-type:"string",description:'file:line, or "".'}}}},variations:{type:"array",description:"From the simplest to the most am\
-bitious; omit a rung with nothing worth proposing.",items:{type:"object",properties:{rung:{type:"string",enum:ye},title:{
-type:"string"},change:{type:"string"},buys:{type:"string",description:"What it makes simpler, cleaner or easier to chang\
-e, concretely."},costs:{type:"string"},risks:{type:"string"}}}},recommendation:{type:"string",enum:ye},rebuild:{type:"bo\
-olean",description:"true only for restructure or redesign: build it again from scratch on the new spec."},why:{type:"str\
-ing",description:"Why this rung and not the one below it; for keep, why no change is worth making."}}});const gr=x({type:"\
-object",properties:{summary:{type:"string",description:"One sentence: the main reason for your recommendation, without r\
-estating the rung."},objections:{type:"array",description:"Claims in the retro that the code or the run does not support\
-; [] if none.",items:{type:"object",properties:{claim:{type:"string"},objection:{type:"string"},evidence:{type:"string"}}}},
-missed:{type:"array",description:"Learnings or edge cases the retro left out; [] if none.",items:{type:"object",properties:{
-point:{type:"string"},evidence:{type:"string"}}}},defects:{type:"array",description:"Behaviour the build gets wrong toda\
-y, shown by a probe, the code or the record: not style, naming or a missing test. [] if none.",items:{type:"object",properties:{
-defect:{type:"string"},evidence:{type:"string",description:"The probe and its output, or file:line."}}}},recommendation:{
-type:"string",enum:ye},rebuild:{type:"boolean"},why:{type:"string",description:"Why this rung and not the one below it; \
-for keep, why no change is worth making."}}});const yr=e=>({type:"string",description:`Feedback on the ${e} process, not\
- on the task: at most two sentences on anything in this turn's instructions, inputs or tools that got in your way, such \
-as an unclear or conflicting instruction, missing context, wasted effort, a limit that cut you short, or a command that \
-failed. Name the instruction or input. "" if nothing did; don't invent feedback.`});const Ea=yr("council"),Oa=yr("pair");
-function wr(e){if(!d.retro||!e)return e;return{...e,properties:{...e.properties,process:d.pair?Oa:Ea},required:[...e.required||
-[],"process"]}}function qa(e,t=""){const n=d.workflowName==="council"?"":ms(d,br());log(`${t}${Br(d,e)}${n?` · ${n}`:""}`)}
-const Na=vr();function vr(){try{return typeof budget!=="undefined"&&budget&&typeof budget.spent==="function"?budget.spent():
-null}catch{return null}}function br(){if($?.usage){try{return $.usage()}catch{return null}}const e=vr();const t=Y.delegated?
-Y.meterStart:Na;return e===null||t===null?null:{meter:Math.max(0,e-t)}}function $r(){if(!$?.history)return null;try{return $.
-history()}catch{return null}}function Pa(){if(d.controls.maxRunMin&&!$?.now)throw new Error("maxRunMin requires the stan\
-dalone dark-factory-codex runner; the native workflow runtime has no replay-safe clock. Use maxTurns for native runs.");
-return $?.now?$.now()-($.elapsedBefore||0):null}function We(e){return e?.code==="CHECKPOINT_MISMATCH"||e?.code==="RUN_LI\
-MIT"||e?.code==="ENGINE_DRIFT"}function ve(){const e=Y;if(e.maxTurns&&e.turns>=e.maxTurns||e.maxRunMin&&$.now()-e.started>=
-e.maxRunMin*6e4){const t=new Error(e.maxTurns&&e.turns>=e.maxTurns?`Run turn budget exhausted (${e.maxTurns}).`:`Run tim\
-e budget exhausted (${e.maxRunMin} minutes).`);e.stop=t.message;t.code="RUN_LIMIT";throw t}e.turns++}async function kr(e){
-try{return await e()}catch(t){if(t.code!=="RUN_LIMIT")throw t;return{status:"blocked",stopReason:t.message,task:d.task,runDir:d.
-run?.runDir||null,final:{readiness:{state:"incomplete",blocked:[],incomplete:[t.message]}}}}}function xr(e){if(Y.stop&&e.
-final?.readiness?.state!=="ready"){e.status="blocked";e.stopReason=Y.stop;e.final={...e.final,readiness:{state:"incomple\
-te",blocked:e.final?.readiness?.blocked||[],incomplete:[...e.final?.readiness?.incomplete||[],Y.stop]}}}Gr(e);e.plan=e.plan||
-Xt(d);e.metrics=St(d,e,Y.started!==null?$.now()-Y.started:null,Y.turns);if(!Y.delegated&&d.workflowName!=="council"&&e.report&&
-typeof e.report.markdown==="string"){const t=gs(d,br());if(t)e.report={...e.report,markdown:`${e.report.markdown}${t}`}}
-if((d.factory||d.pairOptions)&&e.runDir){e.artifactType="dark-factory-result";e.artifactVersion=1;const{summary:t,...n}=e;
-return{summary:Fi(d,e),...n}}return e}async function Ma(e){return xr(await kr(e))}function xt(e,t,n,r){const i=r&&typeof r.
-process==="string"?v(r.process,400):"";if(d.retro&&i&&!/^(none|n\/a|nothing)\.?$/i.test(i))d.processNotes.push({turn:e,role:t,
-who:n,text:i})}function Be(e,t){const n=t&&t.permissionDenials;if(n)d.notes.push(`${e}: ${n.count} tool permission denia\
-l(s) (${n.tools.join(", ")}). ${t.status==="done"?"The completed submission was accepted for verification and review":"T\
-he submission was not accepted"}. Denied checks are not evidence of passing; details: ${n.source}`)}async function L(e,t,n,r){
-ve();const i=Ot(d,n,t);const{copies:o,...s}=t;const{measures:a,...c}=s;const u=o?t.schema:wr(t.schema);const l=$?await jt(
-e,{...s,schema:u},n,r):await agent(e,{...c,schema:u});d.turnLog.push({turn:t.label,role:n,vendor:$?i.vendor:"claude",ok:!!l});
-xt(t.label,n,r||($?i.name:t.model),l);return l}async function jt(e,t,n,r,i={}){const o=Ot(d,n,t);try{return await $.agent(
-{...t,prompt:e,vendor:o.vendor,model:o.model,effort:o.effort,role:n,who:r||o.name,run:d.run,fresh:true,onResult:s=>{Be(t.
-label,s);if(s.status!=="done")d.notes.push(`${n} turn ${t.label} failed: ${v(s.error||s.status,300)}`)},timeoutMin:jr(n),
-...n==="setup"?{preflightVendors:tt(d),setupRunId:nt(d)}:{},...i})}catch(s){if(We(s))throw s;d.notes.push(`${n} turn ${t.
-label} failed: ${v(s&&s.message||s,300)}`);return null}}function jr(e){const t=d.raw.timeoutMin;const n=t&&typeof t==="o\
-bject"?t[e]:t;const r=Math.round(Number(n));return r>0?r:null}async function ne(e,t,n,r,i){ve();const o=re[e.vendor];if(d.
-blocked[e.vendor]){d.notes.push(`${o} turn ${e.key} skipped: the ${X[e.vendor]} can't run in this session's sandbox.`);return null}
-if(d.exhausted[e.vendor]){d.notes.push(`${o} turn ${e.key} skipped: ${o}'s quota ran out earlier in the run.`);return null}
-const s=`${e.key}-${F(t).split("-")[1]}`;const a=Aa(wr(n),s);const c=`${t}
+ent wrong, or "".'}}});const md=x({type:"object",properties:{hash:{type:"string",description:'The "hash" printed by dark\
+-factory hash, or "".'},error:{type:"string",description:'What went wrong, or "".'}}});const gd=new Map([ar,ha,$t,va,ba,
+$a,ka].map(e=>[e,fa(e)]));const ja=x({type:"object",properties:{worked:{type:"array",description:"Up to 3 things in the \
+process that worked and should be kept.",items:{type:"object",properties:{what:{type:"string"},evidence:{type:"string"}}}},
+changes:{type:"array",description:"3 to 5 changes to the workflow, most valuable first; fewer if the run gave little evi\
+dence.",items:{type:"object",properties:{change:{type:"string",description:"One change, concrete enough to make: a speci\
+fic prompt, limit, step or command."},why:{type:"string"},evidence:{type:"string",description:"What in this run shows th\
+e problem: turn labels such as r1:A, file paths, run facts."},where:{type:"string",description:'Where it would change, e\
+.g. "the debate prompt", "POST_WORDS in council.js", "bin/dark-factory seat-run"; "" if unsure.'}}}},saved:{type:"string",
+description:`The "path" printed by council retro, or "" if it wasn't saved.`},error:{type:"string",description:'What wen\
+t wrong saving the retro, or "".'}}});function Ra(e){return{type:"object",properties:{status:{type:"string",enum:["done",
+"error","sandboxed"]},error:{type:"string",description:'The printed "error" text, copied as it is. "" when status is don\
+e.'},errorClass:{type:"string",description:'The printed "errorClass", if there is one; otherwise "".'},seconds:{type:"nu\
+mber",description:'The printed "elapsedSec" when status is done; otherwise 0.'},result:e},required:["status"]}}function Aa(e,t){
+return{...e,properties:{...e.properties,turn:{type:"string",enum:[t],description:`Exactly "${t}".`}},required:[...e.required||
+[],"turn"]}}const M={type:"array",items:{type:"string"}};const kt={type:"string",description:"The bare criterion ID, suc\
+h as C1, never its text."};const dr={type:"object",properties:{criterion:kt,check:{type:"string",description:"The comman\
+d or action that checks the criterion against the real thing."},reason:{type:"string",description:"Why the stand-in cann\
+ot show how the real thing behaves."}}};const Ta=x({type:"object",properties:{...wa.properties,status:{type:"string",enum:[
+"ok","dirty","needs-plan","needs-commit","needs-user","preflight","error"]},repositoryNotes:{type:"string",description:"\
+Repository observations, proposed interpretations, and actual tool/configuration paths; never replacement requirements."},
+questions:M,head:{type:"string",description:"The original full base commit from init.head / run.json; never a later snap\
+shot."},unverifiable:{type:"array",description:"Criteria (supplied or written) that evidence available inside this run c\
+annot fully meet; [] when every criterion can be checked.",items:{type:"object",properties:{criterion:{type:"string"},reason:{
+type:"string"},origin:{type:"string",enum:["supplied","written"],description:"supplied: given in the task, criteria or a\
+ reference document, in substance; written: drafted by setup."}}}},liveChecks:{type:"array",description:"Criteria the ru\
+n can check only against a stand-in for something outside it that can behave differently (a network service, credentials\
+, a certificate store, an external CLI's login); [] when there are none.",items:dr}}});const cr=x({type:"object",properties:{
+summary:{type:"string",description:"Your verdict on the criteria, in one or two sentences."},findings:{type:"array",description:"\
+Problems in the criteria; [] when they hold together.",items:{type:"object",properties:{criteria:{...M,description:"The \
+bare criterion IDs involved, such as C2; [] when no criterion states the requirement."},statement:{type:"string",description:"\
+What is wrong with the criteria."},quoted:{...M,description:"The exact words of each requirement involved."},evidence:{type:"\
+string",description:"A file:line, a quote from the task or a document, or a command and the real tail of its output."},settle:{
+type:"string",enum:["reading","user"],description:"reading: a reading inside the words of the task, documents and decisi\
+ons settles it; user: only the user can."},reading:{type:"string",description:'For settle reading: what the work should \
+do. "" for user.'},question:{type:"string",description:'For settle user: the question for the user, saying what conflict\
+s and giving the options you see. "" for reading.'},revisits:{type:"string",description:'For settle user: the ID of the \
+user decision (Q1, …) this question returns to. "" for a new question, and for reading.'},leftOpen:{type:"string",description:`\
+For a revisit: what that decision's answer leaves open. "" otherwise.`}}}}}});const Ia={type:"object",properties:{testRoots:{
+type:"array",items:{type:"object",properties:{path:{type:"string"},evidence:{type:"string"}}}},checks:{type:"array",items:{
+type:"object",properties:{id:{type:"string"},criteria:M,kind:{type:"string",enum:["test","gate","inspection"]},purpose:{
+type:"string",enum:["changed","preserved"]},scenario:{type:"string"},expected:{type:"string"},boundaries:{type:"string"},
+file:{type:"string"},command:{type:"string"},fixtures:M,inspection:{type:"string"},reason:{type:"string"}}}}}};const ur={
+type:"array",items:{type:"object",properties:{file:{type:"string"},command:{type:"string"},checkIds:M,fixtures:M}}};const Ca={
+type:"object",properties:{base:{type:"string"},snapshot:{type:"string"},snapshotTree:{type:"string"},testRoots:M,mapping:ur,
+changes:{type:"array",items:{type:"object",properties:{status:{type:"string"},path:{type:"string"},previousPath:{type:"s\
+tring"}}}},exclusions:{type:"array",items:{type:"object",properties:{path:{type:"string"},reason:{type:"string"}}}},records:{
+type:"array",items:{type:"object",properties:{side:{type:"string",enum:["base","final"]},revision:{type:"string"},tree:{
+type:"string"},file:{type:"string"},command:{type:"string"},checkIds:M,attempted:{type:"boolean"},ran:{type:"boolean"},passed:{
+type:"boolean"},hasExitCode:{type:"boolean"},exitCode:{type:"integer",description:"Meaningful only when hasExitCode is t\
+rue."},signal:{type:"integer",description:"Signal number, or zero if none."},timedOut:{type:"boolean"},seconds:{type:"nu\
+mber"},log:{type:"string"},launchError:{type:"string"},mutated:M,reused:{type:"boolean",description:"A base execution re\
+used from an earlier measurement with the same inputs."}}}},elapsedSec:{type:"number"}}};const lr=x({type:"object",properties:{
+status:{type:"string",enum:["done","needs-user","blocked"]},summary:{type:"string"},design:{type:"string"},notes:{type:"\
+string"},testContract:Ia,replayMapping:ur,addressed:{type:"array",items:{type:"object",properties:{id:{type:"string"},action:{
+type:"string",enum:["changed","disputed"]},response:{type:"string"},evidence:{type:"string"}}}},readings:{type:"array",description:"\
+New readings only: each place this turn's work reads a requirement, criterion or approved contract check other than lite\
+rally; [] when it follows everything literally.",items:{type:"object",properties:{requirement:{type:"string",description:"\
+A criterion ID, or the requirement's own words in quotes."},literal:{type:"string",description:"What the requirement lit\
+erally says."},reading:{type:"string",description:"How the work reads it."},reason:{type:"string"}}}},liveChecks:{type:"\
+array",description:"New entries only: criteria this turn's design or implementation makes rest on something outside the \
+run that it checks only against a stand-in; [] otherwise.",items:dr},questions:{type:"array",items:{type:"string"}}}});const te=x(
+{type:"object",properties:{version:{type:"string"},complete:{type:"boolean"},summary:{type:"string"},requiresDesignRevision:{
+type:"boolean"},challenges:{type:"array",items:{type:"object",properties:{criterion:kt,wrongImplementation:{type:"string"},
+rejectingCheckIds:M}}},findings:{type:"array",items:{type:"object",properties:{severity:de,statement:{type:"string"},evidence:{
+type:"string"},failure:{type:"string",description:"For a blocker or major finding: the concrete input or situation, and \
+what goes wrong in it. Empty for a minor finding."}}}},resolutions:{type:"array",items:{type:"object",properties:{id:{type:"\
+string"},status:{type:"string",enum:["open","fixed","refuted"]},evidence:{type:"string"}}}},rulings:{type:"array",description:"\
+Exactly one for each reading still proposed in the readings ledger; [] when none is.",items:{type:"object",properties:{id:{
+type:"string"},ruling:{type:"string",enum:["accepted","rejected","needs-user"]},evidence:{type:"string"}}}},questions:{type:"\
+array",description:"Only for a conflict only the user can settle; [] otherwise. A question stops the run.",items:{type:"\
+object",properties:{question:{type:"string",description:"The question, citing the finding or reading ID, with the option\
+s you see."},quoted:{...M,description:"The exact words of each requirement involved."}}}},criteria:{type:"array",items:{
+type:"object",properties:{...ga.properties.criteria.items.properties,criterion:kt}}},suggestions:{type:"array",items:{type:"\
+string"}}}});const hr=x({type:"object",properties:{version:te.properties.version,complete:te.properties.complete,summary:te.
+properties.summary,findings:te.properties.findings,suggestions:te.properties.suggestions}});const pr=x({type:"object",properties:{
+status:{type:"string",enum:["done","error"]},error:{type:"string"},scratchError:{type:"string",description:"Why the disp\
+osable verification checkout failed; empty when it succeeded."},snapshot:{type:"object",properties:{ref:{type:"string"},
+tree:{type:"string"},diff:{type:"string"}}},suite:{type:"object",properties:{ran:{type:"boolean"},passed:{type:"boolean"},
+command:{type:"string"},failureKind:{type:"string"},log:{type:"string"},overrides:{type:"array",description:"The explici\
+t env overrides from verification.json the gate ran with, sorted by name.",items:{type:"object",properties:{name:{type:"\
+string"},value:{type:"string"}}}}}},replay:Ca}});const Da=x({type:"object",properties:{status:{type:"string",enum:["ok",
+"refused","error"]},reason:{type:"string"}}});const fr=x({type:"object",properties:{summary:{type:"string",description:"\
+What you decided and why, in one or two sentences."},rulings:{type:"array",description:"Exactly one for each finding you\
+ were asked to rule on; [] when none.",items:{type:"object",properties:{id:{type:"string"},ruling:{type:"string",enum:["\
+uphold","downgrade","dismiss"]},reason:{type:"string",description:"Why, with the evidence: a file:line, a probe and its \
+output, or a quote from the task."}}}},answers:{type:"array",description:"For the proposing judge: one for each question\
+; [] otherwise.",items:{type:"object",properties:{id:{type:"string",description:"The question ID, such as Q1."},answer:{
+type:"string",description:"The decision the run follows."},criterion:{type:"string",description:'For a question about a \
+criterion: its rewritten text; "" otherwise, or to drop it.'},drop:{type:"boolean",description:"For a question about a c\
+riterion: true to drop it; false otherwise."},confidence:{type:"string",enum:["high","low"],description:"high only when \
+the task, documents or code settle it, or every reasonable choice leads to the same work."},reason:{type:"string"}}}},checks:{
+type:"array",description:"For the checking judge: one for each proposed answer; [] otherwise.",items:{type:"object",properties:{
+id:{type:"string"},agree:{type:"boolean"},reason:{type:"string"}}}}}});const mr=x({type:"object",properties:{summary:{type:"\
+string",description:"One sentence: the main reason for your recommendation, without restating the rung."},learnings:{type:"\
+array",description:"What building it taught you that the design did not know; [] if nothing.",items:{type:"object",properties:{
+learning:{type:"string"},evidence:{type:"string",description:"Where the run shows it: a turn label, finding ID, file:lin\
+e or commit."}}}},edgeCases:{type:"array",description:"Edge cases the design did not anticipate, which surfaced while bu\
+ilding or in review; not the ones it planned for. [] if none.",items:{type:"object",properties:{edgeCase:{type:"string"},
+foundIn:{type:"string",description:"Where it surfaced: a finding ID, a failed check, a reading, a probe or an author tur\
+n label."},handled:{type:"string",enum:["structure","special-case","not-handled"],description:"structure: the design abs\
+orbs it; special-case: a branch or patch added for it."},where:{type:"string",description:'file:line, or "".'}}}},variations:{
+type:"array",description:"From the simplest to the most ambitious; omit a rung with nothing worth proposing.",items:{type:"\
+object",properties:{rung:{type:"string",enum:ye},title:{type:"string"},change:{type:"string"},buys:{type:"string",description:"\
+What it makes simpler, cleaner or easier to change, concretely."},costs:{type:"string"},risks:{type:"string"}}}},recommendation:{
+type:"string",enum:ye},rebuild:{type:"boolean",description:"true only for restructure or redesign: build it again from s\
+cratch on the new spec."},why:{type:"string",description:"Why this rung and not the one below it; for keep, why no chang\
+e is worth making."}}});const gr=x({type:"object",properties:{summary:{type:"string",description:"One sentence: the main\
+ reason for your recommendation, without restating the rung."},objections:{type:"array",description:"Claims in the retro\
+ that the code or the run does not support; [] if none.",items:{type:"object",properties:{claim:{type:"string"},objection:{
+type:"string"},evidence:{type:"string"}}}},missed:{type:"array",description:"Learnings or edge cases the retro left out;\
+ [] if none.",items:{type:"object",properties:{point:{type:"string"},evidence:{type:"string"}}}},defects:{type:"array",description:"\
+Behaviour the build gets wrong today, shown by a probe, the code or the record: not style, naming or a missing test. [] \
+if none.",items:{type:"object",properties:{defect:{type:"string"},evidence:{type:"string",description:"The probe and its\
+ output, or file:line."}}}},recommendation:{type:"string",enum:ye},rebuild:{type:"boolean"},why:{type:"string",description:"\
+Why this rung and not the one below it; for keep, why no change is worth making."}}});const yr=e=>({type:"string",description:`\
+Feedback on the ${e} process, not on the task: at most two sentences on anything in this turn's instructions, inputs or \
+tools that got in your way, such as an unclear or conflicting instruction, missing context, wasted effort, a limit that \
+cut you short, or a command that failed. Name the instruction or input. "" if nothing did; don't invent feedback.`});const Ea=yr(
+"council"),Oa=yr("pair");function wr(e){if(!d.retro||!e)return e;return{...e,properties:{...e.properties,process:d.pair?
+Oa:Ea},required:[...e.required||[],"process"]}}function qa(e,t=""){const n=d.workflowName==="council"?"":ms(d,br());log(
+`${t}${Br(d,e)}${n?` · ${n}`:""}`)}const Na=vr();function vr(){try{return typeof budget!=="undefined"&&budget&&typeof budget.
+spent==="function"?budget.spent():null}catch{return null}}function br(){if($?.usage){try{return $.usage()}catch{return null}}
+const e=vr();const t=Y.delegated?Y.meterStart:Na;return e===null||t===null?null:{meter:Math.max(0,e-t)}}function $r(){if(!$?.
+history)return null;try{return $.history()}catch{return null}}function Pa(){if(d.controls.maxRunMin&&!$?.now)throw new Error(
+"maxRunMin requires the standalone dark-factory-codex runner; the native workflow runtime has no replay-safe clock. Use \
+maxTurns for native runs.");return $?.now?$.now()-($.elapsedBefore||0):null}function We(e){return e?.code==="CHECKPOINT_\
+MISMATCH"||e?.code==="RUN_LIMIT"||e?.code==="ENGINE_DRIFT"}function ve(){const e=Y;if(e.maxTurns&&e.turns>=e.maxTurns||e.
+maxRunMin&&$.now()-e.started>=e.maxRunMin*6e4){const t=new Error(e.maxTurns&&e.turns>=e.maxTurns?`Run turn budget exhaus\
+ted (${e.maxTurns}).`:`Run time budget exhausted (${e.maxRunMin} minutes).`);e.stop=t.message;t.code="RUN_LIMIT";throw t}
+e.turns++}async function kr(e){try{return await e()}catch(t){if(t.code!=="RUN_LIMIT")throw t;return{status:"blocked",stopReason:t.
+message,task:d.task,runDir:d.run?.runDir||null,final:{readiness:{state:"incomplete",blocked:[],incomplete:[t.message]}}}}}
+function xr(e){if(Y.stop&&e.final?.readiness?.state!=="ready"){e.status="blocked";e.stopReason=Y.stop;e.final={...e.final,
+readiness:{state:"incomplete",blocked:e.final?.readiness?.blocked||[],incomplete:[...e.final?.readiness?.incomplete||[],
+Y.stop]}}}Gr(e);e.plan=e.plan||Xt(d);e.metrics=St(d,e,Y.started!==null?$.now()-Y.started:null,Y.turns);if(!Y.delegated&&
+d.workflowName!=="council"&&e.report&&typeof e.report.markdown==="string"){const t=gs(d,br());if(t)e.report={...e.report,
+markdown:`${e.report.markdown}${t}`}}if((d.factory||d.pairOptions)&&e.runDir){e.artifactType="dark-factory-result";e.artifactVersion=
+1;const{summary:t,...n}=e;return{summary:Fi(d,e),...n}}return e}async function Ma(e){return xr(await kr(e))}function xt(e,t,n,r){
+const i=r&&typeof r.process==="string"?v(r.process,400):"";if(d.retro&&i&&!/^(none|n\/a|nothing)\.?$/i.test(i))d.processNotes.
+push({turn:e,role:t,who:n,text:i})}function Be(e,t){const n=t&&t.permissionDenials;if(n)d.notes.push(`${e}: ${n.count} t\
+ool permission denial(s) (${n.tools.join(", ")}). ${t.status==="done"?"The completed submission was accepted for verific\
+ation and review":"The submission was not accepted"}. Denied checks are not evidence of passing; details: ${n.source}`)}
+async function L(e,t,n,r){ve();const i=Ot(d,n,t);const{copies:o,...s}=t;const{measures:a,...c}=s;const u=o?t.schema:wr(t.
+schema);const l=$?await jt(e,{...s,schema:u},n,r):await agent(e,{...c,schema:u});d.turnLog.push({turn:t.label,role:n,vendor:$?
+i.vendor:"claude",ok:!!l});xt(t.label,n,r||($?i.name:t.model),l);return l}async function jt(e,t,n,r,i={}){const o=Ot(d,n,
+t);try{return await $.agent({...t,prompt:e,vendor:o.vendor,model:o.model,effort:o.effort,role:n,who:r||o.name,run:d.run,
+fresh:true,onResult:s=>{Be(t.label,s);if(s.status!=="done")d.notes.push(`${n} turn ${t.label} failed: ${v(s.error||s.status,
+300)}`)},timeoutMin:jr(n),...n==="setup"?{preflightVendors:tt(d),setupRunId:nt(d)}:{},...i})}catch(s){if(We(s))throw s;d.
+notes.push(`${n} turn ${t.label} failed: ${v(s&&s.message||s,300)}`);return null}}function jr(e){const t=d.raw.timeoutMin;
+const n=t&&typeof t==="object"?t[e]:t;const r=Math.round(Number(n));return r>0?r:null}async function ne(e,t,n,r,i){ve();
+const o=re[e.vendor];if(d.blocked[e.vendor]){d.notes.push(`${o} turn ${e.key} skipped: the ${X[e.vendor]} can't run in t\
+his session's sandbox.`);return null}if(d.exhausted[e.vendor]){d.notes.push(`${o} turn ${e.key} skipped: ${o}'s quota ra\
+n out earlier in the run.`);return null}const s=`${e.key}-${F(t).split("-")[1]}`;const a=Aa(wr(n),s);const c=`${t}
 
 Set \`turn\` in your output to exactly "${s}".
 

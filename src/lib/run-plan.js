@@ -1,4 +1,9 @@
 // Run-plan policy. Persistence, processes, Git, and verification live in the runtime adapter.
+
+// The workflow options a task (or the plan's defaults) may carry. tierConfirmed and noSplit keep a
+// Factory task on the tier the plan gave it, as one task, as an Architecture milestone's own run does.
+const RUN_PLAN_OPTIONS = ['tier', 'tierConfirmed', 'noSplit', 'strategy', 'pair', 'author', 'reviewer', 'maxReviews', 'maxDesignReviews', 'lenses', 'rethink', 'arbiter', 'seats', 'simple', 'roles', 'panel', 'spec', 'audit', 'repair', 'effort', 'context', 'plan', 'verify', 'rounds', 'retro', 'evidence']
+
 function runPlanDefinition(S) {
   const fail = message => { throw new Error(`run-plan: ${message}`) }
   const object = x => x && typeof x === 'object' && !Array.isArray(x)
@@ -9,11 +14,12 @@ function runPlanDefinition(S) {
   for (const key of Object.keys(S)) if (!['version', 'id', 'tasks', 'decisions', 'acceptance', 'limits', 'defaults', 'progress', 'groom'].includes(key)) fail(`unknown plan field: ${key}`)
   if (S.groom !== undefined && typeof S.groom !== 'boolean') fail('groom must be true or false')
   if (!Array.isArray(S.tasks) || !S.tasks.length) fail('tasks must be a nonempty array')
-  const allowed = new Set(['tier', 'strategy', 'pair', 'author', 'reviewer', 'maxReviews', 'maxDesignReviews', 'lenses', 'rethink', 'arbiter', 'seats', 'simple', 'roles', 'panel', 'spec', 'audit', 'repair', 'effort', 'context', 'plan', 'verify', 'rounds', 'retro', 'evidence'])
+  const allowed = new Set(RUN_PLAN_OPTIONS)
   const options = value => {
     if (value === undefined) return {}
     if (!object(value)) fail('task options must be an object')
     for (const key of Object.keys(value)) if (!allowed.has(key)) fail(`unsupported task option: ${key}`)
+    for (const key of ['tierConfirmed', 'noSplit']) if (value[key] !== undefined && typeof value[key] !== 'boolean') fail(`${key} must be true or false`)
     return value
   }
   const seen = new Set()
@@ -190,12 +196,13 @@ function runPlanBrief(S, task) {
     // rethink, from lenses and rethink or from the pair: {lenses, rethink} a Factory task would read.
     if (options.lenses === undefined && options.pair?.lenses !== undefined) options.lenses = options.pair.lenses
     if (options.rethink === undefined && options.pair?.rethink !== undefined) options.rethink = options.pair.rethink
-    for (const key of ['tier', 'strategy', 'pair', 'seats', 'simple', 'roles', 'panel', 'spec', 'audit', 'repair', 'rounds', 'evidence']) delete options[key]
+    for (const key of ['tier', 'tierConfirmed', 'noSplit', 'strategy', 'pair', 'seats', 'simple', 'roles', 'panel', 'spec', 'audit', 'repair', 'rounds', 'evidence']) delete options[key]
   } else {
     for (const key of ['author', 'reviewer', 'maxReviews', 'maxDesignReviews']) delete options[key]
-    // The defaults' lenses and rethink are for the plan's Pair runs; the acceptance council takes neither.
+    // The defaults' lenses and rethink are for the plan's Pair runs, and tierConfirmed and noSplit
+    // for its Factory runs; the acceptance council takes none of them.
     if (task.id === 'acceptance') {
-      delete options.lenses; delete options.rethink
+      delete options.lenses; delete options.rethink; delete options.tierConfirmed; delete options.noSplit
       if (options.pair?.lenses !== undefined || options.pair?.rethink !== undefined) { options.pair = { ...options.pair }; delete options.pair.lenses; delete options.pair.rethink }
     }
   }

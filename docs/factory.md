@@ -227,10 +227,24 @@ It builds nothing: it hands back milestones, each ready to be a factory run of i
    reviewers' re-review.
 6. **Result.** `milestones[]`, each with the review findings still open against it and `args` for
    its own run: its task with the draft criteria and those findings, the final design as its
-   `plan` document, its tier, `tierConfirmed: true` and `noSplit: true`. The main session shows
-   them and offers to run them one at a time, in order, committing each before the next; nothing
-   chains automatically. Keep the run directory until the milestones are done (`cleanup` without
-   `--all` keeps the room), since each milestone run reads the design from it.
+   `plan` document, its tier, `tierConfirmed: true` and `noSplit: true`.
+7. **Run-plan export.** The same milestones as a [run-plan](run-plan.md) plan, in `runPlan`:
+
+   | field | what it holds |
+   |---|---|
+   | `plan` | the plan: one Factory task per milestone (`m1`, `m2`, ...), each with its milestone's task, `after` mapped to task IDs, its tier with `tierConfirmed` and `noSplit`, and its draft criteria as the task's criteria (what works once it lands when it lists none); the final design (and the run's own `plan` documents) in `defaults.plan`; a final acceptance with the run's verification command; run-plan's default limits |
+   | `valid` | run-plan's own validator accepts the plan, checked in the run |
+   | `error` | why run-plan would refuse it (for example, no verification command, or a milestone with neither criteria nor a working state), or why it wasn't saved |
+   | `planFile` | where a small turn saved a valid plan: `run-plan.json` in the room, beside the design; empty when it is invalid or wasn't saved |
+   | `launchFile` | where to copy it before launching, `<repo>/architecture-<runId>.plan.json`: run-plan reads a plan only from inside the repository and outside `.council` |
+
+   The report's milestone plan names the file, or why there is none. The main session shows the
+   milestones and offers two ways to build them, and the user picks: one at a time with Factory,
+   in order, committing each before the next; or the whole plan in one run-plan run (copy
+   `planFile` to `launchFile`, then `/dark-factory:run-plan` with that file), which commits each
+   verified task itself. Nothing starts or chains unasked. Keep the run directory until the
+   milestones are done (`cleanup` without `--all` keeps the room), since each milestone run reads
+   the design from it, and run-plan freezes it by hash.
 
 ## Facts on every run
 

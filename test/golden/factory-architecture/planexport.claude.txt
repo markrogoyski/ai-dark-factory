@@ -1,0 +1,73 @@
+Save one file. With your file tool, write the text between the markers below to /tmp/proj/.council/test-farch/room/run-plan.json: exactly that text, every character as given, nothing added or left out. Then run this with the Bash tool, exactly as written:
+dark-factory hash --file '/tmp/proj/.council/test-farch/room/run-plan.json'
+The last line it prints is JSON: set hash to its "hash" and error to "". If a step fails, set hash to "" and error to what failed. Do nothing else.
+
+=====BEGIN FILE=====
+{
+  "version": 1,
+  "id": "architecture-test-farch",
+  "defaults": {
+    "plan": [
+      "/tmp/proj/.council/test-farch/room/final3/A.md"
+    ]
+  },
+  "tasks": [
+    {
+      "id": "m1",
+      "title": "Cursor store",
+      "task": "Add a CursorStore that persists the sync cursor per endpoint, behind the existing Storage interface.\n\nThis is milestone 1 of 3 of a larger piece of work: Make the sync resumable across restarts, per endpoint, without re-downloading pages\nIts design is the reference document /tmp/proj/.council/test-farch/room/final3/A.md. Build this milestone only. Once it lands: cursors are saved but not yet used.",
+      "criteria": [
+        "CursorStore round-trips a cursor",
+        "make test passes"
+      ],
+      "after": [],
+      "workflow": "factory",
+      "args": {
+        "tier": "simple",
+        "tierConfirmed": true,
+        "noSplit": true
+      }
+    },
+    {
+      "id": "m2",
+      "title": "Resumable pull",
+      "task": "Add a page callback to SyncClient::pull and resume from the stored cursor.\n\nThis is milestone 2 of 3 of a larger piece of work: Make the sync resumable across restarts, per endpoint, without re-downloading pages\nIts design is the reference document /tmp/proj/.council/test-farch/room/final3/A.md. Build this milestone only; it builds on milestone 1, already done. Once it lands: an interrupted sync resumes.",
+      "criteria": [
+        "a pull interrupted after page 2 resumes at page 3"
+      ],
+      "after": [
+        "m1"
+      ],
+      "workflow": "factory",
+      "args": {
+        "tier": "feature",
+        "tierConfirmed": true,
+        "noSplit": true
+      }
+    },
+    {
+      "id": "m3",
+      "title": "Backfill",
+      "task": "Backfill cursors for endpoints synced before the store existed.\n\nThis is milestone 3 of 3 of a larger piece of work: Make the sync resumable across restarts, per endpoint, without re-downloading pages\nIts design is the reference document /tmp/proj/.council/test-farch/room/final3/A.md. Build this milestone only; it builds on milestone 2, already done. Once it lands: every endpoint has a cursor.",
+      "criteria": [
+        "every endpoint has a cursor"
+      ],
+      "after": [
+        "m2"
+      ],
+      "workflow": "factory",
+      "args": {
+        "tier": "feature",
+        "tierConfirmed": true,
+        "noSplit": true
+      }
+    }
+  ],
+  "acceptance": {
+    "verify": "make test",
+    "criteria": [
+      "Together the milestones deliver the work the plan was made for, as the design /tmp/proj/.council/test-farch/room/final3/A.md describes: Make the sync resumable across restarts, per endpoint, without re-downloading pages"
+    ]
+  }
+}
+=====END FILE=====

@@ -270,6 +270,12 @@ const RECORD_SCHEMA = strict({ type: 'object', properties: {
   error: { type: 'string', description: 'What went wrong, or "".' },
 } })
 
+// The Architecture tier's run-plan export: the hash `dark-factory hash` printed for the saved file.
+const PLAN_EXPORT_SCHEMA = strict({ type: 'object', properties: {
+  hash:  { type: 'string', description: 'The "hash" printed by dark-factory hash, or "".' },
+  error: { type: 'string', description: 'What went wrong, or "".' },
+} })
+
 const NOTE_SCHEMAS = new Map([SOLVE_SCHEMA, DEBATE_SCHEMA, SYNTH_SCHEMA, SIMPLE_SOLVE_SCHEMA, PLAN_SYNTH_SCHEMA, ARCH_SYNTH_SCHEMA, BUILD_SCHEMA].map(x => [x, withNotes(x)]))
 
 const RETRO_SCHEMA = strict({ type: 'object', properties: {

@@ -91,9 +91,14 @@ tracked plan also has its `progress` field committed with each task.
   defect the panel upheld, is [parked, not committed](#parked-tasks-answers-and-resume).
 - Reference documents named in task or default `plan` options are frozen by hash; changes
   invalidate resume. Don't reference the plan file itself.
-- To use an Architecture result, map its milestones to task IDs and `after` dependencies, keep
-  their criteria, and pass the reviewed design as a reference. Final acceptance covers the
-  original requirements across all milestones.
+- `tierConfirmed` and `noSplit` (true or false) keep a Factory task on its `tier`, as one task,
+  the way an Architecture milestone's own run does; Pair tasks and the final acceptance drop them.
+- An [Architecture result](factory.md#architecture) carries its milestones as a plan already
+  (`runPlan`): one Factory task per milestone (`m1`, `m2`, ...) with its dependencies, confirmed
+  tier and criteria, the reviewed design as a reference, and a final acceptance with the run's
+  verification command, checked by this validator in that run. Copy `runPlan.planFile` to
+  `runPlan.launchFile` (inside the repository, outside `.council`) and run that. It keeps the
+  default `limits`; a plan with several feature milestones may need more.
 
 ## Running it
 

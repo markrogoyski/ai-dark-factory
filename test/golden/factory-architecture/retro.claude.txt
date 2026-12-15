@@ -27,7 +27,7 @@ Return up to 3 things that worked and should be kept, and 3 to 5 changes, the mo
 1. **<change>** <why>. Evidence: <evidence>. Where: <where>.
 ```
 Don't copy the process notes or run facts into it; the next command attaches them exactly.
-2. Run this with the Bash tool, exactly as written: dark-factory retro --run-dir '/tmp/proj/.council/test-farch' --expect 3534-4291852f
+2. Run this with the Bash tool, exactly as written: dark-factory retro --run-dir '/tmp/proj/.council/test-farch' --expect 3582-e97a769f
    The last line it prints is JSON. "ok": set saved to its "path". "sandboxed": run the same command again with the sandbox disabled (dangerouslyDisableSandbox: true). "error", or "sandboxed" again: set saved to "" and error to what it printed.
 
 # The report
@@ -66,7 +66,8 @@ Don't copy the process notes or run facts into it; the next command attaches the
 - **3 milestones**, each to be built by a factory run of its own:
   1. **Cursor store** (simple): Add a CursorStore that persists the sync cursor per endpoint, behind the existing Storage interface. Once it lands: cursors are saved but not yet used. Draft criteria: CursorStore round-trips a cursor; make test passes.
   2. **Resumable pull** (feature, after 1): Add a page callback to SyncClient::pull and resume from the stored cursor. Once it lands: an interrupted sync resumes. Draft criteria: a pull interrupted after page 2 resumes at page 3.
-  3. **Backfill** (feature, after 2): Backfill cursors for endpoints synced before the store existed. Draft criteria: none.
+  3. **Backfill** (feature, after 2): Backfill cursors for endpoints synced before the store existed. Once it lands: every endpoint has a cursor. Draft criteria: none.
+- **Run-plan file:** /tmp/proj/.council/test-farch/room/run-plan.json, one task per milestone (m1, m2, m3), checked by run-plan's own validator. To build the whole plan in one /dark-factory:run-plan run instead of one milestone at a time, copy it to /tmp/proj/architecture-test-farch.plan.json first.
 
 ### How it turned out
 
@@ -98,7 +99,7 @@ Reviewers who never saw the debate reviewed the milestone plan, each through one
 
 # Process notes and run facts
 
-=====BEGIN PAYLOAD 3534-4291852f=====
+=====BEGIN PAYLOAD 3582-e97a769f=====
 ## Process notes
 
 - None: no turn reported anything in its way.
@@ -111,7 +112,7 @@ Reviewers who never saw the debate reviewed the milestone plan, each through one
 - Seats: A=Claude Sonnet (high), B=Claude Opus (high), C=Codex Astra (high). Panel: Claude Opus, Codex Astra. Checkers: sonnet.
 - Design: consensus on A in round 1, with up to 2 rounds allowed. No ratification: the review checks the milestone plan.
 - Milestones: 3 (simple 1, feature 2) by A, revised once after the review.
-- Claude agent turns: 29 (intake 1, setup 1, relay 8, spec 1, seat 6, checker 9, auditor 2, panel 1). Codex turns: 6 (spec 1, seat 2, auditor 2, panel 1). Gemini turns: 2 (auditor 2).
+- Claude agent turns: 30 (intake 1, setup 1, relay 8, spec 1, seat 6, checker 9, auditor 2, panel 1, export 1). Codex turns: 6 (spec 1, seat 2, auditor 2, panel 1). Gemini turns: 2 (auditor 2).
 - Codex and Gemini turn times: median 42s; slowest spec-coverage 42s, C-r0 42s, C-r1 42s.
 - Ledger: 8 items (verified 7, judgment 1), 0 challenges, 1 ruled by the panel. Questions raised: 0.
 - Ledger by kind: fact 3 (verified 3); verification 2 (verified 2); finding 3 (verified 2, judgment 1).
@@ -135,7 +136,7 @@ Reviewers who never saw the debate reviewed the milestone plan, each through one
     "strategy": "independent",
     "host": "claude",
     "elapsedMs": null,
-    "turns": 37,
+    "turns": 38,
     "turnsByRole": {
       "intake": 1,
       "setup": 1,
@@ -144,7 +145,8 @@ Reviewers who never saw the debate reviewed the milestone plan, each through one
       "seat": 8,
       "checker": 9,
       "auditor": 6,
-      "panel": 2
+      "panel": 2,
+      "export": 1
     },
     "failedTurns": 0,
     "findingsByStage": {
@@ -195,7 +197,7 @@ Reviewers who never saw the debate reviewed the milestone plan, each through one
   "mode": "design",
   "readiness": "ready",
   "turns": {
-    "claude": 29,
+    "claude": 30,
     "byRole": {
       "intake": 1,
       "setup": 1,
@@ -204,7 +206,8 @@ Reviewers who never saw the debate reviewed the milestone plan, each through one
       "seat": 6,
       "checker": 9,
       "auditor": 2,
-      "panel": 1
+      "panel": 1,
+      "export": 1
     },
     "external": 8
   },
@@ -218,4 +221,4 @@ Reviewers who never saw the debate reviewed the milestone plan, each through one
   "milestones": 3
 }
 ```
-=====END PAYLOAD 3534-4291852f=====
+=====END PAYLOAD 3582-e97a769f=====

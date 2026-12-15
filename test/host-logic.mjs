@@ -349,6 +349,8 @@ async function factoryFlow(tier, { escalate = false, oversizedPlan = false, fail
             tail: deniedVerification ? 'Required verification denied; no result' : measured ? 'OK' : '' }, postWords: 200,
           criteria: [{ criterion: 'C1', status: 'met', note: 'checked' }] }
       }
+      // The runner writes the run-plan export; the turn prints the hash of what it wrote.
+      if (request.label === 'plan export') return { hash: L.promptHash(request.payload), error: '' }
       if (request.role === 'record' || request.role === 'retro') return { ...result, saved: '/repo/.council/facts', error: '' }
       throw new Error(`unexpected native role ${request.role}`)
     },
@@ -492,6 +494,12 @@ describe('Codex factory phase routing', () => {
       if (tier === 'architecture') {
         assert.equal(result.milestones.length, 1)
         assert.equal(result.milestones[0].args.host, 'codex')
+        // The run-plan export: the runner writes the file beside the design, and the turn checks it.
+        const exported = calls.find(c => c.label === 'plan export')
+        assert.deepEqual([exported.role, exported.payloadFile, result.runPlan.valid, result.runPlan.planFile], ['record', `${result.runDir}/room/run-plan.json`, true, `${result.runDir}/room/run-plan.json`])
+        assert.deepEqual(JSON.parse(exported.payload), result.runPlan.plan)
+        assert.deepEqual(result.runPlan.plan.tasks.map(t => [t.id, t.args.tier]), [['m1', 'simple']])
+        assert.ok(!('host' in result.runPlan.plan.defaults) && exported.prompt.startsWith('Check one file.'))
         assert.ok(calls.filter(c => c.role === 'auditor').every(c => c.sandbox === 'read-only' && !c.checkout))
       }
     })
