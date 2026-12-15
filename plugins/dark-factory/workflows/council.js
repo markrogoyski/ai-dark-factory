@@ -59,12 +59,12 @@ export const meta = {
 // capped, from round 2 seats read what changed since they last looked rather than everything
 // again, the field narrows to the positions still in contention, and Claude seats (fresh agents
 // each turn) carry private notes forward where Codex and Gemini seats keep their thread.
-function N(e,t){const n=String(e??"");return n.length<=t?n:n.slice(0,t)+" […]"}function y(e,t){
-return N(String(e??"").replace(/\s+/g," ").trim(),t)}function qe(e){return e.reduce((t,n)=>t+n,0)}function dt(e,t){const n=new Set;
+function P(e,t){const n=String(e??"");return n.length<=t?n:n.slice(0,t)+" […]"}function y(e,t){
+return P(String(e??"").replace(/\s+/g," ").trim(),t)}function qe(e){return e.reduce((t,n)=>t+n,0)}function dt(e,t){const n=new Set;
 return e.filter(i=>{const s=t(i);if(n.has(s))return false;n.add(s);return true})}function Ut(e){return`dark-factory:${e}`}
 function R(e){return`'${String(e).replace(/'/g,`'\\''`)}'`}function B(e){return/^[\w./:@%+=,-]+$/.test(String(e))?String(
 e):R(e)}const lr=/\b((?:repair|review)\d+[A-F]\d+|T\d+[A-F]\d+|TX[CDRT]\d+|\d+[A-F]\d+|[FGIL][A-F]\d+|K\d+[A-F]\d+|X[CDGKRST]\d+|Q\d+|S\d+)\b/;
-function P(e){const t=String(e??"").trim();const n=t.match(lr);return n?n[1]:t}function Kn(e){let t=2166136261;for(let n=0;n<
+function N(e){const t=String(e??"").trim();const n=t.match(lr);return n?n[1]:t}function Kn(e){let t=2166136261;for(let n=0;n<
 e.length;n++){t=(t^e.charCodeAt(n))>>>0;t=Math.imul(t,16777619)>>>0}return t}function ur(e){return String(e).replace(/\r\n/g,
 "\n").replace(/[ \t\n]+$/,"")}function Me(e){const t=ur(e);return`${t.length}-${Kn(t).toString(16).padStart(8,"0")}`}function cr(e,t){
 const n=Array.from({length:e},(s,o)=>o);let i=t>>>0||1;for(let s=e-1;s>0;s--){i=Math.imul(i,1664525)+1013904223>>>0;const o=i%
@@ -100,7 +100,7 @@ model:"gemini-4-argon",name:"Gemini Argon",efforts:["low","medium","high"]},neon
 name:"Gemini Neon",efforts:["low","medium","high","xhigh"]}};const yr=["opus","sonnet","astra","gemini"];const wr=["opus",
 "astra","sol"];const He={claude:"Claude",codex:"Codex",gemini:"Gemini",openrouter:"OpenRouter"};const pe={claude:"Claude\
  CLI",codex:"Codex CLI",gemini:"Antigravity CLI (agy)",openrouter:"Claude CLI on OpenRouter"};const $r=/^(?=.*[A-Za-z0-9])[A-Za-z0-9._~:@+\/-]{1,128}$/;
-const J=e=>e.external===true||e.vendor!=="claude";const be=(e,t)=>e==="codex"?{...t,external:true}:t;const Jt={intake:"a\
+const G=e=>e.external===true||e.vendor!=="claude";const be=(e,t)=>e==="codex"?{...t,external:true}:t;const Jt={intake:"a\
 stra",setup:"astra",checker:"astra",questions:"luna",spec:"astra",retro:"astra",record:"luna"};const vr={intake:"medium",
 setup:"medium",checker:"medium",questions:"low",spec:"medium",retro:"medium",record:"low"};function br(e){if(e.host!=="c\
 odex")return{};const t=e.roles&&typeof e.roles==="object"?e.roles:{};for(const n of Object.keys(t))if(!(n in Jt))throw new Error(
@@ -163,15 +163,15 @@ assumptions:[],answered:[],before:null},auditedTag:null,factory:null,build:null,
 turnLog.slice(),processNotes:e.processNotes.slice(),notes:e.notes.slice(),relayFailures:e.relayFailures.slice(),vendorTimes:e.
 vendorTimes.slice(),exhausted:{...e.exhausted||{}}}}function Dr(e){return[...e.lineup,...e.panel,...e.specReviewers,...e.
 auditors,...e.ensemble?[e.ensemble.compare]:[],...e.host==="codex"?Object.values(e.roles).map(t=>be(e.host,t)):[]].filter(
-J)}function Qt(e){return[...new Set(Dr(e).map(Zn))]}function Xt(e){return new Set(e.map(t=>t.vendor).filter(t=>t!=="open\
+G)}function Qt(e){return[...new Set(Dr(e).map(Zn))]}function Xt(e){return new Set(e.map(t=>t.vendor).filter(t=>t!=="open\
 router"))}function Ce(e,t){return t.vendor==="openrouter"?`or${e.panel.indexOf(t)+1}-${xr(t.model)}`:t.key}function Wt(e){
 if(e.host!=="codex"||e.raw.hostRunId===void 0||e.raw.hostRunId===null)return null;const t=e.raw.hostRunId;const n=e.pair?.
 setupAttempt||0;const i=`${t}-${e.tier||e.workflowName}${n?`-answered${n>1?`-${n}`:""}`:""}`;if(typeof t!=="string"||!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.
 test(t)||!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(i)){throw new Error("factory: hostRunId must contain only letters, digits,\
  dots, underscores and hyphens, starting with a letter or digit.")}return i}function Cr(e,t){return e.auditors.find(n=>n.
 id===t)}function Ee(e,t){return e.seats.find(n=>n.L===t)}function O(e){return e.seats.filter(t=>t.active)}function ge(e,t){
-return e.seats.some(n=>n.L===t&&n.active)}const de=e=>!!e&&(e.status==="refuted"||e.status==="fabricated");function z(e,t){
-return ge(e,t)&&(!e.inContention||e.inContention.has(t))}function le(e){return O(e).filter(t=>z(e,t.L))}function Ue(e,t){
+return e.seats.some(n=>n.L===t&&n.active)}const de=e=>!!e&&(e.status==="refuted"||e.status==="fabricated");function Y(e,t){
+return ge(e,t)&&(!e.inContention||e.inContention.has(t))}function le(e){return O(e).filter(t=>Y(e,t.L))}function Ue(e,t){
 return e.dropped.find(n=>n.seat===t)}const Q={blocker:3,major:2,minor:1};function ai(e,t){const n=O(e).length||e.seats.length;
 const i=Number(t);return i?Math.max(1,Math.min(n,i)):Math.max(2,Math.ceil(2*n/3))}function Ge(e){return ai(e,e.raw.consensusAt)}
 function Ke(e){return ai(e,e.raw.escalateAt)}function ut(e){return Xt(O(e)).size>1}function Zt(e){return Xt(O(e)).size>2?
@@ -217,7 +217,7 @@ Treat ${e.refs.length===1?"it":"them"} as part of the task. The work must stand 
  code, comments or tests.`+(e.pairOptions?` A document deliverable, such as a plan, may name ${e.refs.length===1?"it":"t\
 hem"} and ${e.refs.length===1?"its":"their"} item numbers where that lets its reader trace an item to its source.`:"")+`\
 
-`}function M(e,t){return Pr(e)+ui(e,t)}function Pr(e){let t=`# Task
+`}function M(e,t){return Nr(e)+ui(e,t)}function Nr(e){let t=`# Task
 
 ${e.task}
 `;t+=he(e)+ht(e);if(e.context)t+=`
@@ -232,7 +232,7 @@ ${e.criteria.map(n=>`- ${n.id}: ${n.text}`).join("\n")||"- (none recorded)"}
 # Verification command
 
 \`${e.verify}\`, run from the root of a worktree (saved as ${e.run.runDir}/verify.sh).
-`;if(L(e).gated&&e.verify)t+=Nr(e);return t+Fr(e)}function Nr(e){return`
+`;if(L(e).gated&&e.verify)t+=Pr(e);return t+Fr(e)}function Pr(e){return`
 Run gates through \`${e.cli} verify --run-dir ${R(e.run.runDir)} --path <your-checkout> --label <unique-role-and-stage> \
 --max-wait 5\`. It runs verify.sh with the explicit overrides in ${e.run.runDir}/verification.json, records cwd, command\
 , overrides, output and exit, and returns a suite result. Poll a running job with \`${e.cli} wait --run-dir ${R(e.run.runDir)}\
@@ -431,7 +431,7 @@ ement"){w.push(h.stats?`${h.stats.files} files +${h.stats.added}/−${h.stats.re
 postWords} words, over the ${e.postWords}-word limit`);if(h.gated)w.push(`DISQUALIFIED this round: ${h.gateReasons.join(
 "; ")}`);i.push(`- ${w.join(" · ")}`)}const s=e.votes[n];if(s&&Object.keys(s).length){i.push("",`## Votes in round ${n}`);
 for(const[u,h]of Object.entries(s)){i.push(`- ${u} → ${h.ship}${h.amendments.length?` (amendments: ${h.amendments.map(
-m=>y(m,160)).join("; ")})`:""}`)}}const o=e.ledger.filter(u=>q(e,u)&&z(e,u.target));i.push("",`## Standing findings (ver\
+m=>y(m,160)).join("; ")})`:""}`)}}const o=e.ledger.filter(u=>q(e,u)&&Y(e,u.target));i.push("",`## Standing findings (ver\
 ified or unresolved, not yet fixed)${e.inContention?" against positions in contention":""}`);if(!o.length)i.push("- none");
 for(const u of o)i.push(pt(u));const r=e.ledger.filter(u=>u.status==="judgment"&&!u.withdrawn&&u.round===n);if(r.length){
 i.push("",`## Judgment arguments from round ${n}`);for(const u of r)i.push(pt(u))}const d=e.ledger.filter(de);i.push("",
@@ -445,11 +445,11 @@ length)i.push("- none yet");for(const h of u){const m=e.testResults[h.id]||{};i.
 status.toUpperCase()}: ${y(h.statement,200)} — ${O(e).map(w=>`${w.L} ${m[w.L]||"–"}`).join(", ")}`)}}const c=e.questions.
 filter(u=>!Ye(e,u.id,n));if(c.length){i.push("",`## Open questions for the user (escalated at ${Ke(e)}+ seats)`);for(const u of c){
 i.push(`- [${u.id}] ${y(u.text,300)} — raised by ${u.raisedBy.join(", ")}${u.seconds.length?`; seconded by ${u.seconds.
-join(", ")}`:""}`)}}return i.join("\n")}function Pe(e,t){if(J(e))return"";return`
+join(", ")}`:""}`)}}return i.join("\n")}function Ne(e,t){if(G(e))return"";return`
 Finally, fill \`notes\`: private notes for your next turn, under about 400 words. You start every turn with no memory exce\
 pt your post and these notes, and nobody else sees them. Record what you would otherwise have to rediscover: the key fil\
 e:line locations, what you verified and how${t===0||_(t)?"":", your read on each other position"}, and what to check nex\
-t.`}function ue(e,t){const n=!J(t)&&e.seatNotes[t.L];if(!n)return"";return`
+t.`}function ue(e,t){const n=!G(t)&&e.seatNotes[t.L];if(!n)return"";return`
 # Your private notes from ${typeof n.round==="number"?`round ${n.round}`:"your last turn"}
 
 You wrote these at the end of your last turn. Nobody else sees them.
@@ -489,7 +489,7 @@ Then write your post to ${A(e,t.L,0)} with these sections:
 
 ${Xe(e)}
 
-In your output, \`claims\` ${Qe(e)}${Pe(t,0)}`}function gt(e){return`# How this works
+In your output, \`claims\` ${Qe(e)}${Ne(t,0)}`}function gt(e){return`# How this works
 
 You are the implementer of a change that was judged simple: small, contained and unambiguous. After your turn a neutral \
 verifier checks your claims and runs the verification command, and an independent reviewer reads the change. You get one\
@@ -519,7 +519,7 @@ Then write your post to ${A(e,t.L,0)} with these sections:
 ${Xe(e)}
 
 In your output, \`claims\` ${Qe(e)} List in \`questions\` only a genuine ambiguity in the request, with the reading you we\
-nt with.${Pe(t,0)}`}function wi(e){if(!e.diffPath)return"diff (not measured)";if(e.stats&&e.stats.added+e.stats.removed>
+nt with.${Ne(t,0)}`}function wi(e){if(!e.diffPath)return"diff (not measured)";if(e.stats&&e.stats.added+e.stats.removed>
 zn){return`diff ${e.diffPath}, large (${e.stats.files} files, +${e.stats.added}/−${e.stats.removed}): start with the p\
 er-file summary ${e.statPath} and read the hunks that matter`}return`diff ${e.diffPath}`}function Jr(e,t,n,i){const s=e.
 pos[t.L];const o=[];if(i&&(e.mode!=="implement"||s.delta&&s.deltaRound===n-1)){o.push(`post ${s.post}, starting with its\
@@ -533,9 +533,9 @@ round===n-1);const o=[s?"You reviewed these positions last round. Start from wha
 post or diff only where a change touches something you need to re-check, or where you no longer have what you need:":`Be\
 fore writing anything, read every other ${e.inContention?"contending ":""}seat's latest post${e.mode==="implement"?" and\
  diff":""}:`];for(const d of i)o.push(`- ${d.L}: ${Jr(e,d,n,s)}`);o.push(`Your own previous post: ${e.pos[t.L].post}`);const r=O(
-e).filter(d=>d.L!==t.L&&!z(e,d.L)&&e.behaviour[d.L].turns.some(l=>l.round===n-1));if(r.length){o.push(`Out of contention\
+e).filter(d=>d.L!==t.L&&!Y(e,d.L)&&e.behaviour[d.L].turns.some(l=>l.round===n-1));if(r.length){o.push(`Out of contention\
 , now reviewing: ${r.map(d=>d.L).join(", ")}. Skim the "To the council" section of their round-${n-1} posts for points a\
-ddressed to you: ${r.map(d=>A(e,d.L,n-1)).join(", ")}.`)}return o.join("\n")}function vi(e,t,n){if(!z(e,t.L))return Yr(e,
+ddressed to you: ${r.map(d=>A(e,d.L,n-1)).join(", ")}.`)}return o.join("\n")}function vi(e,t,n){if(!Y(e,t.L))return Yr(e,
 t,n);const i=le(e).map(s=>s.L);return`# Round ${n} of up to ${e.rounds} — debate
 
 ${$i(e,t,n)}
@@ -567,7 +567,7 @@ Write your post to ${A(e,t.L,n)} with these sections:
 
 ${Xe(e)}
 
-\`claims\` are new claims about your revised position: ${Qe(e)}${Pe(t,n)}`}function tn(e){return e.approval?" Then list \
+\`claims\` are new claims about your revised position: ${Qe(e)}${Ne(t,n)}`}function tn(e){return e.approval?" Then list \
 in `vote.acceptable` every other position you could also accept shipping, each with the amendments it would need. Only p\
 ositions you would genuinely sign off on; leave it empty if there are none. If no position gets enough first-choice vote\
 s, one that enough seats find acceptable can still carry the round.":""}function Yr(e,t,n){const i=Ue(e,t.L);const s=le(
@@ -597,7 +597,7 @@ Write your post to ${A(e,t.L,n)} with these sections:
 ## Assessment — where each contending position stands and what it still needs
 ## Vote
 
-Keep the post under about ${Math.min(e.postWords,600)} words.${Pe(t,n)}`}function ye(e,t,n){return`The council continues\
+Keep the post under about ${Math.min(e.postWords,600)} words.${Ne(t,n)}`}function ye(e,t,n){return`The council continues\
 . You are still seat ${t.L}, and the rules, task and workspace from round 0 still apply (the task and acceptance criteri\
 a are also in ${e.run.runDir}/TASK.md). Your worktree is ${t.wt}; the room is ${e.run.room}.${typeof n==="number"&&n>0?`\
  ${hi(e,n)}`:""}
@@ -606,7 +606,7 @@ t accepted.
 Resume that same turn and return its answer now as structured output matching the requested schema.
 Use your existing session and, if needed, read only your own post. Do not restart the task, edit files, run checks, or r\
 ead other seats' work.
-Preserve any denied checks and missing evidence; never claim an unrun check passed.`}function zr(e,t,n){if(J(t)){return`${ye(
+Preserve any denied checks and missing evidence; never claim an unrun check passed.`}function zr(e,t,n){if(G(t)){return`${ye(
 e,t,n)}${e.mode==="implement"?ci(e,t.L,n):""}
 ${vi(e,t,n)}`}return`${te(e,t.L)}
 ${M(e,n)}
@@ -625,7 +625,7 @@ Your round-${n} vote: ${i?`${i.ship}${i.amendments.length?` (amendments: ${i.ame
 
 Vote (\`vote\`) for one of ${s.join(", ")}: the position that should ship now, with the amendments it needs. Keep your v\
 ote unless a ruling above gives you reason to change it, and if you change it, name that ruling's ID in \`reason\`.${tn(
-e)}`}function Qr(e,t,n){if(J(t))return`${ye(e,t,`b${n}`)}
+e)}`}function Qr(e,t,n){if(G(t))return`${ye(e,t,`b${n}`)}
 ${bi(e,t,n)}`;return`${te(e,t.L)}
 ${M(e,n)}${ue(e,t)}
 ${bi(e,t,n)}`}function ki(e,t,n,i){const s=t.L;const o=e.ledger.filter(h=>q(e,h)&&h.target===s);const r=Object.entries((n.
@@ -678,7 +678,7 @@ Write the final post to ${A(e,s,"F")} with these sections:
 ${Xe(e)}
 
 List every item from 1 and 2 in \`addressed\` or \`declined\`, by its ID or by quoting the amendment. \`claims\` are claims ab\
-out the final version: ${Qe(e)}${Pe(t,"F")}`}const Xr=`At most ${zt}. Each milestone is built later by a separate run, w\
+out the final version: ${Qe(e)}${Ne(t,"F")}`}const Xr=`At most ${zt}. Each milestone is built later by a separate run, w\
 hich sees only its task, its criteria and the final design, and starts from the code as the milestones before it left it\
 . For each:
    - \`title\`: a few words naming it.
@@ -689,7 +689,7 @@ cope and what is left for later milestones, and what to read.
    - \`tier\`: "simple" for a small, contained change with no design choice left open, "feature" otherwise.
    - \`working\`: what works once it lands.
    Each milestone must leave the system working, use only what the code has or earlier milestones deliver, and be small \
-enough for one feature build (at most ${ke} increments).`;function Wr(e,t,n,i){if(J(t))return`${ye(e,t,"F")}
+enough for one feature build (at most ${ke} increments).`;function Wr(e,t,n,i){if(G(t))return`${ye(e,t,"F")}
 ${ki(e,t,n,i)}`;return`${te(e,t.L)}
 ${M(e,"F")}
 ${ne(e,t,"F")}${ue(e,t)}
@@ -703,7 +703,7 @@ Seat ${n.L} has written the final version:
 - Post: ${A(e,n.L,"F")}
 ${e.mode==="implement"?`- Diff: ${e.run.room}/final/${n.L}.diff
 ${Zr(e,n)}- Worktree: ${n.wt}
-`:""}- Neutral check of the final version: ${Y(e,n.L)}
+`:""}- Neutral check of the final version: ${K(e,n.L)}
 
 ${ze(e,t.L,e.lastRound)}
 
@@ -713,7 +713,7 @@ Objections must be concrete. Fact objections of severity blocker or major go to 
 eld the author gets one chance to fix them. Judgment objections are recorded as dissent in the final report, so make you\
 r best argument.
 
-Write your review to ${A(e,t.L,"ratify")}.`}function Sr(e,t,n){if(J(t))return`${ye(e,t,"ratify")}
+Write your review to ${A(e,t.L,"ratify")}.`}function Sr(e,t,n){if(G(t))return`${ye(e,t,"ratify")}
 ${ji(e,t,n)}`;return`${te(e,t.L)}
 ${M(e,"ratify")}${ue(e,t)}
 ${ji(e,t,n)}`}function xi(e,t,n){return`# Fix pass
@@ -723,7 +723,7 @@ ${n.map(i=>`- [${i.id}] from ${i.author}, ${i.severity}: ${y(i.statement,400)} �
 
 Fix them in the final version${e.mode==="implement"?` (worktree ${t.wt}; re-run the verification command)`:""}, and chan\
 ge nothing else. Write the updated final post to ${A(e,t.L,"G")}: complete, not a delta. List each objection in \`address\
-ed\` or \`declined\`.`}function eo(e,t,n){if(J(t))return`${ye(e,t,"G")}
+ed\` or \`declined\`.`}function eo(e,t,n){if(G(t))return`${ye(e,t,"G")}
 ${xi(e,t,n)}`;return`${te(e,t.L)}
 ${M(e,"G")}
 ${ne(e,t,"G")}${ue(e,t)}
@@ -737,7 +737,7 @@ lanning review the whole change, and you get one pass to fix what they uphold.
 `}function Ti(e,t,n){const i=_(n);const s=e.build.increments;const o=s[i-1];const r=i===s.length;const d=e.pos[t.L];const l=s[i-
 2];const c=i===1?"Your worktree should still be the clean starting commit. If planning left experiments in it, remove th\
 em first.":!l.reported?`Your turn for increment ${i-1} ended without a report. Check your worktree for what it left befo\
-re you go on.`:`The verifier's check of increment ${i-1}: ${Y(e,t.L)}.`+(e.baselineOk&&d.suite&&d.suite.ran&&!d.suite.passed?
+re you go on.`:`The verifier's check of increment ${i-1}: ${K(e,t.L)}.`+(e.baselineOk&&d.suite&&d.suite.ran&&!d.suite.passed?
 `
 The verification command fails on it. Fix that first:
 ${y(d.suite.tail,800)}`:"");const u=e.ledger.filter(h=>q(e,h)&&h.target===t.L);return`# Build increment ${i} of ${s.length}\
@@ -768,7 +768,7 @@ Write your post to ${A(e,t.L,n)} with these sections:
 ${Xe(e)}
 
 List each departure from the plan in \`deviations\`. \`claims\` are claims about the code as this increment leaves it: ${Qe(
-e)}${Pe(t,n)}`}function to(e,t,n){if(J(t))return`${ye(e,t,n)}${_(n)===1?`
+e)}${Ne(t,n)}`}function to(e,t,n){if(G(t))return`${ye(e,t,n)}${_(n)===1?`
 ${We(e)}`:""}
 ${ne(e,t,n)}
 ${Ti(e,t,n)}`;return`${We(e)}
@@ -887,10 +887,10 @@ ted only if every adjudicator accepts it.
 
 ${t.map(n=>`## [${n.id}] ${n.lens} reviewer, ${n.severity}, filed as ${n.kind==="decision"?"a decision":"a fact"}${n.criterion?
 `, about ${n.criterion}`:", about something no criterion covers"}
-Problem: ${N(n.statement,800)}
-Evidence cited: ${N(n.evidence,600)||"(none)"}
-Proposed change: ${N(n.change,600)||"(none)"}${n.readings.length?`
-Readings: ${n.readings.map((i,s)=>`(${s+1}) ${N(i,300)}`).join(" ")}`:""}`).join("\n\n")}
+Problem: ${P(n.statement,800)}
+Evidence cited: ${P(n.evidence,600)||"(none)"}
+Proposed change: ${P(n.change,600)||"(none)"}${n.readings.length?`
+Readings: ${n.readings.map((i,s)=>`(${s+1}) ${P(i,300)}`).join(" ")}`:""}`).join("\n\n")}
 
 Return one ruling per finding ID.`}function so(e,t){const n=Array.isArray(e.raw.criteria)&&e.raw.criteria.length;const i=d=>e.
 clarifications.find(l=>l.id===d.id);const s=d=>`- [${d.id}] ${d.severity}${d.criterion?`, about ${d.criterion}`:""}: ${y(
@@ -1185,7 +1185,7 @@ Review only what the revision changed: problems it introduced, and revisions tha
 here is no further revision, so what you find here is reported to the user as it is ruled. File fact findings only, each\
  with evidence (a file:line, or a command and the real tail of its output) and, in \`milestone\`, the milestone it is abou\
 t (0 for the plan as a whole). Don't write any file: your review is your output.`}function lo(e,t,n,i){if(L(e).architecture){
-if(i==="H")return ao(e,t,n);if(J(t)&&!t.threadless)return`The review continues. You are still the ${t.lens} reviewer of \
+if(i==="H")return ao(e,t,n);if(G(t)&&!t.threadless)return`The review continues. You are still the ${t.lens} reviewer of \
 the same plan; the task and your instructions from before still apply.
 ${he(e)}
 ${Ei(e,t,n)}`;return`You are an independent reviewer of a milestone plan another AI wrote for the task below. You haven'\
@@ -1193,7 +1193,7 @@ t seen how it was made or anything said about it, and that is deliberate. You ha
 named below, don't open anything under ${e.run.room}: it holds the discussion that produced the plan.
 
 ${M(e,"J")}
-${Ei(e,t,n)}`}if(i==="H")return ro(e,t,n);if(J(t)&&!t.threadless)return`The audit continues. You are still the ${t.lens}\
+${Ei(e,t,n)}`}if(i==="H")return ro(e,t,n);if(G(t)&&!t.threadless)return`The audit continues. You are still the ${t.lens}\
  auditor of the same change; the task and your instructions from before still apply.
 ${he(e)}
 ${Di(e,t,n)}`;return`You are an independent auditor, reviewing a change another AI made to complete a task. You haven't \
@@ -1215,7 +1215,7 @@ own behaviour worth keeping, also add a test to the project's own suite, in its 
 r.push(`The verification command fails on your version. Make it pass:
 ${y(n.suite,800)}`);if(n.suggestions.length)r.push(`Suggestions, not adjudicated. Take one only if it clearly improves t\
 he ${i.result}:
-${n.suggestions.map(o).join("\n")}`);return r}function Pi(e,t,n){const i=L(e),s=!si(e);const o=Oi(e,t,n);const r=i.simple;
+${n.suggestions.map(o).join("\n")}`);return r}function Ni(e,t,n){const i=L(e),s=!si(e);const o=Oi(e,t,n);const r=i.simple;
 if(i.architecture){return`# Revision pass
 
 After you wrote the milestone plan, reviewers who never saw the debate reviewed it, each through one lens: ${ve(e.auditors.
@@ -1240,11 +1240,11 @@ ${o.join("\n\n")}
 Change nothing else: ${s?"this is the last pass, and ":""}${r?"the verifier will check exactly what it changes":"the aud\
 itors will review exactly what it changes"}. Work in your worktree (${t.wt}) and re-run the verification command. Write \
 the updated final post to ${A(e,t.L,"I")}: complete, not a delta. List every item above in \`addressed\` or \`declined\`, by\
- its ID.`}function uo(e,t,n){if(J(t)&&!t.threadless)return`${ye(e,t,"I")}
-${Pi(e,t,n)}`;return`${L(e).simple?gt(e):L(e).feature?We(e):te(e,t.L)}
+ its ID.`}function uo(e,t,n){if(G(t)&&!t.threadless)return`${ye(e,t,"I")}
+${Ni(e,t,n)}`;return`${L(e).simple?gt(e):L(e).feature?We(e):te(e,t.L)}
 ${M(e,"I")}
 ${ne(e,t,"I")}${ue(e,t)}
-${Pi(e,t,n)}`}function co(e,t,n){const i=L(e);const s=J(t)&&!t.threadless?ye(e,t,"L"):`${i.simple?gt(e):i.feature?We(e):
+${Ni(e,t,n)}`}function co(e,t,n){const i=L(e);const s=G(t)&&!t.threadless?ye(e,t,"L"):`${i.simple?gt(e):i.feature?We(e):
 te(e,t.L)}
 ${M(e,"L")}
 ${ne(e,t,"L")}${ue(e,t)}`;return`${s}
@@ -1261,7 +1261,7 @@ Change nothing else. ${i.architecture?`Write the revised post to ${A(e,t.L,"L")}
 ds as before.`:`Work in your worktree (${t.wt}) and re-run the verification command. Write the updated final post to ${A(
 e,t.L,"L")}: complete, not a delta.`} A neutral verifier then checks each item against your new version; no further revi\
 ew follows, so this pass is your last. List every item above in \`addressed\` or \`declined\`, by its ID, with evidence for \
-each one you decline.`}function Ni(e,t,n,i){if(t.snapshotTag)return e.mode==="implement"?`${n}'s reviewed snapshot (diff\
+each one you decline.`}function Pi(e,t,n,i){if(t.snapshotTag)return e.mode==="implement"?`${n}'s reviewed snapshot (diff\
  ${e.run.room}/${t.snapshotTag}/${n}.diff; git -C ${e.run.repoRoot} show refs/council/${e.run.runId}/${n}-${t.snapshotTag}\
 :<path>)`:`${n}'s reviewed artifact ${t.artifactPost}`;const s=o=>e.mode==="implement"?`${n}'s round-${o} version (diff ${e.
 run.room}/r${o}/${n}.diff; checkout: \`${e.cli} materialize --run-dir ${B(e.run.runDir)} --seat ${n} --label r${o}\`)`:`${n}\
@@ -1277,13 +1277,13 @@ fore the change that the task didn't ask to change (a regression test); refuted 
 uires. An auditor's test is meant to fail when it demonstrates a bug, so rule on what it asserts, not on whether it pass\
 es.`);else if(t.test)o.push(`Is this a valid test? Read ${e.run.room}/tests/${s.id}/. Verified if it pins down behaviour\
  the task and acceptance criteria actually require and its command runs it; refuted if it asserts behaviour the task doe\
-sn't require or contradicts.`);if(t.validity)o.push(`Is it true? Judge it against ${Ni(e,s,s.target,i)}.`);if(t.fixed)o.
+sn't require or contradicts.`);if(t.validity)o.push(`Is it true? Judge it against ${Pi(e,s,s.target,i)}.`);if(t.fixed)o.
 push(`fixed: is the defect still present in ${n}'s current version?${t.validity?"":' Its validity was already ruled, so \
 give verdict "n/a".'}`);if(t.challenges.length){o.push(`It has been challenged; weigh these before ruling:
-${t.challenges.map(r=>`    - ${r.by}: ${N(r.reason,400)}${r.evidence?` (evidence: ${N(r.evidence,300)})`:""}`).join("\n")}`)}
-return`- [${s.id}] ${li(e,s)}: "${N(s.statement,600)}"`+(s.evidence?`
-  Evidence cited: ${N(s.evidence,600)}`:"")+(t.validity&&s.status!=="open"&&s.status!=="judgment"?`
-  Earlier ruling: ${s.status}${s.note?` (${N(s.note,300)})`:""}`:"")+`
+${t.challenges.map(r=>`    - ${r.by}: ${P(r.reason,400)}${r.evidence?` (evidence: ${P(r.evidence,300)})`:""}`).join("\n")}`)}
+return`- [${s.id}] ${li(e,s)}: "${P(s.statement,600)}"`+(s.evidence?`
+  Evidence cited: ${P(s.evidence,600)}`:"")+(t.validity&&s.status!=="open"&&s.status!=="judgment"?`
+  Earlier ruling: ${s.status}${s.note?` (${P(s.note,300)})`:""}`:"")+`
   To decide: ${o.join(" ")}`}function on(e,t){if(t===0)return null;if(typeof t==="number")return`r${t-1}`;if(_(t))return _(
 t)>1?j(`K${_(t)-1}`):null;return t==="F"?`r${e.lastRound}`:t==="G"?"final":t==="H"?e.auditedTag:t==="I"?j("H"):t==="L"?j(
 "I"):null}function fo(e,t,n,i){const s=Ee(e,t);const o=j(n);const r=on(e,n);const d=ee(e).map(m=>m.id);const l=n==="H"||
@@ -1378,12 +1378,12 @@ judicator verifies it.
 # Disputed claims
 
 ${n.map(i=>{const s=e.challenges.filter(o=>o.claim===i.id&&o.round===t);return`## [${i.id}] ${li(e,i)}
-Claim: ${N(i.statement,800)}
-Evidence cited: ${N(i.evidence,600)||"(none)"}
-Judge it against: ${Ni(e,i,i.kind==="finding"?i.target:i.author,-1)}
-Earlier ruling: ${i.status}${i.note?` (${N(i.note,400)})`:""}
+Claim: ${P(i.statement,800)}
+Evidence cited: ${P(i.evidence,600)||"(none)"}
+Judge it against: ${Pi(e,i,i.kind==="finding"?i.target:i.author,-1)}
+Earlier ruling: ${i.status}${i.note?` (${P(i.note,400)})`:""}
 ${s.length?`Challenges:
-${s.map(o=>`- ${o.by}: ${N(o.reason,600)}${o.evidence?` (evidence: ${N(o.evidence,400)})`:""}`).join("\n")}`:U(i.author)?
+${s.map(o=>`- ${o.by}: ${P(o.reason,600)}${o.evidence?` (evidence: ${P(o.evidence,400)})`:""}`).join("\n")}`:U(i.author)?
 L(e).architecture?"Raised by an independent reviewer of the milestone plan; nobody has ruled on it yet.":"Raised by an i\
 ndependent auditor of the final version; nobody has ruled on it yet.":"Raised as an objection at ratification; nobody ha\
 s ruled on it yet."}`}).join("\n\n")}
@@ -1479,8 +1479,8 @@ When the work would end with a change someone commits, choose implement.
 `}
 ## Step 2 — create the run
 Run: ${e.cli} init --repo ${e.raw.repo?R(e.raw.repo):'"$PWD"'} --seats ${t}${d.factory?" --factory":""}${Wt(e)?` --run-i\
-d ${R(Wt(e))}`:""}${r?" --started-at <the time you read before you started>":""}${e.plan.map(c=>` --ref ${R(c)}`).join("")}${Ne(
-e)?` --ref ${R(Ne(e))}`:""} followed by --ref <path> for each other document from step 1
+d ${R(Wt(e))}`:""}${r?" --started-at <the time you read before you started>":""}${e.plan.map(c=>` --ref ${R(c)}`).join("")}${Pe(
+e)?` --ref ${R(Pe(e))}`:""} followed by --ref <path> for each other document from step 1
 ${e.host!=="codex"?`Make it one Bash call with timeout 600000 and dangerouslyDisableSandbox: true: init can take several\
  minutes on a large repository, and it creates git worktrees, which the Bash sandbox blocks: it refuses to write the rep\
 ository's worktree records (".git/worktrees/…: Operation not permitted").
@@ -1590,7 +1590,7 @@ error "relay: " followed by the tool's message.
 
 =====BEGIN PAYLOAD ${r}=====
 ${o}
-=====END PAYLOAD ${r}=====`}function Y(e,t){const n=e.pos[t];const i=[];if(e.mode==="implement"){i.push(!n.suite?"suite \
+=====END PAYLOAD ${r}=====`}function K(e,t){const n=e.pos[t];const i=[];if(e.mode==="implement"){i.push(!n.suite?"suite \
 not measured":!n.suite.ran?"no suite":n.suite.passed?"suite PASS":"suite FAIL");const o=en(e,t);if(!e.build||o.total)i.push(
 `published tests ${o.pass}/${o.total}`)}i.push(`criteria ${yi(e,n.criteria)}`);const s=e.ledger.filter(o=>q(e,o)&&o.target===
 t);i.push(s.length?`still-standing findings: ${s.map(o=>o.id).join(", ")}`:"no standing findings");return i.join(" · ")}
@@ -1602,173 +1602,173 @@ r.suite&&!r.suite.passed){if(e.baselineOk)l.push("the verification command fails
  verification command fails, as it already did at baseline")}if(u&&e.mode==="implement"&&d.measured&&r.suite&&r.suite.passed&&
 r.suite.scratchFailed){c.push("the verification command passed only in the author's worktree; the snapshot itself failed\
  it in a clean checkout, so it needs an ignored input (a local .env or config file) that must be reproduced before the s\
-napshot can be called passing")}if(u){const v=(r.criteria||[]).filter(K=>K.status==="unmet").map(K=>K.criterion);if(v.length)
-l.push(`criteria unmet: ${v.join(", ")}`);const G=L(e).factory?(r.criteria||[]).filter(K=>K.status==="partial").map(K=>K.
-criterion):[];if(G.length&&e.mode==="implement"&&e.verify&&!d.measured)c.push(`criteria partial on an unmeasured version\
-: ${G.join(", ")}`);else if(G.length)l.push(`criteria partial: ${G.join(", ")}`)}const h=e.ledger.filter(v=>v.author===t&&
-v.round===n&&v.kind==="verification"&&v.status==="fabricated");if(h.length)l.push(`fabricated verification claim ${h.map(
-v=>v.id).join(", ")}`);if(e.mode==="implement"){const v=ee(e).filter(G=>e.testResults[G.id]&&e.testResults[G.id][t]&&e.testResults[G.
-id][t]!=="pass");if(v.length)l.push(`published tests not passing: ${v.map(G=>G.id).join(", ")}`)}const m=v=>v.severity===
-"blocker"||v.severity==="major";const w=e.ledger.filter(v=>q(e,v)&&v.target===t&&m(v));const g=w.filter(v=>v.status==="v\
-erified");const f=w.filter(v=>v.status==="unresolved");if(g.length)l.push(`standing ${g.map(v=>`${v.severity} ${v.id}`).
-join(", ")}`);if(f.length)c.push(`unresolved ${f.map(v=>`${v.severity} ${v.id}`).join(", ")}`);const p=e.ledger.filter(v=>v.
-target===t&&v.kind==="finding"&&m(v)&&v.ruledBy==="panel (one adjudicator)"&&!v.fixed);if(p.length)c.push(`ruled by one \
-adjudicator only: ${p.map(v=>v.id).join(", ")}`);const $=i.filter((v,G)=>!s[G]).map(v=>v.L);if($.length)c.push(`no ratif\
-ication review from ${$.join(", ")}`);c.push(...o);const x=l.length?"blocked":c.length?"incomplete":"ready";return{state:x,
-blocked:l,incomplete:c}}function Bi(e,t,n){const i=[];if(Ne(e)&&!e.refs.some(u=>$n(e,u)))i.push("the goal brief snapshot");
-const s=String(e.raw.verify||"").trim();const o=String(n||"").trim();if(s&&o!==s)i.push(`the verification command \`${y(
-s,200)}\` (setup returned ${o?`\`${y(o,200)}\``:"none"})`);const r=Array.isArray(e.raw.criteria)?e.raw.criteria:[];const d=u=>String(
-u||"").toLowerCase().replace(/\s+/g," ").trim().replace(/^c\d+\s*[:.)\]-]\s*/,"").replace(/[.;:,!]+$/,"");const l=new Set(
-(e.pair?.decisions||[]).flatMap(u=>u.kind==="criterion"?[u.about]:u.kind==="setup"||u.kind==="spec"?[u.about,...`${u.question}\
- ${u.answer}`.match(/\bC\d+\b/g)||[]]:[]));const c=new Set;r.forEach((u,h)=>{const m=d(u);if(!m||l.has(`C${h+1}`))return;
-const w=(t||[]).findIndex((g,f)=>!c.has(f)&&g&&d(g.text).includes(m));if(w>=0)c.add(w);else i.push(`supplied criterion ${h+
-1} ("${y(u,200)}")`)});return i}const Se=e=>e.state==="ready"?"ready: the final version was checked and nothing known st\
-ands against it":`${e.state}: ${[...e.blocked,...e.incomplete].join("; ")}`;function wo(e,t,n,i){const s=new Map;const o=r=>{
-if(!s.has(r.id))s.set(r.id,{c:r,validity:false,fixed:false,test:false,challenges:[]});return s.get(r.id)};for(const r of e.
-ledger){if(r.withdrawn)continue;if(r.author===t&&r.round===n&&(r.kind==="fact"||r.kind==="verification"))o(r).validity=true;
-if(r.author===t&&r.round===n&&r.kind==="test")o(r).test=true;if(r.kind==="finding"&&!r.judgment&&r.target===t&&r.round===
-n){const d=o(r);d.validity=true;d.fixed=true}if(q(e,r)&&r.target===t&&r.round!==n)o(r).fixed=true}for(const r of i){const d=e.
-byId[r];const l=o(d);if(d.kind==="test")l.test=true;else l.validity=true;l.challenges=e.challenges.filter(c=>c.claim===r&&
-c.round===n)}return[...s.values()]}function we(e,t,n,i){const s=new Set(e.criteria.map(l=>l.id));const o=(i||[]).filter(
-l=>l&&l.statement);const r=l=>(String(l.criterion||"").match(/C\d+/g)||[]).some(c=>s.has(c));const d=o.filter(l=>l.kind===
-"verification"||!s.size||r(l));if(d.length<o.length)e.notes.push(`${t} made ${k(o.length-d.length,"fact claim")} in ${j(
-n)} that named no acceptance criterion; not recorded.`);if(d.length>mt)e.notes.push(`${t} made ${d.length} claims in ${j(
-n)}; only the first ${mt} were recorded.`);for(const l of d.slice(0,mt)){Oe(e,{round:n,author:t,kind:l.kind==="verificat\
-ion"?"verification":"fact",target:t,statement:l.statement,evidence:l.evidence,criterion:String(l.criterion||"").trim()})}}
-function qi(e,t,n,i){if(e.mode!=="implement")return;const s=new RegExp(`^T${n}${t}\\d+$`);for(const o of(i||[]).slice(0,
-10)){if(!o||!o.id)continue;if(!s.test(o.id)||e.byId[o.id]){e.notes.push(`Ignored test '${o.id}' from ${t}: bad or duplic\
-ate ID.`);continue}Oe(e,{id:o.id,round:n,author:t,kind:"test",target:t,statement:o.purpose,evidence:o.command})}}function Mi(e,t,n,i){
-for(const s of(i||[]).slice(0,5)){if(s&&s.question)e.pendingQ.push({round:n,L:t,question:s.question,assumption:s.assumption||
-""})}}function je(e,t,n,i){if(!J(t)&&i&&i.notes)e.seatNotes[t.L]={round:n,text:N(String(i.notes).trim(),gr)}}function et(e,t,n){
-for(const i of(n.declined||[]).slice(0,12))if(i&&i.ref)e.declined.push({round:t,ref:String(i.ref),why:i.why||""})}function Hi(e,t,n){
-e.pos[t.L]={round:0,summary:n.summary||"",opening:n.summary||"",post:A(e,t.L,0),confidence:n.confidence,stats:null,diffPath:null,
-statPath:null,delta:null,deltaPath:null,deltaRound:null,postWords:null,suite:null,criteria:null,gated:false,gateReasons:[]};
-je(e,t,0,n);we(e,t.L,0,n.claims);qi(e,t.L,0,n.tests);Mi(e,t.L,0,n.questions)}function $o(e,t,n,i){const s=t.L;const o=!z(
-e,s);if(!o)e.pos[s]={...e.pos[s],round:n,summary:i.summary||e.pos[s].summary,post:A(e,s,n)};je(e,t,n,i);for(const c of(i.
-findings||[]).slice(0,15)){if(!c||!c.statement||!z(e,c.target)||c.target===s)continue;Oe(e,{round:n,author:s,kind:"findi\
-ng",target:c.target,severity:Q[c.severity]?c.severity:"minor",judgment:c.kind==="judgment",statement:c.statement,evidence:c.
-evidence})}const r=[];for(const c of(i.challenges||[]).slice(0,15)){const u=c&&e.byId[P(c.claim)];if(!u||u.author===s||u.
-judgment||u.round===n||r.includes(u.id))continue;e.challenges.push({round:n,by:s,claim:u.id,reason:c.reason||"",evidence:c.
-evidence||""});r.push(u.id)}const d=[];for(const c of(i.concessions||[]).map(P)){const u=e.byId[c];if(u&&u.kind==="findi\
-ng"&&u.target===s){if(!u.conceded)u.concededIn=n;u.conceded=true;d.push(c)}}for(const c of(i.withdrawals||[]).map(P)){const u=e.
-byId[c];if(u&&u.author===s)u.withdrawn=true}const l=o?[]:(i.adopted||[]).filter(c=>c&&ge(e,c.from)&&c.from!==s&&c.idea).
-slice(0,10);for(const c of l)e.adoptions.push({round:n,by:s,from:c.from,idea:c.idea});if(!o)we(e,s,n,i.claims);qi(e,s,n,
-i.tests);Mi(e,s,n,i.questions);for(const c of(i.seconds||[]).map(P)){const u=e.questions.find(h=>h.id===c);if(u&&!u.raisedBy.
-includes(s)&&!u.seconds.includes(s))u.seconds.push(s)}_i(e,e.votes,n,s,i.vote);e.behaviour[s].turns.push({round:n,reviewing:o,
-changed:!o&&!!i.changed,note:i.changeNote||"",adopted:l.length,basis:o?[]:(i.changeBasis||[]).map(P).filter(c=>e.byId[c]),
-conceded:d,challenged:r})}function _i(e,t,n,i,s){s=s||{};t[n]=t[n]||{};if(z(e,s.ship)){t[n][i]={ship:s.ship,amendments:(s.
-amendments||[]).slice(0,8),reason:s.reason||""};if(e.approval){t[n][i].acceptable=dt((s.acceptable||[]).filter(o=>o&&z(e,
-o.seat)&&o.seat!==s.ship),o=>o.seat).map(o=>({seat:o.seat,amendments:(o.amendments||[]).slice(0,8)}))}}else if(ge(e,s.ship)){
-e.notes.push(`${i} voted for ${s.ship} in ${t===e.ballots?`the ballot after round ${n}`:`round ${n}`}, which is out of c\
-ontention; the vote was not counted.`)}}const an={verified:"verified",refuted:"refuted",fabricated:"fabricated",unverifiable:"\
-unresolved"};function vo(e,t,n,i,s){const o=e.pos[t];if(!i){o.assessment={round:n,checked:false,measured:false,missingCriteria:e.
-criteria.map(u=>u.id),missingItems:s.map(u=>u.c.id)};e.notes.push(`The check of ${t} in ${j(n)} failed; its claims stay \
-unchecked.`);return}const r=new Set((i.rulings||[]).map(u=>P(u.claim)));const d=new Set((i.criteria||[]).map(u=>u.criterion));
-o.assessment={round:n,checked:true,measured:!!(i.measured&&i.suite&&i.suite.ran),missingCriteria:e.criteria.map(u=>u.id).
-filter(u=>!d.has(u)),missingItems:s.map(u=>u.c.id).filter(u=>!r.has(u))};if(e.controls.repair&&e.mode!=="implement")o.artifactHash=
-/^\d+-[0-9a-f]{8}$/.test(i.artifactHash||"")?i.artifactHash:null;if(Number.isInteger(i.postWords)&&i.postWords>0)o.postWords=
-i.postWords;if(Number.isInteger(i.postWords)&&i.postWords>e.postWords)e.longPosts.push({turn:`${j(n)}:${t}`,words:i.postWords});
-if(e.mode==="implement"&&i.measured){o.stats={files:i.diff.files,added:i.diff.added,removed:i.diff.removed};o.tree=/^[0-9a-f]{40,64}$/.
-test(i.diff.tree||"")?{hash:i.diff.tree,round:n}:null;o.diffPath=`${e.run.room}/${j(n)}/${t}.diff`;o.statPath=`${e.run.room}\
-/${j(n)}/${t}.stat`;const u=i.delta;const h=u&&on(e,n)&&u.since===on(e,n);o.delta=h?{files:u.files,added:u.added,removed:u.
-removed}:null;o.deltaPath=h?`${e.run.room}/${j(n)}/${t}.delta.diff`:null;o.deltaRound=n;o.snapTag=j(n);o.suite={ran:i.suite.
-ran,passed:i.suite.passed,tail:i.suite.tail,...i.suite.scratchFailed===true?{scratchFailed:true}:{}};for(const m of i.crossTests||
-[]){const w=P(m.test);if(!e.byId[w])continue;e.testResults[w]=e.testResults[w]||{};e.testResults[w][t]=m.outcome}}const l=new Map(
-s.map(u=>[u.c.id,u]));for(const u of i.rulings||[]){const h=l.get(P(u.claim));if(!h)continue;const m=h.c;if((h.validity||
-h.test)&&an[u.verdict]){m.status=an[u.verdict];m.note=u.note||"";m.ruledBy="checker"}if(h.fixed&&m.kind==="finding"){if(u.
-fixed==="yes"){if(!m.fixed)m.fixedIn=n;m.fixed=true}else if(u.fixed==="no")m.fixed=false}}const c=(i.criteria||[]).filter(
-u=>e.criteria.some(h=>h.id===u.criterion));if(c.length)o.criteria=c}function dn(e,t,n){const i=e.panel.map((s,o)=>({m:s,
-r:n[o]})).filter(s=>s.r);if(!i.length){e.notes.push(`The adjudication panel failed on ${t.join(", ")}; earlier rulings s\
-tand.`);return}for(const s of t){const o=e.byId[s];const r=i.map((l,c)=>({i:c,v:(l.r.rulings||[]).find(u=>P(u.claim)===s)})).
-filter(l=>l.v);if(!r.length)continue;const d=r.map(l=>an[l.v.verdict]||"unresolved");o.status=d.every(l=>l===d[0])?d[0]:
-"unresolved";o.note=r.map(l=>`adjudicator ${l.i+1}: ${l.v.verdict}, ${y(l.v.note,200)}`).join(" | ");o.ruledBy=r.length>
-1?"panel":"panel (one adjudicator)";if(o.judgment){if(o.status==="unresolved")o.status="judgment";else{o.judgment=false;
-o.wasJudgment=true}}}}function bo(e,t,n){const i=e.pos[t];const s=[];if(e.mode==="implement"&&e.baselineOk&&i.suite&&i.suite.
-ran&&!i.suite.passed)s.push("verification command fails");const o=e.ledger.filter(r=>r.author===t&&r.round===n&&r.kind===
-"verification"&&r.status==="fabricated");if(o.length)s.push(`fabricated verification claim ${o.map(r=>r.id).join(", ")}`);
-i.gated=s.length>0;i.gateReasons=s}function Ui(e,t){const n=Ke(e);return e.questions.filter(i=>!Ye(e,i.id,t)&&Or(e,i)>=n)}
-function Gi(e){const t={};for(const n of le(e)){t[n.L]=e.ledger.filter(i=>q(e,i)&&i.target===n.L&&i.status==="verified"&&
-(i.severity==="blocker"||i.severity==="major")).map(i=>i.id)}return t}function ko(e,t,n){for(const i of O(e)){const s=e.
-behaviour[i.L];const o=s.turns.find(r=>r.round===t);if(!o)continue;if(o.changed&&!o.adopted&&(o.basis.length===0||o.basis.
-every(r=>de(e.byId[r])))){s.capitulations.push({round:t,note:o.note})}for(const r of n[i.L]||[]){const d=e.byId[r];if(!(o.
-conceded.includes(r)||o.challenged.includes(r)||o.basis.includes(r)||d.fixed)){s.ignored.push({round:t,finding:r})}}}}function Ki(e,t,n=e.
-votes){const i={};for(const[s,o]of Object.entries(n[t]||{})){if(!ge(e,s)||!z(e,o.ship)||e.pos[o.ship].gated)continue;(i[o.
-ship]=i[o.ship]||[]).push(s)}return i}function Ji(e,t){const n={};for(const i of xe(e)){const s=e.pos[i.seat];if(!z(e,i.
-seat)||s.gated||!s.tree||s.tree.round!==t)continue;(n[s.tree.hash]=n[s.tree.hash]||[]).push(i.seat)}return Object.values(
-n).filter(i=>i.length>1)}function Yi(e,t,n=e.votes){const i=Ge(e);const s=l=>!ut(e)||Xt(l.map(c=>Ee(e,c))).size>=2;const o=Ki(
-e,t,n);for(const[l,c]of Object.entries(o)){if(c.length>=i&&s(c))return{W:l,voters:c,via:"votes"}}for(const l of Ji(e,t)){
-const c=l.flatMap(m=>o[m]||[]);if(c.length<i||!s(c))continue;const u=m=>(o[m]||[]).length;const h=l.reduce((m,w)=>u(w)>u(
-m)?w:m);return{W:h,voters:c,same:l,via:"identical"}}if(!e.approval)return null;const r=Object.entries(n[t]||{}).filter(([
-l])=>ge(e,l));const d=Gi(e);for(const l of xe(e)){const c=l.seat;if(!z(e,c)||e.pos[c].gated||(d[c]||[]).length)continue;
-const u=r.filter(([,w])=>w.ship===c).map(([w])=>w);const h=r.filter(([,w])=>w.ship!==c&&(w.acceptable||[]).some(g=>g.seat===
-c)).map(([w])=>w);const m=[...u,...h];if(u.some(w=>w!==c)&&m.length>=i&&s(m))return{W:c,voters:m,first:u,via:"approval"}}
-return null}function jo(e){if(e.mode!=="implement")return null;const t=O(e);if(t.length<2)return null;if(e.verify&&!t.every(
-i=>e.pos[i.L].suite&&e.pos[i.L].suite.ran&&e.pos[i.L].suite.passed))return null;const n=Ji(e,0).find(i=>i.length===t.length);
-return n?{W:n[0],same:n}:null}function xo(e,t){const n=O(e).map(o=>e.behaviour[o.L].turns.find(r=>r.round===t)).filter(Boolean);
-if(!n.length||n.some(o=>o.changed))return false;const i=e.votes[t]||{},s=e.votes[t-1]||{};return Object.keys(i).length>0&&
-Object.keys(i).every(o=>s[o]&&s[o].ship===i[o].ship)}function To(e,t){const n=le(e).map(d=>d.L);if(!e.narrow||n.length<=
-2)return null;const i=xe(e).filter(d=>n.includes(d.seat));const s=new Set(i.slice(0,2).map(d=>d.seat));for(const d of i)
-if(d.votesFromOthers>0)s.add(d.seat);const o=[...s];for(const d of i){if(s.has(d.seat))continue;const l=e.ledger.some(c=>c.
-author===d.seat&&q(e,c)&&c.status==="verified"&&o.includes(c.target)&&(c.severity==="blocker"||c.severity==="major"));if(l)
-s.add(d.seat)}const r=i.filter(d=>!s.has(d.seat));if(!r.length)return null;e.inContention=new Set(n.filter(d=>s.has(d)));
-for(const d of r)e.dropped.push({seat:d.seat,afterRound:t,rank:i.indexOf(d)+1,of:i.length});return`round ${t}: the field\
- narrows to ${[...e.inContention].join(", ")}; ${r.map(d=>d.seat).join(", ")} now review`}function Lo(e,t){const n=e.votes[t]||
-{};return O(e).map(i=>`${i.L}→${n[i.L]?n[i.L].ship:"–"}`).join(" ")}function vt(e){return e.kind==="finding"?Q[e.severity]||
-1:e.kind==="verification"?3:e.kind==="test"?2:1}function tt(e){return e.seats.map(t=>{const n=t.L;const i=e.ledger.filter(
-p=>p.author===n&&(p.kind==="fact"||p.kind==="verification"));const s=i.filter(p=>["verified","refuted","fabricated"].includes(
-p.status));const o=i.filter(p=>p.status==="fabricated").length;const r=e.ledger.filter(p=>p.author===n&&p.kind==="findin\
-g"&&!p.judgment);const d=r.filter(p=>p.status==="verified");const l=r.filter(de);const c=dt(e.challenges.filter(p=>p.by===
-n),p=>p.claim);const u=c.filter(p=>de(e.byId[p.claim]));const h=c.filter(p=>e.byId[p.claim].status==="verified");const m=qe(
-d.map(vt))+qe(u.map(p=>vt(e.byId[p.claim])))-1.5*(qe(l.map(vt))+qe(h.map(p=>vt(e.byId[p.claim]))));const w=dt(e.adoptions.
-filter(p=>p.from===n&&p.by!==n),p=>`${p.by}|${y(p.idea,80).toLowerCase()}`);const g=e.ledger.filter(p=>p.author===n&&p.kind===
-"test");const f=e.behaviour[n];return{seat:n,model:t.name,vendor:t.vendor,active:t.active,claimsChecked:s.length,fabricated:o,
-refutedClaims:i.filter(p=>p.status==="refuted").length,hallucinationRate:s.length?Math.round(o/s.length*100)/100:0,findingsUpheld:d.
-length,findingsRefuted:l.length,findingPrecision:d.length+l.length?Math.round(d.length/(d.length+l.length)*100)/100:null,
-challengesWon:u.length,challengesLost:h.length,refutationScore:Math.round(m*10)/10,ideasAdoptedByOthers:w.length,ideasInFinal:e.
-adoptions.filter(p=>p.from===n&&(p.round==="F"||p.round==="G")).length,testsPublished:g.length,testsValid:g.filter(p=>p.
-status==="verified").length,capitulations:f.capitulations.length,ignoredFindings:f.ignored.length}})}function ln(e){const t=Object.
-keys(e.votes).map(Number).filter(n=>Object.keys(e.votes[n]).length);return t.length?Math.max(...t):null}function Ro(e){const t=Object.
-fromEntries(tt(e).map(s=>[s.seat,s]));const n=ln(e);const i=n===null?{}:e.votes[n];return O(e).map(s=>{const o=s.L,r=e.pos[o];
-const d=e.ledger.filter(u=>q(e,u)&&u.target===o);const l=en(e,o);const c=r.criteria||[];return{seat:o,out:z(e,o)?0:1,outAfter:Ue(
-e,o)?Ue(e,o).afterRound:null,gated:r.gated?1:0,gateReasons:r.gateReasons,blockers:d.filter(u=>u.severity==="blocker").length,
-majors:d.filter(u=>u.severity==="major").length,minors:d.filter(u=>u.severity==="minor").length,crossPass:l.pass,crossTotal:l.
-total,crossRate:l.total?l.pass/l.total:1,criteriaScore:qe(c.map(u=>u.status==="met"?1:u.status==="partial"?.5:0)),criteriaTotal:e.
-criteria.length,votesFromOthers:Object.entries(i).filter(([u,h])=>h.ship===o&&u!==o).length,authorHallucination:t[o].hallucinationRate,
-size:r.stats?r.stats.added+r.stats.removed:0}})}const Vi=[{key:"out",low:true,why:(e,t)=>`contention (${t.seat} had left\
- it after round ${t.outAfter})`},{key:"gated",low:true,why:(e,t)=>`the gate (${t.seat} was disqualified: ${t.gateReasons.
-join("; ")})`},{key:"blockers",low:true,why:(e,t)=>`standing blocker findings (${e.blockers} vs ${t.blockers})`},{key:"m\
-ajors",low:true,why:(e,t)=>`standing major findings (${e.majors} vs ${t.majors})`},{key:"crossRate",low:false,why:(e,t)=>`\
-published tests passed (${e.crossPass}/${e.crossTotal} vs ${t.crossPass}/${t.crossTotal})`},{key:"criteriaScore",low:false,
-why:(e,t)=>`acceptance criteria met (${e.criteriaScore} vs ${t.criteriaScore} of ${e.criteriaTotal})`},{key:"minors",low:true,
-why:(e,t)=>`standing minor findings (${e.minors} vs ${t.minors})`},{key:"votesFromOthers",low:false,why:(e,t)=>`votes fr\
-om other seats (${e.votesFromOthers} vs ${t.votesFromOthers})`},{key:"authorHallucination",low:true,why:(e,t)=>`its auth\
-or's fabrication rate (${e.authorHallucination} vs ${t.authorHallucination})`},{key:"size",low:true,why:(e,t)=>`diff siz\
-e (${e.size} vs ${t.size} lines)`}];function xe(e){return Ro(e).sort((t,n)=>{for(const i of Vi){const s=i.low?t[i.key]-n[i.
-key]:n[i.key]-t[i.key];if(s)return s}return t.seat.localeCompare(n.seat)})}function zi(e,t){const n=Vi.find(i=>e[i.key]!==
-t[i.key]);return n?`${e.seat} ranked above ${t.seat} on ${n.why(e,t)}`:`${e.seat} and ${t.seat} tied on every criterion;\
- seat order put ${e.seat} first`}function Qi(e){const t=xe(e);const n=["| Rank | Position | Gate | Standing findings (bl\
-ocker/major/minor) | Published tests | Criteria | Votes from others |"+(e.mode==="implement"?" Diff size |":""),"|---|--\
--|---|---|---|---|---|"+(e.mode==="implement"?"---|":"")];t.forEach((i,s)=>n.push(`| ${s+1} | ${i.seat} | ${i.out?`out o\
-f contention after round ${i.outAfter}`:i.gated?`OUT: ${i.gateReasons.join("; ")}`:"ok"} | ${i.blockers}/${i.majors}/${i.
-minors} | ${i.crossTotal?`${i.crossPass}/${i.crossTotal}`:"–"} | ${i.criteriaScore}/${i.criteriaTotal} | ${i.votesFromOthers}\
- |`+(e.mode==="implement"?` ${i.size} |`:"")));return n.join("\n")}function un(e){const t=["| Seat | Model | Claims chec\
-ked | Fabricated | Wrong | Findings upheld/refuted | Challenges won/lost | Refutation score | Ideas adopted (in final) |\
- Capitulations | Ignored findings |","|---|---|---|---|---|---|---|---|---|---|---|"];for(const n of tt(e)){t.push(`| ${n.
-seat} | ${n.model}${n.active?"":" (dropped)"} | ${n.claimsChecked} | ${n.fabricated} | ${n.refutedClaims} | ${n.findingsUpheld}\
-/${n.findingsRefuted} | ${n.challengesWon}/${n.challengesLost} | ${n.refutationScore} | ${n.ideasAdoptedByOthers} (${n.ideasInFinal}\
-) | ${n.capitulations} | ${n.ignoredFindings} |`)}return t.join("\n")}function cn(e,t,n,i,s){for(const r of(s.findings||
-[]).slice(0,15)){if(!r||!r.statement)continue;let d=1;while(e.byId[`${t.id}${d}`])d++;const l=Oe(e,{id:`${t.id}${d}`,round:n,
-author:t.id,kind:"finding",target:i,severity:Q[r.severity]?r.severity:"minor",judgment:r.kind==="judgment",statement:r.statement,
-evidence:r.evidence});if(/^review\d+$/.test(n)){l.snapshotTag=e.reviewedSnapshot;l.artifactPost=e.pos[i]?.post}if(Number.
-isInteger(r.milestone)&&r.milestone>0)l.milestone=r.milestone}const o=new RegExp(`^T${t.id}\\d+$`);for(const r of(n==="H"||
-/^review\d+$/.test(n))&&e.mode==="implement"?(s.tests||[]).slice(0,10):[]){if(!r||!r.id)continue;if(!o.test(r.id)||e.byId[r.
-id]){e.notes.push(`Ignored test '${r.id}' from the ${t.lens} auditor: bad or duplicate ID.`);continue}Oe(e,{id:r.id,round:n,
-author:t.id,kind:"test",target:i,statement:r.purpose,evidence:r.command})}return{summary:s.summary||"",probes:(s.probes||
-[]).filter(r=>r&&r.change).slice(0,5),...X(e)?{evidenceReview:s.evidenceReview||null}:{}}}function Xi(e,t){const n=e.ledger.
-filter(i=>i.round===t&&U(i.author)&&!i.withdrawn);return{panel:n.filter(i=>i.kind==="finding"&&Q[i.severity]>=2).map(i=>i.
-id),tests:n.filter(i=>i.kind==="test").map(i=>i.id)}}function Wi(e,t){const n=e.ledger.filter(o=>o.round==="H"&&o.kind===
-"finding"&&o.target===t&&!o.withdrawn);const i={upheld:n.filter(o=>!o.judgment&&o.status==="verified"),disputed:n.filter(
-o=>!o.judgment&&o.status==="unresolved"),failing:ee(e).filter(o=>e.testResults[o.id]&&e.testResults[o.id][t]&&e.testResults[o.
+napshot can be called passing")}if(u){const b=(r.criteria||[]).filter(v=>v.status==="unmet").map(v=>v.criterion);if(b.length)
+l.push(`criteria unmet: ${b.join(", ")}`);const V=L(e).factory||e.workflowName==="council"&&e.mode==="implement";const z=V?
+(r.criteria||[]).filter(v=>v.status==="partial").map(v=>v.criterion):[];if(z.length&&e.mode==="implement"&&e.verify&&!d.
+measured)c.push(`criteria partial on an unmeasured version: ${z.join(", ")}`);else if(z.length)l.push(`criteria partial:\
+ ${z.join(", ")}`)}const h=e.ledger.filter(b=>b.author===t&&b.round===n&&b.kind==="verification"&&b.status==="fabricated");
+if(h.length)l.push(`fabricated verification claim ${h.map(b=>b.id).join(", ")}`);if(e.mode==="implement"){const b=ee(e).
+filter(V=>e.testResults[V.id]&&e.testResults[V.id][t]&&e.testResults[V.id][t]!=="pass");if(b.length)l.push(`published te\
+sts not passing: ${b.map(V=>V.id).join(", ")}`)}const m=b=>b.severity==="blocker"||b.severity==="major";const w=e.ledger.
+filter(b=>q(e,b)&&b.target===t&&m(b));const g=w.filter(b=>b.status==="verified");const f=w.filter(b=>b.status==="unresol\
+ved");if(g.length)l.push(`standing ${g.map(b=>`${b.severity} ${b.id}`).join(", ")}`);if(f.length)c.push(`unresolved ${f.
+map(b=>`${b.severity} ${b.id}`).join(", ")}`);const p=e.ledger.filter(b=>b.target===t&&b.kind==="finding"&&m(b)&&b.ruledBy===
+"panel (one adjudicator)"&&!b.fixed);if(p.length)c.push(`ruled by one adjudicator only: ${p.map(b=>b.id).join(", ")}`);const $=i.
+filter((b,V)=>!s[V]).map(b=>b.L);if($.length)c.push(`no ratification review from ${$.join(", ")}`);c.push(...o);const x=l.
+length?"blocked":c.length?"incomplete":"ready";return{state:x,blocked:l,incomplete:c}}function Bi(e,t,n){const i=[];if(Pe(
+e)&&!e.refs.some(u=>$n(e,u)))i.push("the goal brief snapshot");const s=String(e.raw.verify||"").trim();const o=String(n||
+"").trim();if(s&&o!==s)i.push(`the verification command \`${y(s,200)}\` (setup returned ${o?`\`${y(o,200)}\``:"none"})`);
+const r=Array.isArray(e.raw.criteria)?e.raw.criteria:[];const d=u=>String(u||"").toLowerCase().replace(/\s+/g," ").trim().
+replace(/^c\d+\s*[:.)\]-]\s*/,"").replace(/[.;:,!]+$/,"");const l=new Set((e.pair?.decisions||[]).flatMap(u=>u.kind==="c\
+riterion"?[u.about]:u.kind==="setup"||u.kind==="spec"?[u.about,...`${u.question} ${u.answer}`.match(/\bC\d+\b/g)||[]]:[]));
+const c=new Set;r.forEach((u,h)=>{const m=d(u);if(!m||l.has(`C${h+1}`))return;const w=(t||[]).findIndex((g,f)=>!c.has(f)&&
+g&&d(g.text).includes(m));if(w>=0)c.add(w);else i.push(`supplied criterion ${h+1} ("${y(u,200)}")`)});return i}const Se=e=>e.
+state==="ready"?"ready: the final version was checked and nothing known stands against it":`${e.state}: ${[...e.blocked,
+...e.incomplete].join("; ")}`;function wo(e,t,n,i){const s=new Map;const o=r=>{if(!s.has(r.id))s.set(r.id,{c:r,validity:false,
+fixed:false,test:false,challenges:[]});return s.get(r.id)};for(const r of e.ledger){if(r.withdrawn)continue;if(r.author===
+t&&r.round===n&&(r.kind==="fact"||r.kind==="verification"))o(r).validity=true;if(r.author===t&&r.round===n&&r.kind==="te\
+st")o(r).test=true;if(r.kind==="finding"&&!r.judgment&&r.target===t&&r.round===n){const d=o(r);d.validity=true;d.fixed=true}
+if(q(e,r)&&r.target===t&&r.round!==n)o(r).fixed=true}for(const r of i){const d=e.byId[r];const l=o(d);if(d.kind==="test")
+l.test=true;else l.validity=true;l.challenges=e.challenges.filter(c=>c.claim===r&&c.round===n)}return[...s.values()]}function we(e,t,n,i){
+const s=new Set(e.criteria.map(l=>l.id));const o=(i||[]).filter(l=>l&&l.statement);const r=l=>(String(l.criterion||"").match(
+/C\d+/g)||[]).some(c=>s.has(c));const d=o.filter(l=>l.kind==="verification"||!s.size||r(l));if(d.length<o.length)e.notes.
+push(`${t} made ${k(o.length-d.length,"fact claim")} in ${j(n)} that named no acceptance criterion; not recorded.`);if(d.
+length>mt)e.notes.push(`${t} made ${d.length} claims in ${j(n)}; only the first ${mt} were recorded.`);for(const l of d.
+slice(0,mt)){Oe(e,{round:n,author:t,kind:l.kind==="verification"?"verification":"fact",target:t,statement:l.statement,evidence:l.
+evidence,criterion:String(l.criterion||"").trim()})}}function qi(e,t,n,i){if(e.mode!=="implement")return;const s=new RegExp(
+`^T${n}${t}\\d+$`);for(const o of(i||[]).slice(0,10)){if(!o||!o.id)continue;if(!s.test(o.id)||e.byId[o.id]){e.notes.push(
+`Ignored test '${o.id}' from ${t}: bad or duplicate ID.`);continue}Oe(e,{id:o.id,round:n,author:t,kind:"test",target:t,statement:o.
+purpose,evidence:o.command})}}function Mi(e,t,n,i){for(const s of(i||[]).slice(0,5)){if(s&&s.question)e.pendingQ.push({round:n,
+L:t,question:s.question,assumption:s.assumption||""})}}function je(e,t,n,i){if(!G(t)&&i&&i.notes)e.seatNotes[t.L]={round:n,
+text:P(String(i.notes).trim(),gr)}}function et(e,t,n){for(const i of(n.declined||[]).slice(0,12))if(i&&i.ref)e.declined.
+push({round:t,ref:String(i.ref),why:i.why||""})}function Hi(e,t,n){e.pos[t.L]={round:0,summary:n.summary||"",opening:n.summary||
+"",post:A(e,t.L,0),confidence:n.confidence,stats:null,diffPath:null,statPath:null,delta:null,deltaPath:null,deltaRound:null,
+postWords:null,suite:null,criteria:null,gated:false,gateReasons:[]};je(e,t,0,n);we(e,t.L,0,n.claims);qi(e,t.L,0,n.tests);
+Mi(e,t.L,0,n.questions)}function $o(e,t,n,i){const s=t.L;const o=!Y(e,s);if(!o)e.pos[s]={...e.pos[s],round:n,summary:i.summary||
+e.pos[s].summary,post:A(e,s,n)};je(e,t,n,i);for(const c of(i.findings||[]).slice(0,15)){if(!c||!c.statement||!Y(e,c.target)||
+c.target===s)continue;Oe(e,{round:n,author:s,kind:"finding",target:c.target,severity:Q[c.severity]?c.severity:"minor",judgment:c.
+kind==="judgment",statement:c.statement,evidence:c.evidence})}const r=[];for(const c of(i.challenges||[]).slice(0,15)){const u=c&&
+e.byId[N(c.claim)];if(!u||u.author===s||u.judgment||u.round===n||r.includes(u.id))continue;e.challenges.push({round:n,by:s,
+claim:u.id,reason:c.reason||"",evidence:c.evidence||""});r.push(u.id)}const d=[];for(const c of(i.concessions||[]).map(N)){
+const u=e.byId[c];if(u&&u.kind==="finding"&&u.target===s){if(!u.conceded)u.concededIn=n;u.conceded=true;d.push(c)}}for(const c of(i.
+withdrawals||[]).map(N)){const u=e.byId[c];if(u&&u.author===s)u.withdrawn=true}const l=o?[]:(i.adopted||[]).filter(c=>c&&
+ge(e,c.from)&&c.from!==s&&c.idea).slice(0,10);for(const c of l)e.adoptions.push({round:n,by:s,from:c.from,idea:c.idea});
+if(!o)we(e,s,n,i.claims);qi(e,s,n,i.tests);Mi(e,s,n,i.questions);for(const c of(i.seconds||[]).map(N)){const u=e.questions.
+find(h=>h.id===c);if(u&&!u.raisedBy.includes(s)&&!u.seconds.includes(s))u.seconds.push(s)}_i(e,e.votes,n,s,i.vote);e.behaviour[s].
+turns.push({round:n,reviewing:o,changed:!o&&!!i.changed,note:i.changeNote||"",adopted:l.length,basis:o?[]:(i.changeBasis||
+[]).map(N).filter(c=>e.byId[c]),conceded:d,challenged:r})}function _i(e,t,n,i,s){s=s||{};t[n]=t[n]||{};if(Y(e,s.ship)){t[n][i]=
+{ship:s.ship,amendments:(s.amendments||[]).slice(0,8),reason:s.reason||""};if(e.approval){t[n][i].acceptable=dt((s.acceptable||
+[]).filter(o=>o&&Y(e,o.seat)&&o.seat!==s.ship),o=>o.seat).map(o=>({seat:o.seat,amendments:(o.amendments||[]).slice(0,8)}))}}else if(ge(
+e,s.ship)){e.notes.push(`${i} voted for ${s.ship} in ${t===e.ballots?`the ballot after round ${n}`:`round ${n}`}, which \
+is out of contention; the vote was not counted.`)}}const an={verified:"verified",refuted:"refuted",fabricated:"fabricate\
+d",unverifiable:"unresolved"};function vo(e,t,n,i,s){const o=e.pos[t];if(!i){o.assessment={round:n,checked:false,measured:false,
+missingCriteria:e.criteria.map(u=>u.id),missingItems:s.map(u=>u.c.id)};e.notes.push(`The check of ${t} in ${j(n)} failed\
+; its claims stay unchecked.`);return}const r=new Set((i.rulings||[]).map(u=>N(u.claim)));const d=new Set((i.criteria||[]).
+map(u=>u.criterion));o.assessment={round:n,checked:true,measured:!!(i.measured&&i.suite&&i.suite.ran),missingCriteria:e.
+criteria.map(u=>u.id).filter(u=>!d.has(u)),missingItems:s.map(u=>u.c.id).filter(u=>!r.has(u))};if(e.controls.repair&&e.mode!==
+"implement")o.artifactHash=/^\d+-[0-9a-f]{8}$/.test(i.artifactHash||"")?i.artifactHash:null;if(Number.isInteger(i.postWords)&&
+i.postWords>0)o.postWords=i.postWords;if(Number.isInteger(i.postWords)&&i.postWords>e.postWords)e.longPosts.push({turn:`${j(
+n)}:${t}`,words:i.postWords});if(e.mode==="implement"&&i.measured){o.stats={files:i.diff.files,added:i.diff.added,removed:i.
+diff.removed};o.tree=/^[0-9a-f]{40,64}$/.test(i.diff.tree||"")?{hash:i.diff.tree,round:n}:null;o.diffPath=`${e.run.room}\
+/${j(n)}/${t}.diff`;o.statPath=`${e.run.room}/${j(n)}/${t}.stat`;const u=i.delta;const h=u&&on(e,n)&&u.since===on(e,n);o.
+delta=h?{files:u.files,added:u.added,removed:u.removed}:null;o.deltaPath=h?`${e.run.room}/${j(n)}/${t}.delta.diff`:null;
+o.deltaRound=n;o.snapTag=j(n);o.suite={ran:i.suite.ran,passed:i.suite.passed,tail:i.suite.tail,...i.suite.scratchFailed===
+true?{scratchFailed:true}:{}};for(const m of i.crossTests||[]){const w=N(m.test);if(!e.byId[w])continue;e.testResults[w]=
+e.testResults[w]||{};e.testResults[w][t]=m.outcome}}const l=new Map(s.map(u=>[u.c.id,u]));for(const u of i.rulings||[]){
+const h=l.get(N(u.claim));if(!h)continue;const m=h.c;if((h.validity||h.test)&&an[u.verdict]){m.status=an[u.verdict];m.note=
+u.note||"";m.ruledBy="checker"}if(h.fixed&&m.kind==="finding"){if(u.fixed==="yes"){if(!m.fixed)m.fixedIn=n;m.fixed=true}else if(u.
+fixed==="no")m.fixed=false}}const c=(i.criteria||[]).filter(u=>e.criteria.some(h=>h.id===u.criterion));if(c.length)o.criteria=
+c}function dn(e,t,n){const i=e.panel.map((s,o)=>({m:s,r:n[o]})).filter(s=>s.r);if(!i.length){e.notes.push(`The adjudicat\
+ion panel failed on ${t.join(", ")}; earlier rulings stand.`);return}for(const s of t){const o=e.byId[s];const r=i.map((l,c)=>({
+i:c,v:(l.r.rulings||[]).find(u=>N(u.claim)===s)})).filter(l=>l.v);if(!r.length)continue;const d=r.map(l=>an[l.v.verdict]||
+"unresolved");o.status=d.every(l=>l===d[0])?d[0]:"unresolved";o.note=r.map(l=>`adjudicator ${l.i+1}: ${l.v.verdict}, ${y(
+l.v.note,200)}`).join(" | ");o.ruledBy=r.length>1?"panel":"panel (one adjudicator)";if(o.judgment){if(o.status==="unreso\
+lved")o.status="judgment";else{o.judgment=false;o.wasJudgment=true}}}}function bo(e,t,n){const i=e.pos[t];const s=[];if(e.
+mode==="implement"&&e.baselineOk&&i.suite&&i.suite.ran&&!i.suite.passed)s.push("verification command fails");const o=e.ledger.
+filter(r=>r.author===t&&r.round===n&&r.kind==="verification"&&r.status==="fabricated");if(o.length)s.push(`fabricated ve\
+rification claim ${o.map(r=>r.id).join(", ")}`);i.gated=s.length>0;i.gateReasons=s}function Ui(e,t){const n=Ke(e);return e.
+questions.filter(i=>!Ye(e,i.id,t)&&Or(e,i)>=n)}function Gi(e){const t={};for(const n of le(e)){t[n.L]=e.ledger.filter(i=>q(
+e,i)&&i.target===n.L&&i.status==="verified"&&(i.severity==="blocker"||i.severity==="major")).map(i=>i.id)}return t}function ko(e,t,n){
+for(const i of O(e)){const s=e.behaviour[i.L];const o=s.turns.find(r=>r.round===t);if(!o)continue;if(o.changed&&!o.adopted&&
+(o.basis.length===0||o.basis.every(r=>de(e.byId[r])))){s.capitulations.push({round:t,note:o.note})}for(const r of n[i.L]||
+[]){const d=e.byId[r];if(!(o.conceded.includes(r)||o.challenged.includes(r)||o.basis.includes(r)||d.fixed)){s.ignored.push(
+{round:t,finding:r})}}}}function Ki(e,t,n=e.votes){const i={};for(const[s,o]of Object.entries(n[t]||{})){if(!ge(e,s)||!Y(
+e,o.ship)||e.pos[o.ship].gated)continue;(i[o.ship]=i[o.ship]||[]).push(s)}return i}function Ji(e,t){const n={};for(const i of xe(
+e)){const s=e.pos[i.seat];if(!Y(e,i.seat)||s.gated||!s.tree||s.tree.round!==t)continue;(n[s.tree.hash]=n[s.tree.hash]||[]).
+push(i.seat)}return Object.values(n).filter(i=>i.length>1)}function Yi(e,t,n=e.votes){const i=Ge(e);const s=l=>!ut(e)||Xt(
+l.map(c=>Ee(e,c))).size>=2;const o=Ki(e,t,n);for(const[l,c]of Object.entries(o)){if(c.length>=i&&s(c))return{W:l,voters:c,
+via:"votes"}}for(const l of Ji(e,t)){const c=l.flatMap(m=>o[m]||[]);if(c.length<i||!s(c))continue;const u=m=>(o[m]||[]).
+length;const h=l.reduce((m,w)=>u(w)>u(m)?w:m);return{W:h,voters:c,same:l,via:"identical"}}if(!e.approval)return null;const r=Object.
+entries(n[t]||{}).filter(([l])=>ge(e,l));const d=Gi(e);for(const l of xe(e)){const c=l.seat;if(!Y(e,c)||e.pos[c].gated||
+(d[c]||[]).length)continue;const u=r.filter(([,w])=>w.ship===c).map(([w])=>w);const h=r.filter(([,w])=>w.ship!==c&&(w.acceptable||
+[]).some(g=>g.seat===c)).map(([w])=>w);const m=[...u,...h];if(u.some(w=>w!==c)&&m.length>=i&&s(m))return{W:c,voters:m,first:u,
+via:"approval"}}return null}function jo(e){if(e.mode!=="implement")return null;const t=O(e);if(t.length<2)return null;if(e.
+verify&&!t.every(i=>e.pos[i.L].suite&&e.pos[i.L].suite.ran&&e.pos[i.L].suite.passed))return null;const n=Ji(e,0).find(i=>i.
+length===t.length);return n?{W:n[0],same:n}:null}function xo(e,t){const n=O(e).map(o=>e.behaviour[o.L].turns.find(r=>r.round===
+t)).filter(Boolean);if(!n.length||n.some(o=>o.changed))return false;const i=e.votes[t]||{},s=e.votes[t-1]||{};return Object.
+keys(i).length>0&&Object.keys(i).every(o=>s[o]&&s[o].ship===i[o].ship)}function To(e,t){const n=le(e).map(d=>d.L);if(!e.
+narrow||n.length<=2)return null;const i=xe(e).filter(d=>n.includes(d.seat));const s=new Set(i.slice(0,2).map(d=>d.seat));
+for(const d of i)if(d.votesFromOthers>0)s.add(d.seat);const o=[...s];for(const d of i){if(s.has(d.seat))continue;const l=e.
+ledger.some(c=>c.author===d.seat&&q(e,c)&&c.status==="verified"&&o.includes(c.target)&&(c.severity==="blocker"||c.severity===
+"major"));if(l)s.add(d.seat)}const r=i.filter(d=>!s.has(d.seat));if(!r.length)return null;e.inContention=new Set(n.filter(
+d=>s.has(d)));for(const d of r)e.dropped.push({seat:d.seat,afterRound:t,rank:i.indexOf(d)+1,of:i.length});return`round ${t}\
+: the field narrows to ${[...e.inContention].join(", ")}; ${r.map(d=>d.seat).join(", ")} now review`}function Lo(e,t){const n=e.
+votes[t]||{};return O(e).map(i=>`${i.L}→${n[i.L]?n[i.L].ship:"–"}`).join(" ")}function vt(e){return e.kind==="findin\
+g"?Q[e.severity]||1:e.kind==="verification"?3:e.kind==="test"?2:1}function tt(e){return e.seats.map(t=>{const n=t.L;const i=e.
+ledger.filter(p=>p.author===n&&(p.kind==="fact"||p.kind==="verification"));const s=i.filter(p=>["verified","refuted","fa\
+bricated"].includes(p.status));const o=i.filter(p=>p.status==="fabricated").length;const r=e.ledger.filter(p=>p.author===
+n&&p.kind==="finding"&&!p.judgment);const d=r.filter(p=>p.status==="verified");const l=r.filter(de);const c=dt(e.challenges.
+filter(p=>p.by===n),p=>p.claim);const u=c.filter(p=>de(e.byId[p.claim]));const h=c.filter(p=>e.byId[p.claim].status==="v\
+erified");const m=qe(d.map(vt))+qe(u.map(p=>vt(e.byId[p.claim])))-1.5*(qe(l.map(vt))+qe(h.map(p=>vt(e.byId[p.claim]))));
+const w=dt(e.adoptions.filter(p=>p.from===n&&p.by!==n),p=>`${p.by}|${y(p.idea,80).toLowerCase()}`);const g=e.ledger.filter(
+p=>p.author===n&&p.kind==="test");const f=e.behaviour[n];return{seat:n,model:t.name,vendor:t.vendor,active:t.active,claimsChecked:s.
+length,fabricated:o,refutedClaims:i.filter(p=>p.status==="refuted").length,hallucinationRate:s.length?Math.round(o/s.length*
+100)/100:0,findingsUpheld:d.length,findingsRefuted:l.length,findingPrecision:d.length+l.length?Math.round(d.length/(d.length+
+l.length)*100)/100:null,challengesWon:u.length,challengesLost:h.length,refutationScore:Math.round(m*10)/10,ideasAdoptedByOthers:w.
+length,ideasInFinal:e.adoptions.filter(p=>p.from===n&&(p.round==="F"||p.round==="G")).length,testsPublished:g.length,testsValid:g.
+filter(p=>p.status==="verified").length,capitulations:f.capitulations.length,ignoredFindings:f.ignored.length}})}function ln(e){
+const t=Object.keys(e.votes).map(Number).filter(n=>Object.keys(e.votes[n]).length);return t.length?Math.max(...t):null}function Ro(e){
+const t=Object.fromEntries(tt(e).map(s=>[s.seat,s]));const n=ln(e);const i=n===null?{}:e.votes[n];return O(e).map(s=>{const o=s.
+L,r=e.pos[o];const d=e.ledger.filter(u=>q(e,u)&&u.target===o);const l=en(e,o);const c=r.criteria||[];return{seat:o,out:Y(
+e,o)?0:1,outAfter:Ue(e,o)?Ue(e,o).afterRound:null,gated:r.gated?1:0,gateReasons:r.gateReasons,blockers:d.filter(u=>u.severity===
+"blocker").length,majors:d.filter(u=>u.severity==="major").length,minors:d.filter(u=>u.severity==="minor").length,crossPass:l.
+pass,crossTotal:l.total,crossRate:l.total?l.pass/l.total:1,criteriaScore:qe(c.map(u=>u.status==="met"?1:u.status==="part\
+ial"?.5:0)),criteriaTotal:e.criteria.length,votesFromOthers:Object.entries(i).filter(([u,h])=>h.ship===o&&u!==o).length,
+authorHallucination:t[o].hallucinationRate,size:r.stats?r.stats.added+r.stats.removed:0}})}const Vi=[{key:"out",low:true,
+why:(e,t)=>`contention (${t.seat} had left it after round ${t.outAfter})`},{key:"gated",low:true,why:(e,t)=>`the gate (${t.
+seat} was disqualified: ${t.gateReasons.join("; ")})`},{key:"blockers",low:true,why:(e,t)=>`standing blocker findings (${e.
+blockers} vs ${t.blockers})`},{key:"majors",low:true,why:(e,t)=>`standing major findings (${e.majors} vs ${t.majors})`},
+{key:"crossRate",low:false,why:(e,t)=>`published tests passed (${e.crossPass}/${e.crossTotal} vs ${t.crossPass}/${t.crossTotal}\
+)`},{key:"criteriaScore",low:false,why:(e,t)=>`acceptance criteria met (${e.criteriaScore} vs ${t.criteriaScore} of ${e.
+criteriaTotal})`},{key:"minors",low:true,why:(e,t)=>`standing minor findings (${e.minors} vs ${t.minors})`},{key:"votesF\
+romOthers",low:false,why:(e,t)=>`votes from other seats (${e.votesFromOthers} vs ${t.votesFromOthers})`},{key:"authorHal\
+lucination",low:true,why:(e,t)=>`its author's fabrication rate (${e.authorHallucination} vs ${t.authorHallucination})`},
+{key:"size",low:true,why:(e,t)=>`diff size (${e.size} vs ${t.size} lines)`}];function xe(e){return Ro(e).sort((t,n)=>{for(const i of Vi){
+const s=i.low?t[i.key]-n[i.key]:n[i.key]-t[i.key];if(s)return s}return t.seat.localeCompare(n.seat)})}function zi(e,t){const n=Vi.
+find(i=>e[i.key]!==t[i.key]);return n?`${e.seat} ranked above ${t.seat} on ${n.why(e,t)}`:`${e.seat} and ${t.seat} tied \
+on every criterion; seat order put ${e.seat} first`}function Qi(e){const t=xe(e);const n=["| Rank | Position | Gate | St\
+anding findings (blocker/major/minor) | Published tests | Criteria | Votes from others |"+(e.mode==="implement"?" Diff s\
+ize |":""),"|---|---|---|---|---|---|---|"+(e.mode==="implement"?"---|":"")];t.forEach((i,s)=>n.push(`| ${s+1} | ${i.seat}\
+ | ${i.out?`out of contention after round ${i.outAfter}`:i.gated?`OUT: ${i.gateReasons.join("; ")}`:"ok"} | ${i.blockers}\
+/${i.majors}/${i.minors} | ${i.crossTotal?`${i.crossPass}/${i.crossTotal}`:"–"} | ${i.criteriaScore}/${i.criteriaTotal}\
+ | ${i.votesFromOthers} |`+(e.mode==="implement"?` ${i.size} |`:"")));return n.join("\n")}function un(e){const t=["| Sea\
+t | Model | Claims checked | Fabricated | Wrong | Findings upheld/refuted | Challenges won/lost | Refutation score | Ide\
+as adopted (in final) | Capitulations | Ignored findings |","|---|---|---|---|---|---|---|---|---|---|---|"];for(const n of tt(
+e)){t.push(`| ${n.seat} | ${n.model}${n.active?"":" (dropped)"} | ${n.claimsChecked} | ${n.fabricated} | ${n.refutedClaims}\
+ | ${n.findingsUpheld}/${n.findingsRefuted} | ${n.challengesWon}/${n.challengesLost} | ${n.refutationScore} | ${n.ideasAdoptedByOthers}\
+ (${n.ideasInFinal}) | ${n.capitulations} | ${n.ignoredFindings} |`)}return t.join("\n")}function cn(e,t,n,i,s){for(const r of(s.
+findings||[]).slice(0,15)){if(!r||!r.statement)continue;let d=1;while(e.byId[`${t.id}${d}`])d++;const l=Oe(e,{id:`${t.id}${d}`,
+round:n,author:t.id,kind:"finding",target:i,severity:Q[r.severity]?r.severity:"minor",judgment:r.kind==="judgment",statement:r.
+statement,evidence:r.evidence});if(/^review\d+$/.test(n)){l.snapshotTag=e.reviewedSnapshot;l.artifactPost=e.pos[i]?.post}
+if(Number.isInteger(r.milestone)&&r.milestone>0)l.milestone=r.milestone}const o=new RegExp(`^T${t.id}\\d+$`);for(const r of(n===
+"H"||/^review\d+$/.test(n))&&e.mode==="implement"?(s.tests||[]).slice(0,10):[]){if(!r||!r.id)continue;if(!o.test(r.id)||
+e.byId[r.id]){e.notes.push(`Ignored test '${r.id}' from the ${t.lens} auditor: bad or duplicate ID.`);continue}Oe(e,{id:r.
+id,round:n,author:t.id,kind:"test",target:i,statement:r.purpose,evidence:r.command})}return{summary:s.summary||"",probes:(s.
+probes||[]).filter(r=>r&&r.change).slice(0,5),...X(e)?{evidenceReview:s.evidenceReview||null}:{}}}function Xi(e,t){const n=e.
+ledger.filter(i=>i.round===t&&U(i.author)&&!i.withdrawn);return{panel:n.filter(i=>i.kind==="finding"&&Q[i.severity]>=2).
+map(i=>i.id),tests:n.filter(i=>i.kind==="test").map(i=>i.id)}}function Wi(e,t){const n=e.ledger.filter(o=>o.round==="H"&&
+o.kind==="finding"&&o.target===t&&!o.withdrawn);const i={upheld:n.filter(o=>!o.judgment&&o.status==="verified"),disputed:n.
+filter(o=>!o.judgment&&o.status==="unresolved"),failing:ee(e).filter(o=>e.testResults[o.id]&&e.testResults[o.id][t]&&e.testResults[o.
 id][t]!=="pass"),suggestions:n.filter(o=>o.judgment)};const s=e.pos[t];i.suite=(e.tier==="simple"||e.tier==="feature")&&
 e.mode==="implement"&&e.baselineOk&&s&&s.suite&&s.suite.ran&&!s.suite.passed?s.suite.tail||"no output":"";i.needed=i.upheld.
 length+i.disputed.length+i.failing.length>0||!!i.suite;return i}function Io(e,t,n){for(const i of(n.findings||[]).slice(
@@ -1778,7 +1778,7 @@ i.statement),evidence:String(i.evidence||""),change:String(i.change||""),reading
 "string"&&s.trim()).slice(0,4),status:"open",note:""})}e.spec.reviews[t.lens]={summary:String(n.summary||"")}}function Ao(e,t){
 const n=e.panel.map((i,s)=>t[s]).filter(Boolean);if(!n.length){e.notes.push("The adjudication panel failed on the spec r\
 eview's findings; the criteria stand as setup wrote them.");for(const i of e.spec.findings)i.status="unruled";return}for(const i of e.
-spec.findings){const s=n.map((r,d)=>({i:d,v:(r.rulings||[]).find(l=>P(l.finding)===i.id)})).filter(r=>r.v&&["accept","de\
+spec.findings){const s=n.map((r,d)=>({i:d,v:(r.rulings||[]).find(l=>N(l.finding)===i.id)})).filter(r=>r.v&&["accept","de\
 cision","reject"].includes(r.v.verdict));if(!s.length){i.status="unruled";continue}const o=s.map(r=>r.v.verdict);i.status=
 o.every(r=>r==="accept")?"accepted":o.every(r=>r==="reject")?"rejected":o.includes("decision")?"decision":"disputed";i.note=
 s.map(r=>`adjudicator ${r.i+1}: ${r.v.verdict}, ${y(r.v.note,200)}`).join(" | ")}}function Do(e){const t=e.spec.findings.
@@ -1787,11 +1787,11 @@ s=>s.id===i.id));return{todo:t,open:n}}function Co(e,t,n){const i=(t.criteria||[
 l.id),text:String(l.text)}));if(!i.length){e.notes.push("The spec amendment returned no criteria; setup's criteria stand\
 .");return false}e.spec.before={criteria:e.criteria,verify:e.verify};e.criteria=i;const s=String(t.verify||"").trim();if(s!==
 e.verify){e.verify=s;e.baselineOk=e.mode!=="implement"||!s||!!t.baselinePasses;e.baselineNote=e.baselineOk?"":y(t.baselineNote,
-300)||"no reason given"}const o=new Set(n.map(l=>l.id));e.spec.applied=(t.applied||[]).filter(l=>l&&o.has(P(l.finding))).
-map(l=>({id:P(l.finding),change:String(l.change||"")}));const r=new Set(e.clarifications.map(l=>l.id));e.spec.answered=n.
-filter(l=>l.status==="decision"&&r.has(l.id)).map(l=>l.id);e.spec.assumptions=(t.assumptions||[]).filter(l=>l&&o.has(P(l.
-finding))&&!r.has(P(l.finding))&&l.chosen).map(l=>({id:P(l.finding),question:String(l.question||e.spec.findings.find(c=>c.
-id===P(l.finding)).statement),chosen:String(l.chosen),alternative:String(l.alternative||""),impact:String(l.impact||"")}));
+300)||"no reason given"}const o=new Set(n.map(l=>l.id));e.spec.applied=(t.applied||[]).filter(l=>l&&o.has(N(l.finding))).
+map(l=>({id:N(l.finding),change:String(l.change||"")}));const r=new Set(e.clarifications.map(l=>l.id));e.spec.answered=n.
+filter(l=>l.status==="decision"&&r.has(l.id)).map(l=>l.id);e.spec.assumptions=(t.assumptions||[]).filter(l=>l&&o.has(N(l.
+finding))&&!r.has(N(l.finding))&&l.chosen).map(l=>({id:N(l.finding),question:String(l.question||e.spec.findings.find(c=>c.
+id===N(l.finding)).statement),chosen:String(l.chosen),alternative:String(l.alternative||""),impact:String(l.impact||"")}));
 const d=n.filter(l=>l.status==="decision"&&!r.has(l.id)&&!e.spec.assumptions.some(c=>c.id===l.id));if(d.length)e.notes.push(
 `The spec amendment recorded no assumption for ${d.map(l=>l.id).join(", ")}.`);return true}function Eo(e,t){return{version:1,
 executor:t?.executor||null,evaluator:t?.evaluator||null,invocation:t?.invocation||null,candidate:t?.candidate||null,inputs:t?.
@@ -1817,7 +1817,7 @@ final version");if(o.length)s.push(`  - Outcome: ${o.join("; ")}`);return s.join
 if(!n.length)return"- No findings were filed and no claims were disputed.";const i=n.slice(0,Zi);const s=n.slice(Zi);const o=i.
 map(r=>Oo(e,r,t));if(s.length){const r=s.filter(d=>d.c.kind==="finding"&&d.c.severity==="minor").length;o.push(`- … and ${k(
 s.length,"smaller point")} not listed${r?` (${r} of them minor findings)`:""}; the full ledger is in the room.`)}return o.
-join("\n")}function Po(e,t){const n=[];if(t.gated)n.push(`disqualified: ${t.gateReasons.join("; ")}`);n.push(`standing f\
+join("\n")}function No(e,t){const n=[];if(t.gated)n.push(`disqualified: ${t.gateReasons.join("; ")}`);n.push(`standing f\
 indings ${t.blockers} blocker / ${t.majors} major / ${t.minors} minor`);if(e.mode==="implement"&&!e.build)n.push(`publis\
 hed tests ${t.crossTotal?`${t.crossPass}/${t.crossTotal}`:"none"}`);n.push(`criteria ${t.criteriaScore}/${t.criteriaTotal}`);
 return n.join(" · ")}function xt(e,t,n){const i=ln(e);const s=i===null?{}:e.votes[i];return e.seats.map(o=>{const r=e.pos[o.
@@ -1840,7 +1840,7 @@ const m=Object.entries(e.votes[r]||{});d.push(`votes ${m.map(([f,p])=>`${f}→${
 const w=Object.entries(e.ballots[r]||{});if(w.length)d.push(`ballot after the checks ${w.map(([f,p])=>`${f}→${p.ship}`).
 join(", ")}`);const g=e.dropped.filter(f=>f.afterRound===r);if(n&&n.round===r)d.push(n.text);else if(g.length)d.push(`no\
  consensus, so the field narrowed: ${g.map(f=>`${f.seat} (ranked ${f.rank} of ${f.of})`).join(", ")} left contention`);else
-d.push("no consensus");i.push(`- **Round ${r}:** ${d.map(Ae).join(". ")}.`)}return i.join("\n")}function No(e){return e.
+d.push("no consensus");i.push(`- **Round ${r}:** ${d.map(Ae).join(". ")}.`)}return i.join("\n")}function Po(e){return e.
 story?.length?`
 
 ### How the run went
@@ -1851,7 +1851,7 @@ ${e.story.map((t,n)=>`${n+1}. ${t}`).join("\n")}`:""}function nt(e){if(!e.notes.
 
 ${e.notes.slice(0,12).map(t=>`- ${y(t,300)}`).join("\n")}`+(e.notes.length>12?`
 - … ${e.notes.length-12} more in \`notes\``:"")}function Si(e,t,n,i){const s=e.declined.filter(d=>(d.round==="I"||d.round===
-"L")&&P(d.ref)===t.id&&!(d.round==="I"&&t.fixed&&t.fixedIn==="L")).at(-1);const o=(i.addressed||[]).find(d=>P(d.ref)===t.
+"L")&&N(d.ref)===t.id&&!(d.round==="I"&&t.fixed&&t.fixedIn==="L")).at(-1);const o=(i.addressed||[]).find(d=>N(d.ref)===t.
 id);const r=[];if(t.kind==="test"){const d=i.testsAtAudit[t.id],l=(e.testResults[t.id]||{})[n];r.push(t.status==="open"?
 "not ruled on":t.status==="verified"?"a valid test":kt(t,e.host==="codex"?"the independent panel":void 0));if(d)r.push(`${d}\
  on the audited version${i.fixPass&&l?`, ${l} after the fix`:""}`)}else if(t.judgment){r.push(t.ruledBy.startsWith("pane\
@@ -1949,7 +1949,7 @@ h)).join(", ")} voted to ship it (${c}).`)}else{r.push(`- No consensus after ${k
 ecard decided, and it ranked ${n.L} first.`)}if(d.length){r.push(`- Votes ${l}, with reasons:`);for(const[h,m]of d)r.push(
 `  - ${D(e,h)} → ${m.ship}: ${y(m.reason,240)||"(no reason given)"}`)}if(o===1&&i[1])r.push(`- On the scorecard, ${zi(
 s,i[1])}.`);else if(o>1)r.push(`- On the scorecard it ranked ${o} of ${i.length}: ${zi(i[0],s)}. The seats voted for ${n.
-L} anyway.`);r.push(`- Its evidence when chosen: ${Po(e,s)}.`);const u=t.kind==="consensus"?{round:t.round,text:t.via===
+L} anyway.`);r.push(`- Its evidence when chosen: ${No(e,s)}.`);const u=t.kind==="consensus"?{round:t.round,text:t.via===
 "blind"?`every version was byte-identical, so the debate was skipped and ${n.L} wrote the final version`:`consensus on ${n.
 L}${t.via==="approval"?" by approval":t.via==="identical"?` (identical to ${t.same.filter(h=>h!==n.L).join(", ")})`:""}${t.
 ballot?" in the ballot after the round":""}`}:{round:t.round,text:t.round<e.rounds?"no position or vote changed, so the \
@@ -1969,7 +1969,7 @@ gaps}:{}}:null}function Mo(e,t){const{outcome:n,W:i,rows:s}=t;const{why:o,ending
 500)}`);const c=e.adoptions.filter(w=>w.by===i.L&&(w.round==="F"||w.round==="G"));if(c.length)l.push(`- **Folded in from\
  other seats:** ${c.map(w=>`${D(e,w.from)}: ${y(w.idea,160)}`).join("; ")}`);if(e.declined.length)l.push(`- **Declined:*\
 * ${e.declined.map(w=>`${y(w.ref,80)}: ${y(w.why,160)||"no reason given"}`).join("; ")}`);l.push(`- **Neutral check of t\
-he final version:** ${Y(e,i.L)}`);if(!e.baselineOk)l.push(`- **Baseline:** the verification command already failed befor\
+he final version:** ${K(e,i.L)}`);if(!e.baselineOk)l.push(`- **Baseline:** the verification command already failed befor\
 e any change, so a failing suite didn't disqualify positions: ${e.baselineNote}`);const u=t.raters.filter(w=>!t.endorsements.
 includes(w.L));l.push(`- **Ratification:** ${t.endorsements.length?`endorsed by ${t.endorsements.map(w=>D(e,w)).join(", ")}`:
 "no endorsements"}`+(u.length?`; not endorsed by ${u.map(w=>{const g=t.reviewNotes.find(f=>f.seat===w.L);return`${D(e,w.
@@ -2139,10 +2139,10 @@ o=>o&&o.change);const s=o=>y(o,300).replace(/\.$/,"");return["### Process retro"
 for tuning the ${t} workflow.`:"The council's notes on its own process, for tuning the /council workflow.",n.length?`Wha\
 t worked:
 
-${n.map(o=>`- ${F(N(o.what,300))}${o.evidence?` (${s(o.evidence)})`:""}`).join("\n")}`:"",i.length?`What to change, most\
+${n.map(o=>`- ${F(P(o.what,300))}${o.evidence?` (${s(o.evidence)})`:""}`).join("\n")}`:"",i.length?`What to change, most\
  valuable first:
 
-${i.map((o,r)=>`${r+1}. **${F(N(o.change,300))}** ${F(N(o.why,400))}${o.evidence?` Evidence: ${s(o.evidence)}.`:""}`).join(
+${i.map((o,r)=>`${r+1}. **${F(P(o.change,300))}** ${F(P(o.why,400))}${o.evidence?` Evidence: ${s(o.evidence)}.`:""}`).join(
 "\n")}`:"No changes suggested.",e.saved?`Saved to \`${e.saved}\`, with the run's process notes and facts.`:`Not saved${e.
 error?` (${y(e.error,200)})`:""}; the notes are in retro.notes.`].filter(Boolean).join("\n\n")}function gn(e,t,n,i){const s=`\
 refs/council/${e.run.runId}/${n.L}-${t}`;if(e.tier)return`Nothing has been applied to the user's tree. ${i} is ${e.run.room}\
@@ -2329,10 +2329,10 @@ e.state===t&&Array.isArray(e.decisions)&&e.decisions.every(n=>n&&[n.id,n.questio
 const n=bn(e);if(!n)return"";const i=n.brief;const s=[`Outcome: ${i.outcome}`,`Purpose: ${i.purpose}`];if(t)s.push(`Scop\
 e: ${i.scope}`,`Non-goals: ${i.nonGoals}`,"Acceptance examples:",...i.acceptanceExamples.map(o=>"- "+o),`Verification: ${i.
 verification}`,`Delegated decisions: ${i.delegated.join(", ")}.`,...n.decisions.map(o=>`User decision ${o.id} (${o.question}\
-): ${o.answer}`));return"\n# Goal brief\n\n"+s.join("\n")+"\n"}function $n(e,t){const n=Ne(e);if(!n||!t)return false;return t.
-source===n||!!e.run?.runDir&&t.path===`${e.run.runDir}/refs/${n.slice(n.lastIndexOf("/")+1)}`}function rs(e){return Ne(e)?
+): ${o.answer}`));return"\n# Goal brief\n\n"+s.join("\n")+"\n"}function $n(e,t){const n=Pe(e);if(!n||!t)return false;return t.
+source===n||!!e.run?.runDir&&t.path===`${e.run.runDir}/refs/${n.slice(n.lastIndexOf("/")+1)}`}function rs(e){return Pe(e)?
 e.refs.filter(t=>!$n(e,t)).length:e.refs.length}function os(e,t){const n=bn(e);if(!n)return t;const i=e.refs.find(u=>$n(
-e,u));const s=i?.path||Ne(e);const o=(se(e).droppedDecisions||[]).map(u=>`Earlier decision ${u.id} no longer applies (${u.
+e,u));const s=i?.path||Pe(e);const o=(se(e).droppedDecisions||[]).map(u=>`Earlier decision ${u.id} no longer applies (${u.
 status}): ${y(u.reason,300)}`);const r=he(e,true).replace("\n# Goal brief\n\n","").trimEnd()+(o.length?"\n"+o.join("\n"):
 "")+"\nBrief file: "+s;let d=t.report?.markdown||"";const l=/^(?:### )?How the run went:?$/m;d=l.test(d)?d.replace(l,u=>u+
 "\n\n"+r):"### How the run went\n\n"+r+(d?"\n\n"+d:"");const c=se(e).ticketTitle;return{...t,brief:n,briefFile:s,...c?{ticket:ga(
@@ -2368,7 +2368,7 @@ ${as}
 (s,o)=>`${t}${i+o+1}`)}const us=["holds","superseded","obsolete"];function $a(e,t){if(!Array.isArray(t)||t.length!==e.length)
 return null;const n=new Map;for(const i of t){if(!i||typeof i.id!=="string"||n.has(i.id)||!us.includes(i.status)||!ie(i.
 reason))return null;n.set(i.id,i)}if(!e.every(i=>n.has(i.id)))return null;return e.filter(i=>n.get(i.id).status==="holds")}
-function se(e){return e.factory||e.goal||null}function bn(e){return se(e)?.brief||null}function Ne(e){return se(e)?.briefFile||
+function se(e){return e.factory||e.goal||null}function bn(e){return se(e)?.brief||null}function Pe(e){return se(e)?.briefFile||
 ""}function kn(e,t,n={}){const i=e.letters[0];const s=e.pos[i];if(t==="solve"){const o=n.tooBig;if(o&&["fix","feature","\
 architecture"].includes(o.tier)){return{trigger:"too-big",to:o.tier==="fix"?"fix":"feature",why:`the implementer judged \
 it bigger than a simple change: ${y(o.reason,300)||"no reason given"}`}}const r=s&&s.stats;const d=r?r.added+r.removed:0;
@@ -2382,7 +2382,7 @@ ran&&!s.suite.passed;if(o)return{trigger:"verify-failed",to:"fix",why:"the verif
 x pass"};if(n.ready&&n.ready.state==="blocked")return{trigger:"blocked",to:"fix",why:`the final version is blocked: ${n.
 ready.blocked.join("; ")}`};return null}return null}function va(e,t){const{W:n,ready:i,audit:s}=t;const o=e.pos[n.L];const r=e.
 pendingQ.filter(l=>l&&l.question);const d=[`- **Readiness:** ${Se(i)}.`,`- **Change:** ${o.stats?`${k(o.stats.files,"fil\
-e")}, +${o.stats.added}/−${o.stats.removed}`:"not measured"}; ${y(o.summary,400)}`,`- **Neutral check:** ${Y(e,n.L)}`,
+e")}, +${o.stats.added}/−${o.stats.removed}`:"not measured"}; ${y(o.summary,400)}`,`- **Neutral check:** ${K(e,n.L)}`,
 e.baselineOk?"":`- **Baseline:** the verification command already failed before the change (${y(e.baselineNote,200)}).`].
 filter(Boolean);return{markdown:(r.length?`### Assumptions to check
 
@@ -2393,12 +2393,12 @@ ${r.map(l=>`- ${F(y(l.question,300))}${l.assumption?` Assumed: ${F(y(l.assumptio
 The factory routed this as a simple change: one implementer, the neutral check, and ${e.host==="codex"?"one independent \
 reviewer":"one reviewer from another vendor"}.
 
-${d.join("\n")}`+No(e)+Lt(e,n,s)+nt(e)}}function ba(e,t){const{W:n,ready:i,audit:s,report:o,retro:r}=t;const d=s.finalTag||
+${d.join("\n")}`+Po(e)+Lt(e,n,s)+nt(e)}}function ba(e,t){const{W:n,ready:i,audit:s,report:o,retro:r}=t;const d=s.finalTag||
 (s.fixPass?j("I"):e.auditedTag);const l=e.factory;const c={status:"done",tier:"simple",mode:e.mode,task:e.task,runDir:e.
 run.runDir,room:e.run.room,refs:e.refs,report:o,factory:{tier:"simple",chosenBy:l.chosenBy,asked:l.asked,recommended:l.recommended,
 reasons:l.intake?l.intake.reasons:""},final:{author:n.L,model:n.name,summary:e.pos[n.L].summary,post:e.pos[n.L].post,diff:`${e.
 run.room}/${d}/${n.L}.diff`,snapshotRef:`refs/council/${e.run.runId}/${n.L}-${d}`,worktree:n.wt,snapshotTree:e.pos[n.L].
-tree?.hash||null,check:Y(e,n.L),readiness:i,suite:e.pos[n.L].suite,criteria:e.pos[n.L].criteria,fixPass:s.fixPass},audit:Rt(
+tree?.hash||null,check:K(e,n.L),readiness:i,suite:e.pos[n.L].suite,criteria:e.pos[n.L].criteria,fixPass:s.fixPass},audit:Rt(
 e,s),review:s.ran?{reviewer:e.auditors.map(u=>u.name).join(", "),summary:(s.reviews.review||{}).summary||"",items:e.ledger.
 filter(u=>U(u.author)).map(u=>({id:u.id,kind:u.kind,severity:u.severity,judgment:u.judgment,status:u.fixed?"fixed":u.status,
 statement:u.statement,evidence:u.evidence,note:u.note}))}:null,assumptions:e.pendingQ.filter(u=>u&&u.question).map(u=>({
@@ -2431,7 +2431,7 @@ turned nothing."} Check: ${i}.`+(t.deviations.length?` Departed from the plan: $
 adoptions.filter(f=>f.by===i.L&&f.round==="F");const h=[`- **The final plan:** ${c.plan}, built in ${k(c.increments.length,
 "increment")}${c.listed?"":" (it listed none, so one turn built it whole)"}.`];if(u.length)h.push(`- **Merged from the o\
 ther plans:** ${u.map(f=>`${D(e,f.from)}: ${y(f.idea,160)}`).join("; ")}`);h.push(...c.increments.map(f=>Ta(e,f)));const m=[
-`- **Readiness:** ${Se(t.ready)}`,`- **Neutral check of the final change:** ${Y(e,i.L)}`];if(!e.baselineOk)m.push(`- **B\
+`- **Readiness:** ${Se(t.ready)}`,`- **Neutral check of the final change:** ${K(e,i.L)}`];if(!e.baselineOk)m.push(`- **B\
 aseline:** the verification command already failed before any change: ${e.baselineNote}`);if(e.declined.length)m.push(`-\
  **Declined:** ${e.declined.map(f=>`${y(f.ref,80)}: ${y(f.why,160)||"no reason given"}`).join("; ")}`);const w=e.ledger.
 filter(f=>q(e,f)&&f.target===i.L).map(f=>`standing finding [${f.id}] from ${D(e,f.author)} (${f.severity}, ${f.status}):\
@@ -2459,7 +2459,7 @@ report:r,plan:{author:i.L,model:i.name,post:c.plan,how:n.kind==="consensus"?`Con
 votes,listed:c.listed},build:c.increments.map(u=>({n:u.n,title:u.title,delivers:u.delivers,reported:u.reported,summary:u.
 summary,deviations:u.deviations,post:u.reported?A(e,i.L,`K${u.n}`):null,suite:u.check?u.check.suite:null,stats:u.check?u.
 check.stats:null})),final:{author:i.L,model:i.name,post:e.pos[i.L].post,diff:`${e.run.room}/${l}/${i.L}.diff`,snapshotRef:`\
-refs/council/${e.run.runId}/${i.L}-${l}`,worktree:i.wt,check:Y(e,i.L),readiness:s,suite:e.pos[i.L].suite,criteria:e.pos[i.
+refs/council/${e.run.runId}/${i.L}-${l}`,worktree:i.wt,check:K(e,i.L),readiness:s,suite:e.pos[i.L].suite,criteria:e.pos[i.
 L].criteria,auditFixPass:o.fixPass,standingFindings:e.ledger.filter(u=>q(e,u)&&u.target===i.L).map(u=>({id:u.id,from:u.author,
 severity:u.severity,status:u.status,statement:u.statement}))},scorecards:{positions:t.rows,seats:tt(e),markdown:`### The\
  plans when one was chosen
@@ -2468,7 +2468,7 @@ ${t.table}
 
 ### Final change (${i.L})
 
-${Y(e,i.L)}
+${K(e,i.L)}
 
 ### Seats
 
@@ -2526,7 +2526,7 @@ final design:** ${e.pos[i.L].post}${o.fixPass?", as revised after the review":""
 lestone")}**, each to be built by a factory run of its own:
 ${c.map(f=>`  ${Da(e,f,i.L)}`).join("\n")}`:"- **Milestones:** the plan lists none.");const m=[`- **Readiness:** ${Se(t.
 ready)}`];if(fs(e))m.push("- **Nothing was built:** the request asked for the change, and the factory judged it too big \
-for one feature, so the milestones are the next step.");m.push(`- **Neutral check of the final plan:** ${Y(e,i.L)}`);if(e.
+for one feature, so the milestones are the next step.");m.push(`- **Neutral check of the final plan:** ${K(e,i.L)}`);if(e.
 declined.length)m.push(`- **Declined:** ${e.declined.map(f=>`${y(f.ref,80)}: ${y(f.why,160)||"no reason given"}`).join("\
 ; ")}`);const w=e.ledger.filter(f=>q(e,f)&&f.target===i.L).map(f=>`standing finding [${f.id}] from ${D(e,f.author)} (${f.
 severity}, ${f.status}${f.milestone?`, milestone ${f.milestone}`:""}): ${y(f.statement,200)}`);for(const f of e.questions.
@@ -2551,7 +2551,7 @@ const u=fs(e);return{status:"done",tier:"architecture",mode:e.mode,task:e.task,r
 refs,report:r,design:{author:i.L,model:i.name,post:l,how:n.kind==="consensus"?`Consensus in round ${n.round}: ${n.voters.
 join(", ")} voted for ${i.L}'s design.`:`No consensus after ${k(n.round,"round")}. The scorecard picked ${i.L}'s design.`,
 votesByRound:e.votes},milestones:c.map(h=>{const m=hs(e,i.L,h.n);return{...h,findings:m.map(w=>({id:w.id,severity:w.severity,
-status:w.status,statement:w.statement})),args:Ia(e,h,l,m)}}),final:{author:i.L,model:i.name,post:l,check:Y(e,i.L),readiness:s,
+status:w.status,statement:w.statement})),args:Ia(e,h,l,m)}}),final:{author:i.L,model:i.name,post:l,check:K(e,i.L),readiness:s,
 criteria:e.pos[i.L].criteria,revised:o.fixPass,standingFindings:e.ledger.filter(h=>q(e,h)&&h.target===i.L).map(h=>({id:h.
 id,from:h.author,severity:h.severity,status:h.status,milestone:h.milestone||0,statement:h.statement}))},scorecards:{positions:t.
 rows,seats:tt(e),markdown:`### The designs when one was chosen
@@ -2560,7 +2560,7 @@ ${t.table}
 
 ### Final design (${i.L})
 
-${Y(e,i.L)}
+${K(e,i.L)}
 
 ### Seats
 
@@ -2622,7 +2622,7 @@ Q[r.severity]>=2));const s=(e.pos[t]?.criteria||[]).filter(r=>r.status==="unmet"
 status==="verified"),disputed:i.filter(r=>r.status==="unresolved"||r.status==="open"),suggestions:n.filter(r=>r.judgment),
 failing:ee(e).filter(r=>e.testResults[r.id]?.[t]&&e.testResults[r.id][t]!=="pass"),suite:e.mode==="implement"&&e.verify&&
 e.pos[t]?.suite?.ran&&!e.pos[t].suite.passed?e.pos[t].suite.tail||"failed":""};o.needed=!!(o.criteria.length||o.upheld.length||
-o.disputed.length||o.failing.length||o.suite);return o}function Pa(e,t){const n=e.pos[t],i=gs(e,t);return JSON.stringify(
+o.disputed.length||o.failing.length||o.suite);return o}function Na(e,t){const n=e.pos[t],i=gs(e,t);return JSON.stringify(
 [n.tree?.hash||n.artifactHash||null,[...i.upheld,...i.disputed].map(s=>[s.id,s.severity,s.status]).sort(),(n.criteria||[]).
 map(s=>[s.criterion,s.status]).sort(),ee(e).map(s=>[s.id,e.testResults[s.id]?.[t]||"missing"]).sort(),n.suite?.ran,n.suite?.
 passed])}const rt=(e,t)=>y(e,t).replace(/[.\s]+$/,"");function Tn(e){return`${e.id} (${e.kind==="test"?"test":`${e.severity}${e.
@@ -2630,7 +2630,7 @@ judgment?", judgment":""}`}) ${rt(e.statement,140)}`}function ys(e){if(e.withdra
 "judgment")return"a judgment call";return{verified:e.kind==="finding"?"upheld":"a valid test",refuted:"refuted",fabricated:"\
 ruled fabricated",unresolved:"unresolved"}[e.status]||"not ruled on"}function ws(e,t){const n=e.pos[t];if(e.mode!=="impl\
 ement"||!e.verify)return"";return!n?.suite?"The gate was not measured.":!n.suite.ran?"The gate did not run.":n.suite.passed?
-"The gate passed.":"The gate failed."}function Na(e){const t=n=>n.map(i=>i.id).join(", ");return[e.upheld.length&&`${t(e.
+"The gate passed.":"The gate failed."}function Pa(e){const t=n=>n.map(i=>i.id).join(", ");return[e.upheld.length&&`${t(e.
 upheld)} upheld`,e.disputed.length&&`${t(e.disputed)} unresolved`,e.failing?.length&&`failing tests ${t(e.failing)}`,e.criteria?.
 length&&`${e.criteria.map(n=>n.criterion).join(", ")} unmet`,e.suite&&"the failing gate"].filter(Boolean).join("; ")}function Fa(e){
 const t=e.criteria.map(i=>i.id);const n=e.mode!=="implement"?"":!e.verify?"; no automated gate":`; gate \`${y(e.verify,160)}\
@@ -2639,9 +2639,9 @@ ceptance ${t.length===1?"criterion":"criteria"} (${t.join(", ")||"none"})${n}.`}
 return`${t.name} implemented the change${n?` (+${n.added}/−${n.removed} in ${k(n.files,"file")})`:""}. ${ws(e,t.L)}`.trim()}
 function qa(e,t,n,i,s=null){const o=`Review ${t} by ${e.auditors.map(l=>l.name).join(", ")}`;const r=s?[...s.upheld,...s.
 disputed].filter(l=>l.fixed||l.withdrawn||l.status==="refuted").map(l=>l.id):[];const d=n.length?`${n.map(l=>`${Tn(l)}: ${ys(
-l)}`).join("; ")}.`:"Nothing new.";return`${o}: ${r.length?`Closed ${r.join(", ")}. `:""}${d} ${i.needed?`To fix: ${Na(i)}\
-.`:"Nothing to fix."}`}function Ln(e,t,n,i,s){const o=(i?.addressed||[]).filter(d=>d?.ref).map(d=>P(d.ref));const r=e.declined.
-filter(d=>d.round===n);return[`${t.name} ${s}.`,o.length&&`Addressed ${o.join(", ")}.`,...r.map(d=>`Declined ${P(d.ref)}\
+l)}`).join("; ")}.`:"Nothing new.";return`${o}: ${r.length?`Closed ${r.join(", ")}. `:""}${d} ${i.needed?`To fix: ${Pa(i)}\
+.`:"Nothing to fix."}`}function Ln(e,t,n,i,s){const o=(i?.addressed||[]).filter(d=>d?.ref).map(d=>N(d.ref));const r=e.declined.
+filter(d=>d.round===n);return[`${t.name} ${s}.`,o.length&&`Addressed ${o.join(", ")}.`,...r.map(d=>`Declined ${N(d.ref)}\
 : ${rt(d.why,200)||"no reason given"}.`),ws(e,t.L)].filter(Boolean).join(" ")}function Ma(e,t,n,i,s,o){const r=e.tier===
 "architecture";const d=e.ledger.filter(c=>c.kind==="finding"&&U(c.author)&&c.target===n.L&&!c.withdrawn);const l=r&&t.lens===
 "risk"?O(e).filter(c=>c.L!==n.L).map(c=>e.pos[c.L].post):[];return`Independently review the exact ${r?"design and milest\
@@ -2814,7 +2814,7 @@ test(l)?l:`${Ae(r.from)} attempt: ${l}`);return{factoryChild:1,handUp:{to:i,trig
 function ad(e){return typeof e?.report?.markdown==="string"}const T=typeof factoryRuntime==="undefined"?null:factoryRuntime;
 const Fe=id(args,"council",!!T?.now);let a=Fe?sd(Fe):ri(ii(Yn(args,{"no-brief":["brief",false]})));if(!Fe&&Vn(args,a.raw))
 a.launchArgs=Vn(args,a.raw);const W=Fe?Xa(Fe):{started:xd(),turns:0,...a.controls};const ot={type:"string",enum:["blocke\
-r","major","minor"]};const Pt={type:"object",properties:{kind:{type:"string",enum:["fact","verification"],description:'"\
+r","major","minor"]};const Nt={type:"object",properties:{kind:{type:"string",enum:["fact","verification"],description:'"\
 verification": what you ran and what it showed (tests, builds, scripts). "fact": any other checkable claim.'},statement:{
 type:"string"},evidence:{type:"string",description:"file:line, a command plus the real tail of its output, or a test ID.\
  Must be checkable."},criterion:{type:"string",description:'The acceptance criterion the claim bears on, e.g. "C2". "" o\
@@ -2828,7 +2828,7 @@ type:"string"},description:"Changes it needs before shipping; may cite ledger ID
 {acceptable:{type:"array",description:"Other positions you could also accept shipping, each with the amendments it would\
  need. [] if none.",items:{type:"object",properties:{seat:{type:"string"},amendments:{type:"array",items:{type:"string"}}}}}}:
 {}}};const An=E({type:"object",properties:{summary:{type:"string",description:"Your position in 2-4 sentences."},claims:{
-type:"array",items:Pt,description:"At most 12: every verification claim, plus the load-bearing facts that bear on an acc\
+type:"array",items:Nt,description:"At most 12: every verification claim, plus the load-bearing facts that bear on an acc\
 eptance criterion."},tests:{type:"array",items:In,description:"Tests you published. Empty unless this is an implement ta\
 sk."},questions:{type:"array",items:Is,description:"Only genuine ambiguities in the request itself. Usually empty."},confidence:{
 type:"integer",description:"1-5. An honest low beats a fake high."}}});const Cs=E({type:"object",properties:{summary:{type:"\
@@ -2841,7 +2841,7 @@ ct. "judgment": a trade-off or taste argument; argued, not adjudicated.'},statem
 ng"}}}},challenges:{type:"array",items:{type:"object",properties:{claim:{type:"string",description:"The ledger ID you di\
 spute."},reason:{type:"string"},evidence:{type:"string"}}}},concessions:{type:"array",items:{type:"string"},description:"\
 IDs of findings against you that you accept."},withdrawals:{type:"array",items:{type:"string"},description:"IDs of your \
-own earlier claims or tests that you retract."},adopted:{type:"array",items:As},claims:{type:"array",items:Pt,description:"\
+own earlier claims or tests that you retract."},adopted:{type:"array",items:As},claims:{type:"array",items:Nt,description:"\
 At most 12 new claims about your revised position: verification claims, and facts that bear on an acceptance criterion."},
 tests:{type:"array",items:In},vote:Ds,questions:{type:"array",items:Is},seconds:{type:"array",items:{type:"string"},description:"\
 IDs of open user questions (Q1, Q2, …) that you agree genuinely block the work."}}});const dd={type:"string",description:"\
@@ -2870,7 +2870,7 @@ string",description:"An existing question ID (Q1, …), or a label new-1, new-2,
 me thing."}}}},newQuestions:{type:"array",items:{type:"object",properties:{label:{type:"string"},text:{type:"string"}}}}}});
 const $e=E({type:"object",properties:{summary:{type:"string"},addressed:{type:"array",items:{type:"object",properties:{ref:{
 type:"string"},how:{type:"string"}}}},declined:{type:"array",items:{type:"object",properties:{ref:{type:"string"},why:{type:"\
-string"}}}},adopted:{type:"array",items:As},claims:{type:"array",items:Pt}}});const fd=E({type:"object",properties:{vote:Ds}});
+string"}}}},adopted:{type:"array",items:As},claims:{type:"array",items:Nt}}});const fd=E({type:"object",properties:{vote:Ds}});
 const pd=E({type:"object",properties:{endorse:{type:"boolean"},objections:{type:"array",items:{type:"object",properties:{
 severity:ot,kind:{type:"string",enum:["fact","judgment"]},statement:{type:"string"},evidence:{type:"string"}}}},note:{type:"\
 string"}}});const Dn=E({type:"object",properties:{summary:{type:"string",description:"Your verdict on the change, in 2-4\
@@ -2883,7 +2883,7 @@ object",properties:{change:{type:"string",description:"A plausible next change t
 The files and functions it would have to touch in this version."},verdict:{type:"string",enum:["easy","awkward","hard"]}}}}}});
 const Os=E({type:"object",properties:{...Dn.properties,evidenceReview:{type:"object",properties:{status:{type:"string",enum:[
 "complete","incomplete","not-assigned"]},note:{type:"string",description:"Historical criteria checked and evidence used,\
- or what remains missing."}}}}});const Ps=E({type:"object",properties:{summary:{type:"string",description:"Your verdict \
+ or what remains missing."}}}}});const Ns=E({type:"object",properties:{summary:{type:"string",description:"Your verdict \
 on the specification, in 1-3 sentences."},findings:{type:"array",items:{type:"object",properties:{severity:ot,kind:{type:"\
 string",enum:["fact","decision"],description:'"fact": the code, documents or task settle it. "decision": only the user c\
 an.'},criterion:{type:"string",description:'The criterion ID it is about, e.g. C2; "" if no criterion covers it.'},statement:{
@@ -2891,7 +2891,7 @@ type:"string",description:"What is wrong with the criteria, or for a decision, t
 A file:line, a quote from the task or a document, or a command plus the real tail of its output."},change:{type:"string",
 description:"The amendment you would make: the new or reworded criterion, or the change to the verification command."},readings:{
 type:"array",items:{type:"string"},description:"For a decision, the reasonable readings, the most conservative first. Em\
-pty for a fact."}}}}}});const Ns=E({type:"object",properties:{rulings:{type:"array",items:{type:"object",properties:{finding:{
+pty for a fact."}}}}}});const Ps=E({type:"object",properties:{rulings:{type:"array",items:{type:"object",properties:{finding:{
 type:"string",description:"The finding ID only, exactly as shown in brackets (e.g. S2). No other text."},verdict:{type:"\
 string",enum:["accept","decision","reject"]},note:{type:"string"}}}}}});const md=E({type:"object",properties:{criteria:{
 type:"array",items:{type:"object",properties:{id:{type:"string"},text:{type:"string"}}}},verify:{type:"string",description:'\
@@ -2927,7 +2927,7 @@ string",description:"What is wrong, and the change you would make."},evidence:{t
 r a command plus the real tail of its output; for a judgment, the reasoning."},milestone:{type:"integer",description:"Th\
 e number of the milestone it is about; 0 for the plan as a whole."}}}}}});const Hs=E({type:"object",properties:{summary:{
 type:"string",description:"What this increment did, in 1-3 sentences."},deviations:{type:"array",items:{type:"string"},description:"\
-Each departure from the plan, and why. Empty if none."},claims:{type:"array",items:Pt}}});const gd=E({type:"object",properties:{
+Each departure from the plan, and why. Empty if none."},claims:{type:"array",items:Nt}}});const gd=E({type:"object",properties:{
 saved:{type:"string",description:'The "path" printed by council retro, or "".'},error:{type:"string",description:'What w\
 ent wrong, or "".'}}});const yd=new Map([An,Cs,$e,Bs,qs,Cn,Hs].map(e=>[e,ld(e)]));const wd=E({type:"object",properties:{
 worked:{type:"array",description:"Up to 3 things in the process that worked and should be kept.",items:{type:"object",properties:{
@@ -2966,14 +2966,14 @@ a.workflowName!=="council"&&e.report&&typeof e.report.markdown==="string"){const
 markdown:`${e.report.markdown}${t}`}}if((a.factory||a.pairOptions)&&e.runDir){e.artifactType="dark-factory-result";e.artifactVersion=
 1;const{summary:t,...n}=e;return{summary:zo(a,e),...n}}return e}async function Td(e){return zs(await Vs(e))}function En(e,t,n,i){
 const s=i&&typeof i.process==="string"?y(i.process,400):"";if(a.retro&&s&&!/^(none|n\/a|nothing)\.?$/i.test(s))a.processNotes.
-push({turn:e,role:t,who:n,text:s})}function Nt(e,t){const n=t&&t.permissionDenials;if(n)a.notes.push(`${e}: ${n.count} t\
+push({turn:e,role:t,who:n,text:s})}function Pt(e,t){const n=t&&t.permissionDenials;if(n)a.notes.push(`${e}: ${n.count} t\
 ool permission denial(s) (${n.tools.join(", ")}). ${t.status==="done"?"The completed submission was accepted for verific\
 ation and review":"The submission was not accepted"}. Denied checks are not evidence of passing; details: ${n.source}`)}
-async function V(e,t,n,i){at();const s=Qn(a,n,t);const{copies:o,...r}=t;const{measures:d,...l}=r;const c=o?t.schema:Us(t.
+async function J(e,t,n,i){at();const s=Qn(a,n,t);const{copies:o,...r}=t;const{measures:d,...l}=r;const c=o?t.schema:Us(t.
 schema);const u=T?await On(e,{...r,schema:c},n,i):await agent(e,{...l,schema:c});a.turnLog.push({turn:t.label,role:n,vendor:T?
 s.vendor:"claude",ok:!!u});En(t.label,n,i||(T?s.name:t.model),u);return u}async function On(e,t,n,i,s={}){const o=Qn(a,n,
 t);try{return await T.agent({...t,prompt:e,vendor:o.vendor,model:o.model,effort:o.effort,role:n,who:i||o.name,run:a.run,
-fresh:true,onResult:r=>{Nt(t.label,r);if(r.status!=="done")a.notes.push(`${n} turn ${t.label} failed: ${y(r.error||r.status,
+fresh:true,onResult:r=>{Pt(t.label,r);if(r.status!=="done")a.notes.push(`${n} turn ${t.label} failed: ${y(r.error||r.status,
 300)}`)},timeoutMin:Qs(n),...n==="setup"?{preflightVendors:Qt(a),setupRunId:Wt(a)}:{},...s})}catch(r){if(Ys(r))throw r;a.
 notes.push(`${n} turn ${t.label} failed: ${y(r&&r.message||r,300)}`);return null}}function Qs(e){const t=a.raw.timeoutMin;
 const n=t&&typeof t==="object"?t[e]:t;const i=Math.round(Number(n));return i>0?i:null}async function Re(e,t,n,i,s){at();
@@ -2990,7 +2990,7 @@ OUTPUT_SCHEMA>>>
 push({turn:i,role:e.role,vendor:e.vendor,ok:false});return null};if(T){const{configKey:m,...w}=e;const g=e.vendor==="ope\
 nrouter"?e:w;let f;try{f=await T.turn({...g,prompt:l,schema:d,label:i,phase:s,run:a.run,expect:c,timeoutMin:u});if(e.recoveryPost&&
 f&&f.status==="error"&&f.recoverySession&&!["auth","quota","cancelled","sandboxed","model","leak"].includes(f.errorClass)){
-Nt(i,{...f,status:"error"});a.notes.push(`${o} turn ${e.key} failed: ${y(f.error||f.status,300)}. Its post exists; reque\
+Pt(i,{...f,status:"error"});a.notes.push(`${o} turn ${e.key} failed: ${y(f.error||f.status,300)}. Its post exists; reque\
 sting structured output once from the same session.`);const p=`${Vr(a,e.recoveryPost)}
 
 Set \`turn\` in your output to exactly "${r}".
@@ -3002,20 +3002,20 @@ OUTPUT_SCHEMA>>>
 read-only",writable:[],effort:"low",prompt:p,schema:d,label:`${i} (recover output)`,phase:s,run:a.run,expect:Me(p),timeoutMin:Math.
 min(u||3,3)});if(f&&f.status==="done"&&f.result&&f.result.turn===r){a.notes.push(`${o} turn ${e.key}: recovered structur\
 ed output from the existing session; verification and review still apply.`)}}}catch(p){if(Ys(p))throw p;return h(y(p&&p.
-message||p,300))}if(f&&f.status==="done"&&f.result&&f.result.turn===r){Nt(i,f);const{turn:p,...$}=f.result;a.turnLog.push(
+message||p,300))}if(f&&f.status==="done"&&f.result&&f.result.turn===r){Pt(i,f);const{turn:p,...$}=f.result;a.turnLog.push(
 {turn:i,role:e.role,vendor:e.vendor,ok:true});const x=Number(f.seconds??f.elapsedSec);if(x>0)a.vendorTimes.push({turn:e.
-key,vendor:e.vendor,seconds:x});En(i,e.role,e.who,$);return $}Nt(i,f&&{...f,status:"error"});if(f&&f.status==="sandboxed")
+key,vendor:e.vendor,seconds:x});En(i,e.role,e.who,$);return $}Pt(i,f&&{...f,status:"error"});if(f&&f.status==="sandboxed")
 a.blocked[e.vendor]=true;Xs(e.vendor,f);return h(f&&f.status==="done"?`the result's turn tag ${f.result?JSON.stringify(f.
 result.turn):"(no result)"} is not ${r}: an answer to an earlier turn`:f?`${y(f.error||f.status,300)}${f.errorClass?` [${f.
 errorClass}]`:""}`:"the runtime returned no result")}for(const m of["haiku","sonnet"]){const w=`${a.run.runDir}/jobs/${e.
 key}.${m}.prompt.md`;const g=[a.cli,"seat-run","--run-dir",R(a.run.runDir),"--vendor",e.vendor,"--seat",R(e.threadKey),"\
 --job",R(e.key),"--model",R(e.model),"--effort",e.effort,"--sandbox",e.sandbox,"--cwd",R(e.cwd),...e.writable.flatMap(x=>[
 "--writable",R(x)]),"--prompt-file",R(w),"--expect",c,...e.fresh?["--fresh"]:[],...u?["--timeout-min",u]:[],...e.checkout?
-["--checkout",R(e.checkout)]:[],...e.vendor==="openrouter"?["--config-key",R(e.configKey||e.threadKey)]:[]].join(" ");const f=await V(
+["--checkout",R(e.checkout)]:[],...e.vendor==="openrouter"?["--config-key",R(e.configKey||e.threadKey)]:[]].join(" ");const f=await J(
 yo(a,e.vendor,w,g,e.key,l,c),{label:`${i} (relay${m==="haiku"?"":": sonnet"})`,phase:s,schema:$d(d),model:m,effort:"low"},
-"relay");if(f&&f.status==="done"&&f.result&&f.result.turn===r){const{turn:x,...v}=f.result;a.turnLog.push({turn:i,role:e.
+"relay");if(f&&f.status==="done"&&f.result&&f.result.turn===r){const{turn:x,...b}=f.result;a.turnLog.push({turn:i,role:e.
 role,vendor:e.vendor,ok:true});if(Number(f.seconds)>0)a.vendorTimes.push({turn:e.key,vendor:e.vendor,seconds:Number(f.seconds)});
-En(i,e.role,e.who,v);return v}const p=!f?"relay ended":f.status==="done"?"stale":f.status;const $=!f?`the relay agent re\
+En(i,e.role,e.who,b);return b}const p=!f?"relay ended":f.status==="done"?"stale":f.status;const $=!f?`the relay agent re\
 turned nothing: Claude Code blocked it, as the auto-mode classifier does to some relays, or it hit a terminal API error.\
  If ${a.run.runDir}/jobs/${e.key} is absent, the ${pe[e.vendor]} never ran`:f.status==="done"?`the result's turn tag ${f.
 result?JSON.stringify(f.result.turn):"(no result)"} is not ${r}: an answer to an earlier turn`:y(f.error,200);a.relayFailures.
@@ -3030,13 +3030,13 @@ ver have run`:"")}function Xs(e,t){if(!jr(t)||a.exhausted[e])return;a.exhausted[
 const r=Xn(a,e,o);if(!r){a.notes.push(`No Claude model was left to stand in for ${o.name} as ${n}: the group already has\
  Opus, Sonnet and Fable.`);return null}e[t]=r;a.notes.push(`${e[t].name} stood in for ${o.name} as ${n} for the rest of \
 the run: ${He[o.vendor]}'s quota ran out (${a.exhausted[o.vendor]}).`);log(`${n}: ${e[t].name} stands in for ${o.name}`);
-return r},i);if(s&&e[t].threadless)e[t]={...e[t],threadless:false};return s}async function Pn(e,t,n,i){const{res:s,seat:o}=await Wn(
+return r},i);if(s&&e[t].threadless)e[t]={...e[t],threadless:false};return s}async function Nn(e,t,n,i){const{res:s,seat:o}=await Wn(
 a,[e],0,()=>{if(a.fixStandIns[e.L])return a.fixStandIns[e.L];const r=Xn(a,[e],e);a.fixStandIns[e.L]=r;a.notes.push(`${r.
 name} stood in for ${e.name} as the author of ${e.L}'s fix passes: ${He[e.vendor]}'s quota ran out (${a.exhausted[e.vendor]}\
 ).`);log(`fix pass: ${r.name} stands in for ${e.name}`);return r},r=>fe(r,t,n(r),i));if(s&&o?.threadless)a.fixStandIns[e.
 L]={...o,threadless:false};return s}const Ld=e=>e===0?"solve":typeof e==="number"?"debate":e==="ratify"?"ratify":/^b\d/.
 test(e)?"ballot":"final";function Ws(e,t,n){const i=lo(a,e,t,n);const s=`${j(n)} ${e.lens}: ${e.key}`;const o=a.tier==="\
-architecture"?Ms:X(a)?Os:Dn;if(e.vendor==="claude"&&!T)return V(i,{label:s,phase:"Audit",schema:o,model:e.model,effort:e.
+architecture"?Ms:X(a)?Os:Dn;if(e.vendor==="claude"&&!T)return J(i,{label:s,phase:"Audit",schema:o,model:e.model,effort:e.
 effort},"auditor",e.name);if(a.tier==="architecture"){return Re({key:`${j(n)}-${ce(e)}`,threadKey:`audit-${ce(e)}`,configKey:`\
 audit-${e.lens}`,fresh:n==="H"||!!e.threadless,vendor:e.vendor,model:e.model,effort:e.effort,role:"auditor",who:e.name,sandbox:"\
 read-only",cwd:a.run.repoRoot,writable:[],timeoutKind:"audit"},i,o,s,"Audit")}return Re({key:`${j(n)}-${ce(e)}`,threadKey:`\
@@ -3044,59 +3044,59 @@ audit-${ce(e)}`,configKey:`audit-${e.lens}`,fresh:n==="H"||!!e.threadless,vendor
 role:"auditor",who:e.name,sandbox:"workspace-write",cwd:yt(a,e,n),writable:[`${a.run.room}/tests`,`${a.run.room}/${j(n)}`,
 ...a.tier?[`${a.run.runDir}/jobs`,`${a.run.runDir}/logs`]:[]],timeoutKind:"audit",checkout:`${t.L}-${n==="H"?a.auditedTag:
 j("I")}`},i,o,s,"Audit")}function fe(e,t,n,i){const s=j(t);const o=`${s}:${e.L} ${e.key}`;const r=Je(t);if(e.vendor==="c\
-laude"&&!T){return V(n,{label:o,phase:r,schema:yd.get(i)||i,model:e.model,effort:e.effort},"seat",e.name)}return Re({key:e.
+laude"&&!T){return J(n,{label:o,phase:r,schema:yd.get(i)||i,model:e.model,effort:e.effort},"seat",e.name)}return Re({key:e.
 standIn?`${e.L}-${s}-${e.key}`:`${e.L}-${s}`,threadKey:e.standIn?`${e.L}-${e.key}`:e.L,configKey:e.L,fresh:!!e.threadless,
 vendor:e.vendor,model:e.model,effort:e.effort,role:"seat",who:e.name,sandbox:"workspace-write",cwd:e.wt,writable:[a.run.
 room,...a.tier?[`${a.run.runDir}/jobs`,`${a.run.runDir}/logs`]:[]],timeoutKind:Ld(t),...T&&typeof t==="number"?{recoveryPost:A(
-a,e.L,t)}:{}},n,i,o,r)}function Nn(e,t){const n=po(a,e,t.map(s=>a.byId[s]));const i=j(e);return parallel(a.panel.map((s,o)=>()=>Be(
-a.panel,o,"a panel member",r=>r.vendor==="claude"&&!T?V(n,{label:`panel ${i}: ${r.key}`,phase:Je(e),schema:Es,model:r.model,
+a,e.L,t)}:{}},n,i,o,r)}function Pn(e,t){const n=po(a,e,t.map(s=>a.byId[s]));const i=j(e);return parallel(a.panel.map((s,o)=>()=>Be(
+a.panel,o,"a panel member",r=>r.vendor==="claude"&&!T?J(n,{label:`panel ${i}: ${r.key}`,phase:Je(e),schema:Es,model:r.model,
 effort:r.effort},"panel",r.name):Re({key:`panel-${Ce(a,r)}-${i}`,threadKey:`panel-${Ce(a,r)}-${i}`,configKey:`panel-${Ce(
 a,r)}`,fresh:true,vendor:r.vendor,model:r.model,effort:r.effort,role:"panel",who:r.name,sandbox:"read-only",cwd:a.run.repoRoot,
-writable:[],timeoutKind:"panel"},n,Es,`panel ${i}: ${r.key}`,Je(e)))))}function Zs(e,t,n,i=false){return V(fo(a,e,t,n),{
+writable:[],timeoutKind:"panel"},n,Es,`panel ${i}: ${r.key}`,Je(e)))))}function Zs(e,t,n,i=false){return J(fo(a,e,t,n),{
 label:`check ${j(t)}:${e}${i?" (retry)":""}`,phase:Je(t),schema:cd,model:a.checkModel,effort:"medium"},"checker")}async function Z(e,t,n={}){
 const i=a.challenges.filter(g=>g.round===e);const s=[...new Set([...i.filter(g=>St(a.byId[g.claim])).map(g=>g.claim),...n.
 panel||[]])];const o=[...new Set([...i.filter(g=>!St(a.byId[g.claim])).map(g=>g.claim),...n.tests||[]])];const r=t?[t]:le(
 a).map(g=>g.L);const d=(xe(a).find(g=>r.includes(g.seat))||{seat:r[0]}).seat;const l=g=>r.includes(g.target)?g.target:d;
 const c=t?[]:a.ledger.filter(g=>g.kind==="test"&&g.round===e&&!g.withdrawn&&!r.includes(g.author)).map(g=>g.id);const u=r.
 map(g=>({Y:g,items:wo(a,g,e,[...o.filter(f=>l(a.byId[f])===g),...g===d?c.filter(f=>!o.includes(f)):[]])}));const h=u.map(
-g=>()=>Zs(g.Y,e,g.items));if(s.length)h.push(()=>Nn(e,s));if(s.length)log(`${j(e)}: ${s.length} disputed load-bearing cl\
+g=>()=>Zs(g.Y,e,g.items));if(s.length)h.push(()=>Pn(e,s));if(s.length)log(`${j(e)}: ${s.length} disputed load-bearing cl\
 aim(s) to the panel: ${s.join(", ")}`);const m=await parallel(h);const w=u.map((g,f)=>f).filter(g=>!m[g]);if(w.length){const g=await parallel(
 w.map(f=>()=>Zs(u[f].Y,e,u[f].items,true)));w.forEach((f,p)=>{if(g[p]){m[f]=g[p];a.notes.push(`The check of ${u[f].Y} in\
  ${j(e)} failed once; a second checker completed it.`)}})}u.forEach((g,f)=>vo(a,g.Y,e,m[f],g.items));if(s.length)dn(a,s,
 m[u.length]||[]);for(const g of r)bo(a,g,e)}async function Ss(e){const t=a.pendingQ.splice(0);if(!t.length)return;let n=null;
 if(t.length===1&&!a.questions.length){n={assignments:[{index:0,matches:"new-1"}],newQuestions:[{label:"new-1",text:t[0].
-question}]}}else{n=await V(mo(a,t),{label:`questions ${j(e)}`,phase:Je(e),schema:hd,model:"sonnet",effort:"low"},"questi\
+question}]}}else{n=await J(mo(a,t),{label:`questions ${j(e)}`,phase:Je(e),schema:hd,model:"sonnet",effort:"low"},"questi\
 ons")}if(!n){n={assignments:t.map((l,c)=>({index:c,matches:`new-${c+1}`})),newQuestions:t.map((l,c)=>({label:`new-${c+1}`,
 text:l.question}))}}const i=a.questions.length;const s={};const o=l=>{const c={id:`Q${a.questions.length+1}`,text:l,raisedBy:[],
 seconds:[],assumptions:{},round:e};a.questions.push(c);return c};for(const l of n.newQuestions||[])if(l&&l.label&&!s[l.label])
 s[l.label]=o(l.text||"");const r=new Set;for(const l of n.assignments||[]){const c=t[l&&l.index];if(!c||r.has(l.index))continue;
-r.add(l.index);let u=s[l.matches]||a.questions.find(h=>h.id===P(l.matches));if(!u)u=o(c.question);if(!u.text)u.text=c.question;
+r.add(l.index);let u=s[l.matches]||a.questions.find(h=>h.id===N(l.matches));if(!u)u=o(c.question);if(!u.text)u.text=c.question;
 if(!u.raisedBy.includes(c.L))u.raisedBy.push(c.L);u.seconds=u.seconds.filter(h=>h!==c.L);u.assumptions[c.L]=c.assumption}
 t.forEach((l,c)=>{if(r.has(c))return;const u=o(l.question);u.raisedBy.push(l.L);u.assumptions[l.L]=l.assumption});const d=a.
 questions.splice(i).filter(l=>l.raisedBy.length);d.forEach((l,c)=>{l.id=`Q${i+c+1}`;a.questions.push(l)})}function Rd(e){
-const t=no(a,e);const n=`spec ${e.lens}: ${e.key}`;if(e.vendor==="claude"&&!T)return V(t,{label:n,phase:"Spec",schema:Ps,
+const t=no(a,e);const n=`spec ${e.lens}: ${e.key}`;if(e.vendor==="claude"&&!T)return J(t,{label:n,phase:"Spec",schema:Ns,
 model:e.model,effort:e.effort},"spec",e.name);return Re({key:`spec-${e.lens}`,threadKey:`spec-${e.lens}`,configKey:`spec\
 -${e.lens}`,fresh:true,vendor:e.vendor,model:e.model,effort:e.effort,role:"spec",who:e.name,sandbox:"read-only",cwd:a.run.
-repoRoot,writable:[],timeoutKind:"spec"},t,Ps,n,"Spec")}async function Id(){if(!a.specReviewers.length)return null;phase(
+repoRoot,writable:[],timeoutKind:"spec"},t,Ns,n,"Spec")}async function Id(){if(!a.specReviewers.length)return null;phase(
 "Spec");a.spec.ran=true;const e=await parallel(a.specReviewers.map((o,r)=>()=>Be(a.specReviewers,r,`the ${o.lens} spec r\
 eviewer`,Rd)));a.specReviewers.forEach((o,r)=>{if(e[r])Io(a,o,e[r]);else a.notes.push(`The spec review's ${o.lens} revie\
 wer (${o.name}) returned nothing.`)});log(`spec: ${a.specReviewers.map(o=>`${o.lens} ${a.spec.reviews[o.lens]?k(a.spec.findings.
 filter(r=>r.lens===o.lens).length,"finding"):"failed"}`).join(", ")}`);if(!a.spec.findings.length)return null;const t=io(
-a,a.spec.findings);Ao(a,await parallel(a.panel.map((o,r)=>()=>Be(a.panel,r,"a panel member",d=>d.vendor==="claude"&&!T?V(
-t,{label:`panel spec: ${d.key}`,phase:"Spec",schema:Ns,model:d.model,effort:d.effort},"panel",d.name):Re({key:`panel-${Ce(
+a,a.spec.findings);Ao(a,await parallel(a.panel.map((o,r)=>()=>Be(a.panel,r,"a panel member",d=>d.vendor==="claude"&&!T?J(
+t,{label:`panel spec: ${d.key}`,phase:"Spec",schema:Ps,model:d.model,effort:d.effort},"panel",d.name):Re({key:`panel-${Ce(
 a,d)}-spec`,threadKey:`panel-${Ce(a,d)}-spec`,configKey:`panel-${Ce(a,d)}`,fresh:true,vendor:d.vendor,model:d.model,effort:d.
-effort,role:"panel",who:d.name,sandbox:"read-only",cwd:a.run.repoRoot,writable:[],timeoutKind:"panel"},t,Ns,`panel spec:\
+effort,role:"panel",who:d.name,sandbox:"read-only",cwd:a.run.repoRoot,writable:[],timeoutKind:"panel"},t,Ps,`panel spec:\
  ${d.key}`,"Spec")))));const{todo:n,open:i}=Do(a);log(`spec: ${a.spec.findings.map(o=>`${o.id} (${o.lens}) ${rt(o.statement,
-120)}: ${o.status}`).join("; ")}`);if(a.specAsk&&i.length)return i;if(!n.length)return null;const s=await V(so(a,n),{label:"\
+120)}: ${o.status}`).join("; ")}`);if(a.specAsk&&i.length)return i;if(!n.length)return null;const s=await J(so(a,n),{label:"\
 spec amend",phase:"Spec",schema:md,model:"opus",effort:"medium",measures:true},"spec");if(!s){a.notes.push("The spec ame\
 ndment failed; the criteria stand as setup wrote them.");return null}if(Co(a,s,n)){log(`spec: criteria now ${a.criteria.
 map(o=>o.id).join(", ")}${a.spec.assumptions.length?`; assumed ${a.spec.assumptions.map(o=>o.id).join(", ")}`:""}`)}return null}
 async function Ft(e,t={}){if(a.controls.repair||a.tier==="simple")return Ed(e,t);const n={ran:false,checked:false,reviews:{},
 testsAtAudit:{},fixPass:false,addressed:[],rereviews:{},gaps:[],fixResult:null};if(!a.auditors.length||a.mode!=="impleme\
 nt"&&a.tier!=="architecture")return n;phase("Audit");n.ran=true;const i=await parallel(a.auditors.map(($,x)=>()=>Be(a.auditors,
-x,`the ${$.lens} auditor`,v=>Ws(v,e,"H"))));a.auditors.forEach(($,x)=>{if(i[x])n.reviews[$.lens]=cn(a,$,"H",e.L,i[x]);else{
+x,`the ${$.lens} auditor`,b=>Ws(b,e,"H"))));a.auditors.forEach(($,x)=>{if(i[x])n.reviews[$.lens]=cn(a,$,"H",e.L,i[x]);else{
 n.gaps.push(`no review from the ${$.lens} auditor`);a.notes.push(`The ${$.lens} auditor (${$.name}) returned no review.`)}});
-const s=()=>{if(!X(a))return;n.gaps=n.gaps.filter(v=>!v.startsWith("historical evidence review incomplete:"));const $=Ve(
+const s=()=>{if(!X(a))return;n.gaps=n.gaps.filter(b=>!b.startsWith("historical evidence review incomplete:"));const $=Ve(
 a);const x=n.rereviews[$.lens]||n.reviews[$.lens];if(!x||!x.evidenceReview||x.evidenceReview.status!=="complete"){n.gaps.
 push(`historical evidence review incomplete: ${$.lens}${x&&x.evidenceReview&&x.evidenceReview.note?` (${y(x.evidenceReview.
 note,400)})`:""}`)}};s();const o=Xi(a,"H");log(`audit: ${a.auditors.map($=>`${$.lens} ${n.reviews[$.lens]?k(a.ledger.filter(
@@ -3106,7 +3106,7 @@ Object.fromEntries(o.tests.map($=>[$,(a.testResults[$]||{})[e.L]||null]));log(`a
 map($=>`${Tn($)}: ${ys($)}`).join("; ")}`)}const r=t.beforeFix?t.beforeFix():null;if(r){n.escalate=r;return n}const d=Wi(
 a,e.L);if(!d.needed)return n;n.fixPass=true;log(`audit: ${e.L} gets one fix pass (${[[d.upheld,"upheld"],[d.disputed,"di\
 sputed"],[d.failing,"failing tests"],[d.suite?[{id:"verify"}]:[],"failing"]].filter(([$])=>$.length).map(([$,x])=>`${x}:\
- ${$.map(v=>v.id).join(", ")}`).join("; ")})`);const l=await Pn(e,"I",$=>uo(a,$,d),t.fixSchema||$e);n.fixResult=l;if(l){
+ ${$.map(b=>b.id).join(", ")}`).join("; ")})`);const l=await Nn(e,"I",$=>uo(a,$,d),t.fixSchema||$e);n.fixResult=l;if(l){
 a.pos[e.L]={...a.pos[e.L],summary:l.summary||a.pos[e.L].summary,post:A(a,e.L,"I")};je(a,e,"I",l);we(a,e.L,"I",l.claims);
 et(a,"I",l);n.addressed=(l.addressed||[]).filter($=>$&&$.ref)}else{a.notes.push(`${e.L}'s audit fix pass failed; the aud\
 it's findings stand.`)}await Z("I",e.L);const c=a.pos[e.L];if(!l)return n;log(`audit: ${Ln(a,e,"I",l,"made the audit fix\
@@ -3117,13 +3117,13 @@ map($=>a.auditors[$]);g.forEach(($,x)=>{if(w[x])n.rereviews[$.lens]=cn(a,$,"J",e
 of the fix from the ${$.lens} auditor`)});s();const f=a.ledger.filter($=>$.round==="J"&&$.kind==="finding"&&!$.judgment&&
 Q[$.severity]>=2).map($=>$.id);const p=a.ledger.filter($=>$.round==="J");log(`audit: re-review of the fix by ${g.map($=>$.
 lens).join(", ")}: ${p.length?p.map(Tn).join("; "):"nothing new"}`);if(f.length){log(`audit: the re-review raised ${f.join(
-", ")}; to the panel`);dn(a,f,await Nn("J",f))}await er(e,t,n);return n}async function er(e,t,n){if(!si(a)||!n.fixPass||
+", ")}; to the panel`);dn(a,f,await Pn("J",f))}await er(e,t,n);return n}async function er(e,t,n){if(!si(a)||!n.fixPass||
 !n.fixResult)return;const i=a.ledger.filter(c=>q(a,c)&&c.target===e.L&&Q[c.severity]>=2&&c.kind==="finding"&&(c.round===
 "H"||c.round==="J")&&!c.judgment);const s=ee(a).filter(c=>a.testResults[c.id]?.[e.L]&&a.testResults[c.id][e.L]!=="pass");
 const o=a.pos[e.L];const r=(a.tier==="simple"||a.tier==="feature")&&a.mode==="implement"&&a.baselineOk&&o?.suite?.ran&&!o.
 suite.passed?o.suite.tail||"no output":"";if(!i.length&&!s.length&&!r)return;const d={upheld:i.filter(c=>c.status==="ver\
 ified"),disputed:i.filter(c=>c.status==="unresolved"),failing:s,suite:r,suggestions:[],needed:true};log(`audit: ${e.L} g\
-ets a second fix pass for what still stands (${[...i,...s].map(c=>c.id).concat(r?["verify"]:[]).join(", ")})`);const l=await Pn(
+ets a second fix pass for what still stands (${[...i,...s].map(c=>c.id).concat(r?["verify"]:[]).join(", ")})`);const l=await Nn(
 e,"L",c=>co(a,c,d),t.fixSchema||$e);n.refix={items:[...i,...s].map(c=>c.id).concat(r?["verify"]:[]),ok:!!l};if(!l){a.notes.
 push(`${e.L}'s second audit fix pass failed; what stood after the first still stands.`);return}n.fixResult=l;a.pos[e.L]=
 {...a.pos[e.L],summary:l.summary||a.pos[e.L].summary,post:A(a,e.L,"L")};je(a,e,"L",l);we(a,e.L,"L",l.claims);et(a,"L",l);
@@ -3150,7 +3150,7 @@ a,e,t);const s={label:"record",phase:"Record",schema:gd,model:"haiku",effort:"lo
 payloadFile:`${a.run.runDir}/retro-data.md`}):await agent(i,s)}catch(i){if(i?.code==="CHECKPOINT_MISMATCH")throw i;n=null}
 a.turnLog.push({turn:"record",role:"record",vendor:T?a.roles.record.vendor:"claude",ok:!!n});return{recorded:true,saved:n&&
 n.saved||"",error:n?n.error||"":"the record agent failed",notes:a.processNotes,markdown:""}}async function Cd(e,t,n,i){const s=yt(
-a,e,n);const o=Ma(a,e,t,n,i,s);const r=a.tier==="architecture"?Ms:X(a)?Os:Dn;if(e.vendor==="claude"&&!T)return V(o,{label:`${n}\
+a,e,n);const o=Ma(a,e,t,n,i,s);const r=a.tier==="architecture"?Ms:X(a)?Os:Dn;if(e.vendor==="claude"&&!T)return J(o,{label:`${n}\
  ${e.lens}: ${e.key}`,phase:"Audit",schema:r,model:e.model,effort:e.effort},"auditor",e.name);return Re({key:`${n}-${ce(
 e)}`,threadKey:`audit-${n}-${ce(e)}`,configKey:`audit-${e.lens}`,fresh:true,vendor:e.vendor,model:e.model,effort:e.effort,
 role:"auditor",who:e.name,sandbox:a.mode==="implement"?"workspace-write":"read-only",cwd:a.mode==="implement"?s:a.run.repoRoot,
@@ -3167,61 +3167,61 @@ x,e,d,i.finalTag))));const h={};a.auditors.forEach((p,$)=>{if(u[$])h[p.lens]=cn(
 "historical evidence review incomplete:"));const p=Ve(a);if(h[p.lens]?.evidenceReview?.status!=="complete")i.gaps.push(`\
 historical evidence review incomplete: ${p.lens}`)}if(a.ledger.length>l||i.lastCheck===null){await Z(d,e.L,Xi(a,d));for(const p of a.
 ledger.slice(l))if(p.kind==="finding"&&p.status==="verified")p.fixed=false;i.checked=true;i.lastCheck=d;i.finalTag=d;if(c&&
-a.pos[e.L].tree?.hash!==c)i.gaps.push("The measured snapshot changed during independent review.")}const m=gs(a,e.L);const w=Pa(
+a.pos[e.L].tree?.hash!==c)i.gaps.push("The measured snapshot changed during independent review.")}const m=gs(a,e.L);const w=Na(
 a,e.L);Le(Object.keys(h).length?qa(a,r+1,a.ledger.slice(l),m,o):`Review ${r+1}: no reviewer returned a review.`,"audit: ");
 o=m;i.cycles.push({review:d,snapshot:i.finalTag,findings:a.ledger.slice(l).map(p=>p.id),needed:m.needed});if(t.beforeFix){
 const p=t.beforeFix();if(p){i.escalate=p;return i}}if(i.gaps.length||!m.needed)return i;if(w===s||r===n.maxPasses){i.stopReason=
 w===s?"Repair stalled: the measured artifact and unresolved findings did not change.":`Repair budget exhausted (${n.maxPasses}\
- passes).`;i.gaps.push(i.stopReason);Le(`Stopped: ${i.stopReason}`,"audit: ");return i}s=w;const g=`repair${r+1}`;const f=await Pn(
+ passes).`;i.gaps.push(i.stopReason);Le(`Stopped: ${i.stopReason}`,"audit: ");return i}s=w;const g=`repair${r+1}`;const f=await Nn(
 e,g,p=>_a(a,p,m,g,r+1,n.maxPasses),t.fixSchema||$e);i.fixPass=true;i.fixResult=f;if(!f){i.gaps.push("The repair turn fai\
 led.");Le(`${e.name}'s repair pass ${r+1} failed.`,"audit: ");return i}a.pos[e.L]={...a.pos[e.L],summary:f.summary||a.pos[e.
 L].summary,post:A(a,e.L,g)};je(a,e,g,f);we(a,e.L,g,f.claims);et(a,g,f);i.addressed.push(...(f.addressed||[]).filter(p=>p?.
 ref));await Z(g,e.L);Le(Ln(a,e,g,f,`made repair pass ${r+1} of ${n.maxPasses}`),"audit: ");i.lastCheck=g;i.finalTag=g}return i}
 async function tr(){const e=await Fn();if(e)return e;const t=await Bn();if(t.stop)return t.stop;const{outcome:n,decisionRows:i,
-decisionTable:s}=t;phase("Synthesize");const o=Ee(a,n.W);await qn(o,n,$e);phase("Ratify");const r=O(a).filter(b=>b.L!==o.
-L);const d=await parallel(r.map(b=>()=>fe(b,"ratify",Sr(a,b,o),pd)));const l=[],c=[],u=[],h=[];r.forEach((b,S)=>{const I=d[S];
-if(!I){a.notes.push(`Seat ${b.L} did not return a ratification review.`);return}h.push({seat:b.L,endorse:!!I.endorse,note:I.
-note||""});if(I.endorse)l.push(b.L);for(const Ie of(I.objections||[]).slice(0,8)){if(!Ie||!Ie.statement)continue;const Vd=Oe(
-a,{round:"F",author:b.L,kind:"finding",target:o.L,severity:Q[Ie.severity]?Ie.severity:"minor",judgment:Ie.kind==="judgme\
-nt",statement:Ie.statement,evidence:Ie.evidence});u.push(Vd)}if(!I.endorse)c.push({seat:b.L,kind:"did not endorse",note:I.
-note||""})});{const b=ln(a);const S=b===null?{}:a.votes[b];for(const I of a.ledger){if(I.kind!=="finding"||!I.judgment||
+decisionTable:s}=t;phase("Synthesize");const o=Ee(a,n.W);await qn(o,n,$e);phase("Ratify");const r=O(a).filter(v=>v.L!==o.
+L);const d=await parallel(r.map(v=>()=>fe(v,"ratify",Sr(a,v,o),pd)));const l=[],c=[],u=[],h=[];r.forEach((v,S)=>{const I=d[S];
+if(!I){a.notes.push(`Seat ${v.L} did not return a ratification review.`);return}h.push({seat:v.L,endorse:!!I.endorse,note:I.
+note||""});if(I.endorse)l.push(v.L);for(const Ie of(I.objections||[]).slice(0,8)){if(!Ie||!Ie.statement)continue;const Vd=Oe(
+a,{round:"F",author:v.L,kind:"finding",target:o.L,severity:Q[Ie.severity]?Ie.severity:"minor",judgment:Ie.kind==="judgme\
+nt",statement:Ie.statement,evidence:Ie.evidence});u.push(Vd)}if(!I.endorse)c.push({seat:v.L,kind:"did not endorse",note:I.
+note||""})});{const v=ln(a);const S=v===null?{}:a.votes[v];for(const I of a.ledger){if(I.kind!=="finding"||!I.judgment||
 I.withdrawn||I.target!==o.L)continue;if(S[I.author]&&S[I.author].ship===o.L)continue;c.push({seat:I.author,kind:"judgmen\
-t",claim:I.id,severity:I.severity,note:I.statement})}}const m=u.filter(b=>!b.judgment&&(b.severity==="blocker"||b.severity===
+t",claim:I.id,severity:I.severity,note:I.statement})}}const m=u.filter(v=>!v.judgment&&(v.severity==="blocker"||v.severity===
 "major"));let w=false;if(m.length){log(`ratify: ${m.length} blocking objection(s) to adjudicate: ${m.map(I=>I.id).join("\
-, ")}`);const b=await Nn("F",m.map(I=>I.id));dn(a,m.map(I=>I.id),b);const S=m.filter(I=>I.status==="verified");if(S.length){
+, ")}`);const v=await Pn("F",m.map(I=>I.id));dn(a,m.map(I=>I.id),v);const S=m.filter(I=>I.status==="verified");if(S.length){
 w=true;log(`ratify: ${S.length} objection(s) upheld; ${o.L} gets one fix pass`);const I=await fe(o,"G",eo(a,o,S),$e);if(I){
 a.pos[o.L]={...a.pos[o.L],summary:I.summary||a.pos[o.L].summary,post:A(a,o.L,"G")};we(a,o.L,"G",I.claims);et(a,"G",I)}else{
 a.notes.push(`${o.L}'s fix pass failed; the upheld objections stand.`)}await Z("G",o.L)}}a.auditedTag=w?"final2":"final";
 const g=await Ft(o);const f=g.finalTag||(g.fixPass?j("I"):a.auditedTag);const p=g.lastCheck||(g.fixPass?"I":g.checked?"H":
-w?"G":"F");const $=a.ledger.filter(b=>q(a,b)&&b.target===o.L);const x=a.questions.filter(b=>!Ye(a,b.id));const v=$t(a,o.
-L,p,r,d,g.gaps);const G=Mo(a,{outcome:n,W:o,rows:i,endorsements:l,raters:r,reviewNotes:h,objections:u,fixPass:w,dissent:c,
-remaining:$,unanswered:x,ready:v,audit:g});if(a.retro)phase("Retro");const K=await Bt({outcome:n,endorsements:l,fixPass:w,
-ready:v,audit:g,reportMd:G.markdown});return{status:n.kind==="consensus"?"converged":"scorecard",mode:a.mode,task:a.task,
-runDir:a.run.runDir,room:a.run.room,roundsRun:a.lastRound,refs:a.refs,report:G,outcome:{how:n.kind==="consensus"?n.via===
+w?"G":"F");const $=a.ledger.filter(v=>q(a,v)&&v.target===o.L);const x=a.questions.filter(v=>!Ye(a,v.id));const b=$t(a,o.
+L,p,r,d,g.gaps);const V=Mo(a,{outcome:n,W:o,rows:i,endorsements:l,raters:r,reviewNotes:h,objections:u,fixPass:w,dissent:c,
+remaining:$,unanswered:x,ready:b,audit:g});if(a.retro)phase("Retro");const z=await Bt({outcome:n,endorsements:l,fixPass:w,
+ready:b,audit:g,reportMd:V.markdown});return{status:n.kind==="consensus"?"converged":"scorecard",mode:a.mode,task:a.task,
+runDir:a.run.runDir,room:a.run.room,roundsRun:a.lastRound,refs:a.refs,report:V,outcome:{how:n.kind==="consensus"?n.via===
 "blind"?`Converged in round 0, before any debate: ${n.same.join(", ")} wrote byte-identical versions, so ${n.W} ships.`:
 `Converged ${n.ballot?"in the ballot after":"in"} round ${n.round}${n.via==="approval"?" by approval":""}: ${n.voters.join(
 ", ")} voted to ship ${n.W}.`:`No consensus after ${n.round} round(s). The scorecard picked ${n.W} as the base.`,base:n.
 W,votesByRound:a.votes,...a.ballot?{ballotsByRound:a.ballots}:{},leftContention:a.dropped},final:{author:o.L,model:o.name,
 summary:a.pos[o.L].summary,post:a.pos[o.L].post,diff:a.mode==="implement"?`${a.run.room}/${f}/${o.L}.diff`:null,snapshotRef:a.
-mode==="implement"?`refs/council/${a.run.runId}/${o.L}-${f}`:null,worktree:o.wt,check:Y(a,o.L),readiness:v,suite:a.pos[o.
-L].suite,criteria:a.pos[o.L].criteria,endorsedBy:l,reviews:h,notEndorsedBy:r.filter(b=>!l.includes(b.L)).map(b=>b.L),objections:u.
-map(b=>({id:b.id,from:b.author,severity:b.severity,kind:b.judgment?"judgment":"fact",status:b.fixed?"fixed":b.status,statement:b.
-statement,note:b.note})),fixPass:w,auditFixPass:g.fixPass,standingFindings:$.map(b=>({id:b.id,from:b.author,severity:b.severity,
-status:b.status,statement:b.statement}))},scorecards:{positions:i,seats:tt(a),markdown:`### Positions at the end of the \
+mode==="implement"?`refs/council/${a.run.runId}/${o.L}-${f}`:null,worktree:o.wt,check:K(a,o.L),readiness:b,suite:a.pos[o.
+L].suite,criteria:a.pos[o.L].criteria,endorsedBy:l,reviews:h,notEndorsedBy:r.filter(v=>!l.includes(v.L)).map(v=>v.L),objections:u.
+map(v=>({id:v.id,from:v.author,severity:v.severity,kind:v.judgment?"judgment":"fact",status:v.fixed?"fixed":v.status,statement:v.
+statement,note:v.note})),fixPass:w,auditFixPass:g.fixPass,standingFindings:$.map(v=>({id:v.id,from:v.author,severity:v.severity,
+status:v.status,statement:v.statement}))},scorecards:{positions:i,seats:tt(a),markdown:`### Positions at the end of the \
 debate
 
 ${s}
 
 ### Final version (${o.L})
 
-${Y(a,o.L)}
+${K(a,o.L)}
 
 ### Seats
 
-${un(a)}`},spec:mn(a),audit:Rt(a,g),dissent:c,assumptions:x.map(b=>({id:b.id,question:b.text,raisedBy:b.raisedBy,secondedBy:b.
-seconds,assumptions:b.assumptions})),clarificationsUsed:a.clarifications,seats:Te(a),ledger:{claims:a.ledger.length,byStatus:a.
-ledger.reduce((b,S)=>{b[S.status]=(b[S.status]||0)+1;return b},{})},notes:a.notes,retro:K,forTheOrchestrator:`${v.state===
-"ready"?"":`The final version is ${v.state.toUpperCase()} (final.readiness: ${[...v.blocked,...v.incomplete].join("; ")}\
+${un(a)}`},spec:mn(a),audit:Rt(a,g),dissent:c,assumptions:x.map(v=>({id:v.id,question:v.text,raisedBy:v.raisedBy,secondedBy:v.
+seconds,assumptions:v.assumptions})),clarificationsUsed:a.clarifications,seats:Te(a),ledger:{claims:a.ledger.length,byStatus:a.
+ledger.reduce((v,S)=>{v[S.status]=(v[S.status]||0)+1;return v},{})},notes:a.notes,retro:z,forTheOrchestrator:`${b.state===
+"ready"?"":`The final version is ${b.state.toUpperCase()} (final.readiness: ${[...b.blocked,...b.incomplete].join("; ")}\
 ). Say so at the top of your summary, before anything else. `}`+(a.spec.assumptions.length?`Before any work began, the c\
 ouncil assumed ${k(a.spec.assumptions.length,"answer")} to questions about the request that only the user can settle (sp\
 ec.assumptions; report.markdown opens with them). The result is built on them, so list them next, each as a question the\
@@ -3240,14 +3240,14 @@ luding anything you disagree with'+(a.mode==="implement"?"; (5) a suggested comm
 de block. Write it yourself from the final diff, after a look at `git log --oneline -15` to match the repository's style\
 . Keep it concise: one imperative subject line, plus a short body only if the change genuinely needs one. Describe the c\
 hange itself: no references to plan documents or their steps, to the council, seats or models, and no Co-Authored-By or \
-other attribution lines. Use it if the user later asks you to commit"+(K&&K.markdown?"; ":". "):K&&K.markdown?"; ":". ")+
-(K&&K.markdown?`(${a.mode==="implement"?6:5}) last, retro.markdown as it is: the council's notes on its own process, for\
+other attribution lines. Use it if the user later asks you to commit"+(z&&z.markdown?"; ":". "):z&&z.markdown?"; ":". ")+
+(z&&z.markdown?`(${a.mode==="implement"?6:5}) last, retro.markdown as it is: the council's notes on its own process, for\
  tuning the /council workflow. They are about the workflow, not the user's project, so don't act on them unless the user\
  asks. `:"")+"Run `git status` in the main tree to confirm no seat touched it. "+(a.mode==="implement"?gn(a,f,o,"The fin\
 al change"):"")+`The room (${a.run.room}) holds the full transcript. When the user is done with it, \`${a.cli} cleanup -\
 -run-dir ${B(a.run.runDir)}\` removes the worktrees and snapshot refs and keeps the transcript; add --all to delete every\
 thing. Codex and Gemini token usage: \`${a.cli} usage --run-dir ${B(a.run.runDir)}\`.`}}async function Fn(){phase("Setup");
-const e=await V(Fi(a),{label:"setup",phase:"Setup",schema:Fs,model:"opus",effort:"medium"},"setup");if(e&&e.status==="ne\
+const e=await J(Fi(a),{label:"setup",phase:"Setup",schema:Fs,model:"opus",effort:"medium"},"setup");if(e&&e.status==="ne\
 eds-plan")return it(a,e.planMissing,e.runDir);if(e&&e.status==="preflight"){const s=(e.preflight||[]).filter(o=>o&&!o.ok);
 return ns(a,s.length?s:[{vendor:"?",ok:false,error:e.error||"the preflight check did not pass"}])}if(!e||e.status==="err\
 or"||!e.runDir){return H(a,"failed",e?e.error||"setup returned no run directory":"the setup agent failed")}a.run={runId:e.
@@ -3293,15 +3293,15 @@ string"};const Od=["testing","implementation","internal design"];const Mn={type:
 scope:C,nonGoals:C,acceptanceExamples:{type:"array",items:C},verification:C,delegated:{type:"array",items:C}}};const qt={
 brief:Mn,planMissing:{type:"string",description:'Only when a document the task depends on cannot be found: that document\
 . Otherwise "": assumptions and open points belong in the brief.'}};const nr={type:"object",properties:{id:C,question:C,
-answer:C}};const Pd={type:"object",properties:{version:{type:"integer"},state:C,brief:Mn,decisions:{type:"array",items:nr}}};
-const Hn={type:"object",properties:{question:C,wording:C,outcomeA:C,outcomeB:C,evidence:C,recommendation:C,changes:C}};const Nd={
+answer:C}};const Nd={type:"object",properties:{version:{type:"integer"},state:C,brief:Mn,decisions:{type:"array",items:nr}}};
+const Hn={type:"object",properties:{question:C,wording:C,outcomeA:C,outcomeB:C,evidence:C,recommendation:C,changes:C}};const Pd={
 type:"object",properties:{id:C,status:{type:"string",enum:us},reason:C}};const ir={type:"array",items:{type:"object",properties:{
 title:C,task:C}}};const sr="For each, give the competing outcomes, evidence considered, a recommended answer and what th\
 e answer changes. Write the question, both outcomes, the recommendation and what changes for the user who asked, in thei\
 r terms: what they would see, receive or be able to do. Name internal components, roles or mechanisms only where the use\
 r's own wording does. Do not ask about testing, implementation, internal design, preferences or speculative cases. There\
  is no completeness checklist.";function Mt(){return a.workflowName==="brief"}function Fd(){return a.roles?.intake||!a.roles?.
-setup?"intake":"setup"}function Ht(e,t,n){return V(t+"\n\n"+ca(a),{label:e,phase:"Brief",model:"opus",effort:"medium",schema:E(
+setup?"intake":"setup"}function Ht(e,t,n){return J(t+"\n\n"+ca(a),{label:e,phase:"Brief",model:"opus",effort:"medium",schema:E(
 {type:"object",properties:n})},Fd())}function _n(e,t=false){if(T)return"Return briefFile as an empty string. The runner \
 saves the file.";const n=t?"STATE":"settled";const i=e==="held";return`Write the object you return in brief as UTF-8 JSO\
 N to a temporary file with the file tool. Save it by running this helper, substituting the quoted temporary file path fo\
@@ -3364,7 +3364,7 @@ Return all and only unresolved what/why differences in questions. ${sr} Return [
 ${ar}`:""}
 ${s}
 ${_n("held",true)}${T?"":"\nCopy the printed document.decisions into savedDecisions."}`,{...qt,questions:{type:"array",items:Hn},
-decisionReview:{type:"array",items:Nd},briefFile:C,...t?{document:Pd}:{},...T?{}:{savedDecisions:{type:"array",items:nr}},
+decisionReview:{type:"array",items:Pd},briefFile:C,...t?{document:Nd}:{},...T?{}:{savedDecisions:{type:"array",items:nr}},
 ...i?{split:ir}:{}});if(o?.planMissing)return it(a,o.planMissing,null);const r=t?o?.document:e;if(t&&!wn(r,"settled"))return H(
 a,"failed","Factory could not read or save a valid goal brief.");const d=r.decisions;const l=or(o)?$a(d,o.decisionReview):
 null;if(!l)return H(a,"failed","The brief re-check returned no usable verdict.");const c=se(a);c.droppedDecisions=o.decisionReview.
@@ -3390,7 +3390,7 @@ raw.clarifications.filter(f=>!g.has(f?.id))};a.clarifications=a.clarifications.f
 a.pairOptions={...a.pairOptions,answers:a.pairOptions.answers.filter(f=>!g.has(f?.id))}}return w}function _d(e){return{status:"\
 not-actionable",task:a.task,reason:y(e,600),forTheOrchestrator:`The text names no outcome anyone could deliver: ${y(e,600)}\
  Tell the writer what is missing and groom again once the ticket says what it should achieve.`}}async function Ud(){phase(
-"Setup");const e=await V(Fi(a),{label:"setup",phase:"Setup",schema:Fs,model:"opus",effort:"medium"},"setup");if(e&&e.status===
+"Setup");const e=await J(Fi(a),{label:"setup",phase:"Setup",schema:Fs,model:"opus",effort:"medium"},"setup");if(e&&e.status===
 "needs-plan")return it(a,e.planMissing,e.runDir);if(e&&e.status==="preflight"){const h=(e.preflight||[]).filter(m=>m&&!m.
 ok);return ns(a,h.length?h:[{vendor:"?",ok:false,error:e.error||"the preflight check did not pass"}])}if(!e||e.status===
 "error"||!e.runDir){return H(a,"failed",e?e.error||"setup returned no run directory":"the setup agent failed")}a.run={runId:e.
@@ -3417,7 +3417,7 @@ decisionTable:s}=t;phase("Synthesize");const o=Ee(a,n.W);const r=await qn(o,n,qs
 r.increments)};const d=ja(a,o.L);if(d)return _t(d);a.mode="implement";a.postWords=lt.implement;phase("Build");const l=a.
 build.increments;log(`feature: ${o.L} builds the plan in ${k(l.length,"increment")}`);for(const f of l){const p=`K${f.n}`;
 const $=await fe(o,p,to(a,o,p),Hs);if($){Object.assign(f,{reported:true,summary:$.summary||"",deviations:($.deviations||
-[]).filter(v=>typeof v==="string"&&v.trim()).slice(0,8)});a.pos[o.L]={...a.pos[o.L],post:A(a,o.L,p)};je(a,o,p,$);we(a,o.
+[]).filter(b=>typeof b==="string"&&b.trim()).slice(0,8)});a.pos[o.L]={...a.pos[o.L],post:A(a,o.L,p)};je(a,o,p,$);we(a,o.
 L,p,$.claims)}else{a.notes.push(`${o.L}'s build turn for increment ${f.n} returned nothing.`)}await Z(p,o.L);const x=a.pos[o.
 L];f.check=x.snapTag===j(p)?{suite:x.suite,stats:x.stats}:null;log(`build ${j(p)}: ${f.reported?"built":"no report"}; ${f.
 check?`${jn(f.check.suite)}, +${f.check.stats.added}/−${f.check.stats.removed} in ${k(f.check.stats.files,"file")}`:"n\

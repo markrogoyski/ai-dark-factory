@@ -41,10 +41,13 @@ function readiness(S, L, finalRound, raters, reviews, gaps = []) {
   if (checked) {
     const unmet = (p.criteria || []).filter(c => c.status === 'unmet').map(c => c.criterion)
     if (unmet.length) blocked.push(`criteria unmet: ${unmet.join(', ')}`)
-    // In the factory a partly met criterion is a requirement not delivered; the council reports it
-    // in the scorecard and leaves readiness to unmet ones. A partial on a final version whose
-    // verification command did not run is missing evidence, not a known defect.
-    const partial = tierProfile(S).factory ? (p.criteria || []).filter(c => c.status === 'partial').map(c => c.criterion) : []
+    // A partly met criterion is a requirement not delivered: in the factory, and in a standalone
+    // council's implement mode. A council investigation or design reports it in the scorecard and
+    // leaves readiness to unmet ones, since a partial answer is normal there; Ensemble leaves it to
+    // its reviewers. A partial on a final version whose verification command did not run is missing
+    // evidence, not a known defect.
+    const partialBlocks = tierProfile(S).factory || (S.workflowName === 'council' && S.mode === 'implement')
+    const partial = partialBlocks ? (p.criteria || []).filter(c => c.status === 'partial').map(c => c.criterion) : []
     if (partial.length && S.mode === 'implement' && S.verify && !a.measured) incomplete.push(`criteria partial on an unmeasured version: ${partial.join(', ')}`)
     else if (partial.length) blocked.push(`criteria partial: ${partial.join(', ')}`)
   }

@@ -27,7 +27,7 @@ Return up to 3 things that worked and should be kept, and 3 to 5 changes, the mo
 1. **<change>** <why>. Evidence: <evidence>. Where: <where>.
 ```
 Don't copy the process notes or run facts into it; the next command attaches them exactly.
-2. Run this with the Bash tool, exactly as written: dark-factory retro --run-dir '/tmp/proj/.council/test-consensus' --expect 1496-4126470f
+2. Run this with the Bash tool, exactly as written: dark-factory retro --run-dir '/tmp/proj/.council/test-consensus' --expect 1453-0bb8937b
    The last line it prints is JSON. "ok": set saved to its "path". "sandboxed": run the same command again with the sandbox disabled (dangerouslyDisableSandbox: true). "error", or "sandboxed" again: set saved to "" and error to what it printed.
 
 # The report
@@ -62,7 +62,7 @@ Don't copy the process notes or run facts into it; the next command attaches the
 
 ### How it turned out
 
-- **Readiness:** ready: the final version was checked and nothing known stands against it
+- **Readiness:** blocked: criteria partial: C3
 - **Final version** by B (Claude Opus): final version
 - **Neutral check of the final version:** suite PASS · published tests 1/1 · criteria 2 met, 1 partial of 3 · no standing findings
 - **Ratification:** endorsed by A (Gemini Hydrogen), C (Claude Sonnet), D (Codex Astra).
@@ -87,7 +87,7 @@ Auditors who never saw the debate reviewed the final version, each through one l
 
 # Process notes and run facts
 
-=====BEGIN PAYLOAD 1496-4126470f=====
+=====BEGIN PAYLOAD 1453-0bb8937b=====
 ## Process notes
 
 - r0:B opus (seat, Claude Opus): Solve note from B.
@@ -108,6 +108,6 @@ Auditors who never saw the debate reviewed the final version, each through one l
 - Votes by round: r1 A→B B→B C→B D→D.
 - Spec review: coverage by Codex Astra, intent by Claude Opus; 0 findings; criteria unchanged.
 - Audit: correctness by Codex Astra, design by Claude Opus; 0 findings, 0 tests; no fix pass.
-- Final readiness: ready: the final version was checked and nothing known stands against it.
+- Final readiness: blocked: criteria partial: C3.
 - Problems during the run: none.
-=====END PAYLOAD 1496-4126470f=====
+=====END PAYLOAD 1453-0bb8937b=====

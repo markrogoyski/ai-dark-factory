@@ -1260,7 +1260,7 @@ async function scenarioRelayErrors() {
     switch (role.kind) {
       case 'setup': return SETUP('test-relay-errors')
       case 'solve': keyOf[role.key] = role.L; return solve(role.L)
-      case 'check': return check(prompt)
+      case 'check': return check(prompt, undefined, undefined, undefined, role.tag === 'final' ? ALL_MET : {})
       case 'debate': return debate(role.L, keyOf.opus)        // a Claude author, so both externals ratify
       case 'synth': return synth()
       case 'ratify': return ratify(true)
@@ -1399,7 +1399,7 @@ async function scenarioOpenRouter() {
 // ---------------------------------------------------------------- readiness
 
 async function scenarioReadiness() {
-  const go = (runId, finalCheck) => run(runId, async (role, prompt) => {
+  const go = (runId, finalCheck, extra = {}) => run(runId, async (role, prompt) => {
     switch (role.kind) {
       case 'setup': return SETUP(runId)
       case 'solve': return solve(role.L)
@@ -1409,9 +1409,9 @@ async function scenarioReadiness() {
       case 'ratify': return ratify(true)
       default: throw new Error(`unexpected role ${role.kind}`)
     }
-  }, { task: 'Fix the flaky retry', seats: ['opus', 'sonnet', 'fable'], rounds: 1, audit: false })
+  }, { task: 'Fix the flaky retry', seats: ['opus', 'sonnet', 'fable'], rounds: 1, audit: false, ...extra })
 
-  const ok = await go('test-ready', p => check(p))
+  const ok = await go('test-ready', p => check(p, undefined, undefined, undefined, ALL_MET))
   assert.deepEqual(ok.result.final.readiness, { state: 'ready', blocked: [], incomplete: [] })
   assert.ok(ok.result.report.markdown.includes('- **Readiness:** ready: the final version was checked and nothing known stands against it'))
   assert.ok(ok.result.forTheOrchestrator.startsWith('You present this'), 'nothing to flag')
@@ -1422,12 +1422,24 @@ async function scenarioReadiness() {
   assert.deepEqual(unmet.result.final.readiness.blocked, ['criteria unmet: C2'])
   assert.ok(unmet.result.forTheOrchestrator.startsWith('The final version is BLOCKED (final.readiness: criteria unmet: C2). Say so at the top'))
 
+  // A partly met criterion is a requirement not delivered in implement mode, as in the factory;
+  // in an investigation it is left to the scorecard.
+  const partial = await go('test-partial', p => check(p))
+  assert.equal(partial.result.status, 'converged', 'readiness never changes the choice')
+  assert.deepEqual(partial.result.final.readiness, { state: 'blocked', blocked: ['criteria partial: C3'], incomplete: [] })
+  const unmeasured = await go('test-partial-unmeasured', p => ({ ...check(p), measured: false }))
+  assert.deepEqual([unmeasured.result.final.readiness.state, unmeasured.result.final.readiness.blocked], ['incomplete', []])
+  assert.ok(unmeasured.result.final.readiness.incomplete.includes('criteria partial on an unmeasured version: C3'))
+  const inv = await go('test-partial-investigate', p => check(p), { mode: 'investigate' })
+  assert.equal(inv.result.mode, 'investigate')
+  assert.deepEqual(inv.result.final.readiness, { state: 'ready', blocked: [], incomplete: [] })
+
   const thin = await go('test-thin', p => ({ ...check(p, undefined, undefined, undefined, { criteria: [{ criterion: 'C1', status: 'met', note: '' }, { criterion: 'C2', status: 'met', note: '' }] }), measured: false }))
   assert.equal(thin.result.final.readiness.state, 'incomplete')
   assert.deepEqual(thin.result.final.readiness.incomplete, ['the verification command did not run on the final version', 'criteria not judged: C3'])
 
   // The helper's live-worktree fallback: the pass stands for the choice, not for the snapshot.
-  const live = await go('test-scratch', p => check(p, undefined, undefined, undefined, { suite: { ran: true, passed: true, tail: 'OK', scratchFailed: true } }))
+  const live = await go('test-scratch', p => check(p, undefined, undefined, undefined, { ...ALL_MET, suite: { ran: true, passed: true, tail: 'OK', scratchFailed: true } }))
   assert.equal(live.result.status, 'converged')
   assert.equal(live.result.final.readiness.state, 'incomplete')
   assert.match(live.result.final.readiness.incomplete.join('; '), /passed only in the author's worktree; the snapshot itself failed it in a clean checkout/)
@@ -1435,7 +1447,7 @@ async function scenarioReadiness() {
   const none = await go('test-unchecked', () => null)
   assert.ok(none.calls.some(c => c.label === 'check final:A (retry)'), 'a missing check is retried once')
   assert.deepEqual(none.result.final.readiness.incomplete, ['the final version was never checked'])
-  return 'readiness reports ready, blocked (unmet criterion) and incomplete (unrun suite, unjudged criterion, a suite passing only in the worktree, no check) without changing the choice'
+  return 'readiness reports ready, blocked (unmet criterion, partial in implement mode) and incomplete (unrun suite, unjudged criterion, partial on an unmeasured version, a suite passing only in the worktree, no check) without changing the choice; an investigation leaves a partial to the scorecard'
 }
 
 // ---------------------------------------------------------------- vote-timing experiments
@@ -1714,7 +1726,7 @@ async function scenarioAudit() {
       case 'setup': return SETUP('test-audit')
       case 'solve': return solve(role.L)
       case 'check': return check(prompt, () => 'verified', () => role.tag === 'final3' ? 'yes' : 'no',
-        () => prompt.includes('TXC1') ? [{ test: 'TXC1', outcome: role.tag === 'final3' ? 'pass' : 'fail', note: '' }] : [])
+        () => prompt.includes('TXC1') ? [{ test: 'TXC1', outcome: role.tag === 'final3' ? 'pass' : 'fail', note: '' }] : [], role.tag === 'final3' ? ALL_MET : {})
       case 'debate': return debate(role.L, 'A')
       case 'synth': W = role.L; return synth()
       case 'ratify': return ratify(true)
@@ -1836,7 +1848,7 @@ async function scenarioQuota() {
         : CLEAN_SPEC()
       case 'specamend': return { criteria: [{ id: 'C1', text: 'handles empty input' }, { id: 'C2', text: 'tests pass' }, { id: 'C3', text: "no change to Parser::parse's signature" }] }
       case 'solve': return solve(role.L)
-      case 'check': return check(prompt, () => 'verified', () => role.tag === 'final3' ? 'yes' : 'no')
+      case 'check': return check(prompt, () => 'verified', () => role.tag === 'final3' ? 'yes' : 'no', undefined, /^final/.test(role.tag) ? ALL_MET : {})
       case 'debate': return debate(role.L, 'A')
       case 'synth': return synth()
       case 'ratify': return ratify(true)

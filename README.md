@@ -34,7 +34,7 @@ Every run follows the same rules:
 - **Fresh reviewers from other vendors.** A Claude author is checked by Codex or Gemini, and the
   reverse. Each reviewer starts in a fresh context.
 - **Criteria first.** Setup writes the acceptance criteria before anyone starts.
-- **Code decides readiness.** A neutral check runs the gate on a frozen snapshot. A result is
+- **Code decides readiness.** A neutral check runs the gate on a frozen snapshot. A change is
   ready only when every criterion is met, the checks pass and no blocker or major finding is
   open.
 

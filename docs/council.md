@@ -118,8 +118,10 @@ The Feature and Architecture tiers reuse this flow's setup, spec review and deba
    failing suite or published test, a fabricated verification, an upheld blocker or major) or
    *incomplete* (no check, an unrun suite, a suite that passed only in the seat's worktree and
    failed in the snapshot's clean checkout, an unjudged criterion, an unresolved or
-   one-adjudicator ruling, a missing review). A partly met criterion is left to the scorecard; in
-   the factory's tiers it blocks. It never changes which position was chosen. Setup must keep the
+   one-adjudicator ruling, a missing review). In implement mode, as in the factory's tiers, a
+   partly met criterion blocks too, or leaves the result incomplete when the verification command
+   did not run on the final version; an investigation or design leaves it to the scorecard. It
+   never changes which position was chosen. Setup must keep the
    criteria and verification command the user supplied; a run whose setup dropped one stops there.
 10. **Audit** (implement mode; `audit: false` skips it). Earlier reviewers took part in the
     debate or ruled only on claims somebody made, so a problem nobody raised gets past them all.

@@ -528,8 +528,31 @@ describe('readiness', () => {
     r.S.pos.A.suite = null
     assert.equal(r.ready().state, 'ready')
   })
-  test('the council leaves a partial criterion to the scorecard: still ready', () => {
+  test('in implement mode a partial criterion blocks the council, as it does the factory', () => {
     const r = finished()
+    assert.equal(r.S.mode, 'implement')
+    r.S.pos.A.criteria[1].status = 'partial'
+    assert.deepEqual(r.ready(), { state: 'blocked', blocked: ['criteria partial: C2'], incomplete: [] })
+  })
+  test('a partial criterion on a final version whose suite did not run is incomplete, not blocked', () => {
+    const r = finished()
+    r.S.pos.A.criteria[1].status = 'partial'
+    r.S.pos.A.assessment.measured = false
+    const got = r.ready()
+    assert.deepEqual([got.state, got.blocked], ['incomplete', []])
+    assert.ok(got.incomplete.includes('criteria partial on an unmeasured version: C2'))
+  })
+  test('a council investigation or design leaves a partial criterion to the scorecard: still ready', () => {
+    for (const mode of ['investigate', 'design']) {
+      const r = finished()
+      r.S.mode = mode
+      r.S.pos.A.criteria[1].status = 'partial'
+      assert.equal(r.ready().state, 'ready', mode)
+    }
+  })
+  test('Ensemble leaves a partial criterion from the neutral check to its reviewers', () => {
+    const r = finished()
+    r.S.workflowName = 'ensemble'
     r.S.pos.A.criteria[1].status = 'partial'
     assert.equal(r.ready().state, 'ready')
   })
