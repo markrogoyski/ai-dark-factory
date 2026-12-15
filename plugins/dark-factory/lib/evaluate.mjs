@@ -1,4 +1,5 @@
 // Offline comparisons. No models, network, pricing assumptions, or account configuration.
+import { createHash } from 'node:crypto'
 import { readFileSync, existsSync, writeFileSync, readdirSync, statSync } from 'node:fs'
 import { resolve, join } from 'node:path'
 import { guardEngine, environmentPin } from './engine.mjs'
@@ -58,6 +59,29 @@ export function outcomeKinds(observation, source) {
     out[field] = o
   }
   return out
+}
+
+// A run's task text is part of what it was asked: runs given different text are different tasks,
+// whatever their task ID. metrics.taskDigest is the sha256 of the exact task argument the run
+// received (the standalone runner and the bench's solo arm record it); taskTextLabel names it in a
+// matched-task key, and a run with none is labeled text-unknown, never matched with one that has one.
+export function taskTextDigest(text) {
+  return typeof text === 'string' ? 'sha256:' + createHash('sha256').update(text).digest('hex') : null
+}
+export function taskTextLabel(digest) {
+  return typeof digest === 'string' && /^sha256:[0-9a-f]{12}/.test(digest) ? 'text-' + digest.slice(7, 19) : 'text-unknown'
+}
+
+// A run recorded before metrics.taskDigest existed: the task argument in its host run's args.json
+// is the text it was given, so the digest is recovered from there (taskDigestSource says so).
+export function fillTaskDigest(result) {
+  const m = result?.metrics
+  if (!m || m.taskDigest || !result.hostRunDir) return result
+  let args = null
+  try { args = JSON.parse(readFileSync(join(result.hostRunDir, 'args.json'), 'utf8')) } catch {}
+  const digest = taskTextDigest(args?.task)
+  if (digest) Object.assign(m, { taskDigest: digest, taskDigestSource: 'args.json' })
+  return result
 }
 
 // The group a run is summarized in: host/workflow/tier/strategy/variant/scope.
@@ -128,7 +152,7 @@ export function summarize(results) {
     }
     if (m.taskId) {
       group.taskIds.add(m.taskId)
-      const taskKey = m.taskId + (m.repositoryHead ? '@' + m.repositoryHead : '@revision-unknown')
+      const taskKey = `${m.taskId}@${m.repositoryHead || 'revision-unknown'}@${taskTextLabel(m.taskDigest)}`
       const cell = paired[taskKey] || (paired[taskKey] = {})
       const variant = cell[key] || (cell[key] = { runs: 0, ready: 0, turns: 0, hiddenGraded: 0, hiddenPassed: 0, hiddenContaminated: 0,
         tokenRuns: 0, tokenPartialRuns: 0, input: 0, cachedInput: 0, output: 0, timedRuns: 0, elapsedMs: 0 })
@@ -179,7 +203,7 @@ export function summarize(results) {
       escapedDefectRate: readyGraded ? h.readyFailed / readyGraded : null, falseBlockRate: notReadyGraded ? h.notReadyPassed / notReadyGraded : null })
   }
   return { version: 1, runs: seen.size, groups, matchedTasks: paired,
-    interpretation: 'Compare repeated runs on the same task IDs and repository revisions. Readiness is process evidence, not proof of correctness. Delivery failures are measured only when delivery.json exists; missing token, time and dollar costs remain unknown. Token totals are {input, cachedInput, cacheCreation, output} per model (input includes cached reads and cache writes); tokenPartialRuns counts runs whose total misses turns (tokens.missing names them) or predates the accountant, so their true use is higher. perRun gives the median and range of each run of tokens and active time, for comparing variants on cost. Findings may overlap across reviewers. hiddenTests grades each run\'s reviewed snapshot, ready or not, against tests the run never saw: readyFailed (escapedDefects) were ready but wrong, notReadyPassed (falseBlocks) were held back but right. A run whose agents touched the task\'s source repository, the bench records or the fix commit is contaminated: it is counted in hiddenTests.contaminated and left out of the 2x2 and its rates; scanPartial graded runs had a scan that could not read every record, and unscanned ones were graded before the scan existed. An Ensemble run is graded per candidate; its 2x2 entry is the advisor\'s top-ranked candidate against that candidate\'s readiness, and hiddenTests.candidates counts every graded candidate, runsWithPassingCandidate, pickPassed and pickMissedPassing (a candidate passed but the pick did not). No default tuning is performed.' }
+    interpretation: 'Compare repeated runs on the same task IDs, repository revisions and task text (matchedTasks keys are taskId@revision@text-<digest>; text-unknown runs recorded no task text and match no run that did). Readiness is process evidence, not proof of correctness. Delivery failures are measured only when delivery.json exists; missing token, time and dollar costs remain unknown. Token totals are {input, cachedInput, cacheCreation, output} per model (input includes cached reads and cache writes); tokenPartialRuns counts runs whose total misses turns (tokens.missing names them) or predates the accountant, so their true use is higher. perRun gives the median and range of each run of tokens and active time, for comparing variants on cost. Findings may overlap across reviewers. hiddenTests grades each run\'s reviewed snapshot, ready or not, against tests the run never saw: readyFailed (escapedDefects) were ready but wrong, notReadyPassed (falseBlocks) were held back but right. A run whose agents touched the task\'s source repository, the bench records or the fix commit is contaminated: it is counted in hiddenTests.contaminated and left out of the 2x2 and its rates; scanPartial graded runs had a scan that could not read every record, and unscanned ones were graded before the scan existed. An Ensemble run is graded per candidate; its 2x2 entry is the advisor\'s top-ranked candidate against that candidate\'s readiness, and hiddenTests.candidates counts every graded candidate, runsWithPassingCandidate, pickPassed and pickMissedPassing (a candidate passed but the pick did not). No default tuning is performed.' }
 }
 
 // Native results have no exact clock; the helper's timeline gives their active time. Mirrors
@@ -232,7 +256,7 @@ export function fillNativeMetrics(result, { homes } = {}) {
 export function evaluateFiles(files, observations = {}) {
   let evaluator = null
   const summary = summarize(files.map(source => {
-    const result = fillNativeMetrics(JSON.parse(readFileSync(source, 'utf8')))
+    const result = fillTaskDigest(fillNativeMetrics(JSON.parse(readFileSync(source, 'utf8'))))
     const pin = result.provenance?.executor
     if (pin?.mode === 'pinned') {
       const own = guardEngine(environmentPin() || pin)
@@ -266,7 +290,7 @@ export function collectResults(directory) {
 
 export function evaluationMain(argv) {
   if (argv.includes('--help') || !argv.length) {
-    process.stdout.write('Usage: dark-factory-evaluate [--output summary.json] [--outcomes outcomes.json] [--collect REPO] [result.json ...]\nOffline aggregation of recorded outcomes, turns, tokens, findings and delivery checks. --collect adds every host run under REPO/.council and lists runs without a usable result. --outcomes maps hostRunDir (or runDir) to post-delivery observations and hidden-test grades; hiddenTests compares readiness with them, leaving out runs a contamination scan flagged. Use evaluation: {taskId, variant, repetition} in run arguments for matched comparisons.\n')
+    process.stdout.write('Usage: dark-factory-evaluate [--output summary.json] [--outcomes outcomes.json] [--collect REPO] [result.json ...]\nOffline aggregation of recorded outcomes, turns, tokens, findings and delivery checks. --collect adds every host run under REPO/.council and lists runs without a usable result. --outcomes maps hostRunDir (or runDir) to post-delivery observations and hidden-test grades; hiddenTests compares readiness with them, leaving out runs a contamination scan flagged. Use evaluation: {taskId, variant, repetition} in run arguments for matched comparisons; runs are matched on task ID, repository revision and task text.\n')
     return
   }
   const files = [], options = {}, collected = []

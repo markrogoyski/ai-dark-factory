@@ -9,7 +9,7 @@
 //   node tools/bench.mjs scan FILE...                             the contamination scan alone
 //   node tools/bench.mjs results [ID...]                          result files of the recorded runs, for the evaluator
 //   node tools/bench.mjs results --summary [ID...]                per variant: pass rates, probe accuracy, and tokens and minutes per run
-//   node tools/bench.mjs results --runs [ID...]                   per run: readiness, hidden-test status and probe metrics
+//   node tools/bench.mjs results --runs [ID...]                   per run: task text, readiness, hidden-test status and probe metrics
 // --bench DIR holds tasks/, variants.json and validations/ (default: bench/ in this checkout).
 // --root DIR holds clones and records (default: $DARK_FACTORY_BENCH_ROOT or ~/.cache/dark-factory-bench).
 import { createHash } from 'node:crypto'
@@ -19,7 +19,7 @@ import { homedir, platform, tmpdir } from 'node:os'
 import { basename, dirname, isAbsolute, join, posix, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { GIT_REPO_ENV } from '../plugins/dark-factory/lib/engine.mjs'
-import { evaluateFiles, fillNativeMetrics, groupKey } from '../plugins/dark-factory/lib/evaluate.mjs'
+import { evaluateFiles, fillNativeMetrics, fillTaskDigest, groupKey, taskTextDigest, taskTextLabel } from '../plugins/dark-factory/lib/evaluate.mjs'
 import { defaultHomes, scanRun } from './bench-scan.mjs'
 import { runSolo, soloSettings } from './bench-solo.mjs'
 
@@ -199,7 +199,9 @@ export function listManifests(paths) {
 
 // What validation depends on; a change to any of it needs a new validation. A probe, its command
 // and its files (probeDigest, from loadManifest) count too, so a changed probe can't be compared
-// with metrics from the old one; a task without one keeps the digest it always had.
+// with metrics from the old one; a task without one keeps the digest it always had. The task text
+// is not in it: rewording a task changes nothing validation checks, so each run records the digest
+// of the text it was given instead (metrics.taskDigest), and results never pool two texts.
 export function manifestDigest(m) {
   const { fixCommit, base = null, hiddenTests, grade, dependencies = null, probe, probeDigest = null } = m
   return 'sha256:' + createHash('sha256').update(JSON.stringify({ fixCommit, base, hiddenTests, grade, dependencies, ...(probe ? { probe, probeDigest } : {}) })).digest('hex')
@@ -503,7 +505,7 @@ export const COST_WARNING = 'run launches live models (the standalone runner, or
 export async function run(paths, id, { variant, rep, yes = false, replace = false, runner = RUNNER, extraEnv = {}, progress = line => process.stderr.write(line) } = {}) {
   const plan = runPlan(paths, id, { variant, rep })
   if (plan.command) plan.command[1] = runner
-  if (!yes) return { status: 'dry-run', warning: COST_WARNING + ' Pass --yes to run it.', command: plan.command, ...(plan.solo ? { solo: plan.solo } : {}), args: plan.args, clone: plan.clone }
+  if (!yes) return { status: 'dry-run', warning: COST_WARNING + ' Pass --yes to run it.', command: plan.command, ...(plan.solo ? { solo: plan.solo } : {}), args: plan.args, taskDigest: taskTextDigest(plan.args.task), clone: plan.clone }
   const prepared = preparedRecord(paths, id)
   if (!prepared || prepared.base !== plan.validation.base || !existsSync(prepared.clone)) throw new Error(`Task ${id} is not prepared; run \`node tools/bench.mjs prepare ${id}\``)
   const runDir = dirname(plan.clone)
@@ -531,7 +533,7 @@ export async function run(paths, id, { variant, rep, yes = false, replace = fals
   let brief = null
   try { brief = JSON.parse(stdout.trim().split('\n').at(-1)) } catch {}
   const hostRunDir = brief?.hostRunDir || null
-  const record = { taskId: id, variant, repetition: plan.args.evaluation.repetition, workflow: plan.workflow, args: plan.args,
+  const record = { taskId: id, variant, repetition: plan.args.evaluation.repetition, workflow: plan.workflow, args: plan.args, taskDigest: taskTextDigest(plan.args.task),
     clone: plan.clone, base: prepared.base, command: plan.command, ...(plan.solo ? { solo: plan.solo } : {}), startedAt, finishedAt: new Date().toISOString(), exitCode,
     status: brief?.status || 'unknown', readiness: brief?.final?.readiness?.state || null, error: brief?.error || null,
     snapshotRef: brief?.final?.snapshotRef || null, hostRunDir,
@@ -779,8 +781,8 @@ function errorSpread(values) {
 export function runRows(paths, ids = []) {
   const outcomesFile = join(paths.records, 'outcomes.json'), outcomes = readJson(outcomesFile) || {}
   return resultFiles(paths, ids).map(file => {
-    const result = readJson(file), identity = identityOf(result) || {}, o = hiddenOutcome(outcomes, result)
-    return { result: file, taskId: identity.taskId || null, variant: identity.variant || null, repetition: identity.repetition || null,
+    const result = fillTaskDigest(readJson(file)), identity = identityOf(result) || {}, o = hiddenOutcome(outcomes, result)
+    return { result: file, taskId: identity.taskId || null, text: taskTextLabel(result.metrics?.taskDigest), variant: identity.variant || null, repetition: identity.repetition || null,
       readiness: result.final?.readiness?.state || result.metrics?.readiness || null, hidden: o?.status || null, contaminated: o?.contaminated ?? null,
       probe: o?.probe ? probeBrief(o.probe) : null }
   })
@@ -788,8 +790,8 @@ export function runRows(paths, ids = []) {
 
 export function runTable(rows) {
   const err = w => w === undefined || w === null ? '-' : typeof w === 'number' ? w.toExponential(2) : String(w)
-  const head = ['task', 'variant', 'rep', 'readiness', 'hidden', 'probe cases', 'over tolerance', 'worst rel err']
-  const body = rows.map(r => [r.taskId || '-', r.variant || '-', r.repetition ?? '-', r.readiness || '-', `${r.hidden || 'ungraded'}${r.contaminated ? ' (contaminated)' : ''}`,
+  const head = ['task', 'task text', 'variant', 'rep', 'readiness', 'hidden', 'probe cases', 'over tolerance', 'worst rel err']
+  const body = rows.map(r => [r.taskId || '-', r.text || 'text-unknown', r.variant || '-', r.repetition ?? '-', r.readiness || '-', `${r.hidden || 'ungraded'}${r.contaminated ? ' (contaminated)' : ''}`,
     r.probe ? r.probe.status === 'measured' ? r.probe.cases ?? '-' : r.probe.status : '-', r.probe?.overTolerance ?? '-', err(r.probe?.worstRelErr)].map(String))
   return table(head, body)
 }
@@ -799,42 +801,69 @@ function table(head, body) {
   return [head, ...body].map(cols => cols.map((c, i) => c.padEnd(widths[i])).join('  ').trimEnd()).join('\n') + '\n'
 }
 
-// One row per variant (the evaluator's group: host, workflow, tier, strategy, variant): how often it
-// was ready and passed the hidden tests, how accurate its probed results were, and what a run cost,
-// so variants compare on all three. A probe's worst error is on its own task's scale, so a summary
-// across tasks with different probes mixes scales: name one task to compare on it.
+// Runs given different task text are different tasks. A task whose selected runs were given more
+// than one text, or any run of it whose text is unknown (recorded before the digest, with no
+// args.json to recover it from), is split out of the pooled rows: each of its texts gets rows of
+// its own, labeled taskId@text-<digest> (with "(current)" on the manifest's text now) or
+// taskId@text-unknown. Every other run is in the unlabeled partition.
+function textPartitions(paths, files) {
+  const runs = files.map(file => {
+    const m = fillTaskDigest(readJson(file) || {}).metrics || {}
+    return { file, taskId: m.taskId || null, label: taskTextLabel(m.taskDigest) }
+  })
+  const labels = {}
+  for (const r of runs) if (r.taskId) (labels[r.taskId] ||= new Set()).add(r.label)
+  const current = {}
+  const currentLabel = id => current[id] ??= (() => { try { return taskTextLabel(taskTextDigest(loadManifest(paths, id).task)) } catch { return null } })()
+  const parts = new Map([['', []]])
+  for (const r of runs) {
+    const split = r.taskId && (labels[r.taskId].size > 1 || r.label === 'text-unknown')
+    const key = split ? `${r.taskId}@${r.label}${r.label === currentLabel(r.taskId) ? ' (current)' : ''}` : ''
+    if (!parts.has(key)) parts.set(key, [])
+    parts.get(key).push(r.file)
+  }
+  return [...parts].filter(([, list]) => list.length).sort(([a], [b]) => a === '' ? -1 : b === '' ? 1 : a.localeCompare(b))
+}
+
+// One row per variant (the evaluator's group: host, workflow, tier, strategy, variant) and task
+// text partition (textPartitions): how often it was ready and passed the hidden tests, how accurate
+// its probed results were, and what a run cost, so variants compare on all three. A probe's worst
+// error is on its own task's scale, so a summary across tasks with different probes mixes scales:
+// name one task to compare on it.
 export function variantSummary(paths, ids = []) {
   const files = resultFiles(paths, ids)
   if (!files.length) return []
   const outcomesFile = join(paths.records, 'outcomes.json'), outcomes = existsSync(outcomesFile) ? readJson(outcomesFile) : {}
-  const groups = evaluateFiles(files, outcomes).groups
-  const probes = {}
-  for (const file of files) {
-    const result = fillNativeMetrics(readJson(file)), probe = hiddenOutcome(outcomes, result)?.probe
-    if (!result.metrics || !probe) continue
-    const p = probes[groupKey(result.metrics)] ||= { runs: 0, failed: 0, over: 0, worst: [], digests: new Set() }
-    p.digests.add(probe.digest)
-    if (probe.status !== 'measured') { p.failed++; continue }
-    p.runs++
-    if (probe.metrics.overTolerance > 0) p.over++
-    const w = worstOf(probe.metrics)
-    if (w !== null) p.worst.push(w)
-  }
-  return Object.entries(groups).map(([group, g]) => ({ group, variant: group.split('/')[4], runs: g.runs, ready: g.ready,
-    hiddenPassed: g.hiddenTests.readyPassed + g.hiddenTests.notReadyPassed, hiddenGraded: g.hiddenTests.graded, contaminated: g.hiddenTests.contaminated,
-    probeRuns: probes[group]?.runs || 0, probeFailed: probes[group]?.failed || 0, probeOverTolerance: probes[group]?.over || 0,
-    probeWorstRelErr: errorSpread(probes[group]?.worst || []), probeDigests: probes[group]?.digests.size || 0,
-    tokenRuns: g.tokenMeasuredRuns, tokenPartialRuns: g.tokenPartialRuns, input: g.perRun.input, cachedInput: g.perRun.cachedInput, output: g.perRun.output,
-    minutes: g.perRun.elapsedMs && Object.fromEntries(Object.entries(g.perRun.elapsedMs).map(([k, v]) => [k, k === 'n' ? v : Math.round(v / 6e4)])) }))
+  return textPartitions(paths, files).flatMap(([text, part]) => {
+    const groups = evaluateFiles(part, outcomes).groups
+    const probes = {}
+    for (const file of part) {
+      const result = fillNativeMetrics(readJson(file)), probe = hiddenOutcome(outcomes, result)?.probe
+      if (!result.metrics || !probe) continue
+      const p = probes[groupKey(result.metrics)] ||= { runs: 0, failed: 0, over: 0, worst: [], digests: new Set() }
+      p.digests.add(probe.digest)
+      if (probe.status !== 'measured') { p.failed++; continue }
+      p.runs++
+      if (probe.metrics.overTolerance > 0) p.over++
+      const w = worstOf(probe.metrics)
+      if (w !== null) p.worst.push(w)
+    }
+    return Object.entries(groups).map(([group, g]) => ({ group, variant: group.split('/')[4], text: text || null, runs: g.runs, ready: g.ready,
+      hiddenPassed: g.hiddenTests.readyPassed + g.hiddenTests.notReadyPassed, hiddenGraded: g.hiddenTests.graded, contaminated: g.hiddenTests.contaminated,
+      probeRuns: probes[group]?.runs || 0, probeFailed: probes[group]?.failed || 0, probeOverTolerance: probes[group]?.over || 0,
+      probeWorstRelErr: errorSpread(probes[group]?.worst || []), probeDigests: probes[group]?.digests.size || 0,
+      tokenRuns: g.tokenMeasuredRuns, tokenPartialRuns: g.tokenPartialRuns, input: g.perRun.input, cachedInput: g.perRun.cachedInput, output: g.perRun.output,
+      minutes: g.perRun.elapsedMs && Object.fromEntries(Object.entries(g.perRun.elapsedMs).map(([k, v]) => [k, k === 'n' ? v : Math.round(v / 6e4)])) }))
+  })
 }
 
 export function variantTable(rows) {
   const amount = n => n === null || n === undefined ? '-' : n < 1000 ? String(Math.round(n)) : n < 1e6 ? `${Math.round(n / 1e3)}k` : `${Math.round(n / 1e5) / 10}M`
   const cell = (s, f) => s ? `${f(s.median)} (${f(s.low)}-${f(s.high)})` : '-'
   const err = n => Number.isFinite(n) ? n.toExponential(1) : 'INF'
-  const probed = rows.some(r => r.probeRuns || r.probeFailed)
-  const head = ['variant', 'runs', 'ready', 'hidden pass', ...(probed ? ['probe over tol', 'worst rel err, median (range)'] : []), 'tokens in, median (range)', 'cached in', 'out', 'partial', 'minutes']
-  const body = rows.map(r => [r.variant, r.runs, r.ready, r.hiddenGraded ? `${r.hiddenPassed}/${r.hiddenGraded}` : '-',
+  const probed = rows.some(r => r.probeRuns || r.probeFailed), split = rows.some(r => r.text)
+  const head = ['variant', ...(split ? ['task text'] : []), 'runs', 'ready', 'hidden pass', ...(probed ? ['probe over tol', 'worst rel err, median (range)'] : []), 'tokens in, median (range)', 'cached in', 'out', 'partial', 'minutes']
+  const body = rows.map(r => [r.variant, ...(split ? [r.text || '-'] : []), r.runs, r.ready, r.hiddenGraded ? `${r.hiddenPassed}/${r.hiddenGraded}` : '-',
     ...(probed ? [r.probeRuns ? `${r.probeOverTolerance}/${r.probeRuns}${r.probeFailed ? ` (+${r.probeFailed} failed)` : ''}${r.probeDigests > 1 ? ' (mixed probes)' : ''}` : r.probeFailed ? `${r.probeFailed} failed` : '-', cell(r.probeWorstRelErr, err)] : []),
     cell(r.input, amount), cell(r.cachedInput, amount), cell(r.output, amount), `${r.tokenPartialRuns}/${r.tokenRuns}`, cell(r.minutes, String)].map(String))
   return table(head, body)
@@ -847,13 +876,13 @@ function listTasks(paths) {
     let m = null, problem = null
     try { m = loadManifest(paths, id) } catch (error) { problem = error.message }
     const v = validationRecord(paths, id)
-    return { id, repo: m && home(m.repo), fixCommit: m?.fixCommit.slice(0, 10), kind: m?.tags.kind, size: m?.tags.size, workflow: m?.args.workflow,
+    return { id, repo: m && home(m.repo), fixCommit: m?.fixCommit.slice(0, 10), kind: m?.tags.kind, size: m?.tags.size, workflow: m?.args.workflow, text: m && taskTextLabel(taskTextDigest(m.task)),
       validated: !!(m && v?.valid && v.manifestDigest === manifestDigest(m)), ...(problem ? { problem } : {}), ...(v && !v.valid ? { problems: v.problems } : {}) }
   })
 }
 
 export const USAGE = `Usage: node tools/bench.mjs COMMAND [options]
-  list                                   the tasks and whether each validated
+  list                                   the tasks, whether each validated, and the label of its task text now
   prepare ID [--force]                   leak-proof clone at base under the root, with dependencies; no models
   validate ID...                         hidden tests must fail at base and pass at the fix; no models
   run ID --variant V --rep N [--yes]     LIVE MODELS, costs money. Without --yes it prints the command and arguments only.
@@ -870,8 +899,10 @@ export const USAGE = `Usage: node tools/bench.mjs COMMAND [options]
   results --summary [ID...]              one row per variant: runs, ready, hidden-test passes, with a probe the runs over
                                          its tolerance and the median and range of their worst error, and per run the
                                          median and range of tokens in, cached and out (partial: runs whose count misses
-                                         turns) and of active minutes
-  results --runs [ID...]                 one row per run: readiness, hidden-test status and probe metrics
+                                         turns) and of active minutes. A task whose runs were given different task text,
+                                         or text that is unknown, is split out: one row per variant and text, labeled
+                                         taskId@text-<digest> or taskId@text-unknown
+  results --runs [ID...]                 one row per run: task text, readiness, hidden-test status and probe metrics
 Options: --bench DIR (tasks/, variants.json, validations/; default bench/), --root DIR (clones and records;
 default $DARK_FACTORY_BENCH_ROOT or ~/.cache/dark-factory-bench). Then:
   dark-factory-evaluate --outcomes ROOT/records/outcomes.json $(node tools/bench.mjs results)

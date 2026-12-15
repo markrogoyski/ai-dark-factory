@@ -6,8 +6,9 @@
 
 Each Factory, Pair, Council and Ensemble result includes versioned `metrics` (Codex also saves
 `metrics.json` in `hostRunDir`): workflow, tier, strategy, turns by role, failed turns, findings
-by stage, readiness, escalation, elapsed time when available, recorded token usage, and the
-repository HEAD (recorded by the runner). Pair and Factory's pair strategy also record
+by stage, readiness, escalation, elapsed time when available, recorded token usage, the
+repository HEAD and `taskDigest`, the sha256 of the exact `task` argument the run was given (both
+recorded by the runner). Pair and Factory's pair strategy also record
 `userDecisions`: `asked` (questions its stops asked), `answered` (answers it took and continued
 with) and `unused` (answers no stop took).
 
@@ -84,8 +85,13 @@ node plugins/dark-factory/bin/dark-factory-evaluate --output comparison.json run
 The evaluator deduplicates runs, groups by host/workflow/tier/strategy/variant, and reports
 turns per ready result, readiness and escalation rates, findings by stage, available token
 totals, and delivery failures. Ensemble's ready candidates and review findings are counted
-separately from run readiness. Matched task comparisons include the repository revision;
-unknown revisions are labeled.
+separately from run readiness. Matched task comparisons (`matchedTasks`) key on the task ID, the
+repository revision and the task text: `taskId@revision@text-<first 12 hex of taskDigest>`, so
+runs of a reworded task are never matched as the same task. A result without
+`metrics.taskDigest` (recorded before it existed) takes the digest of `task` in its host run's
+`args.json` (`taskDigestSource: "args.json"`), the text the runner handed the workflow. With
+neither (a native run, or a host run directory that is gone), the text is labeled `text-unknown`
+and matches no run whose text is known; unknown revisions are labeled `revision-unknown`.
 
 - `--collect REPO` adds every `host-*` run under `REPO/.council`, so failed and interrupted runs
   count beside successful ones. Runs with no result, an unreadable one, or no supported metrics
@@ -222,8 +228,9 @@ the process adds.
   the session left them. It counts the turn's tokens and writes the result, events and arguments
   under `<clone>/.council/solo-<time>/`, so `grade`, `scan`, the evaluator and
   `results --summary` treat the run like any other. `metrics.repositoryHead` is the base the
-  session started from, even if it committed, so matched comparisons pair it with the
-  workflows' runs.
+  session started from, even if it committed, and `metrics.taskDigest` the task text's digest,
+  as the runner records it, so matched comparisons pair it with the workflows' runs on the same
+  text only.
 - **Configuration.** The session uses the CLI's own configuration, as every other variant's
   turns do. A Claude session reads your user `CLAUDE.md` and sees installed plugins, so check
   them before reading a Claude solo run as process-free. A Codex session reads `~/.codex`.
@@ -236,7 +243,7 @@ with a Pair run whose author is Opus.
 Clones and records go under `~/.cache/dark-factory-bench` (`--root` or
 `DARK_FACTORY_BENCH_ROOT` to change it; never inside this checkout):
 
-    node tools/bench.mjs list                                   # tasks and whether each validated
+    node tools/bench.mjs list                                   # tasks, whether each validated, task text label
     node tools/bench.mjs prepare math-gcd-int-min               # leak-proof clone at base, with dependencies
     node tools/bench.mjs validate math-gcd-int-min              # hidden tests fail at base, pass at the fix
     node tools/bench.mjs run math-gcd-int-min --variant default --rep 1          # prints the plan only
@@ -246,7 +253,7 @@ Clones and records go under `~/.cache/dark-factory-bench` (`--root` or
     node plugins/dark-factory/bin/dark-factory-evaluate \
       --outcomes ~/.cache/dark-factory-bench/records/outcomes.json $(node tools/bench.mjs results)
     node tools/bench.mjs results --summary                      # per variant: pass rates, probe accuracy, tokens and minutes
-    node tools/bench.mjs results --runs math-hypergeometric-negative-z  # per run: readiness, hidden tests, probe metrics
+    node tools/bench.mjs results --runs math-hypergeometric-negative-z  # per run: task text, readiness, hidden tests, probe metrics
 
 - **results --summary** reads the same results and outcomes through the evaluator and prints one
   row per variant: runs, ready, hidden-test passes of the graded runs, and per run the median and
@@ -259,8 +266,18 @@ Clones and records go under `~/.cache/dark-factory-bench` (`--root` or
       variant  runs  ready  hidden pass  tokens in, median (range)  cached in         out            partial  minutes
       smoke    2     1      1/1          1.4M (500k-2.4M)           1.2M (372k-2.1M)  30k (14k-46k)  2/2      18 (6-30)
 
-- **results --runs** prints one row per recorded run: task, variant, repetition, readiness, the
-  hidden-test status, and the probe's cases, cases over tolerance and worst relative error.
+  Runs given different task text are different tasks and are never pooled. When the runs of one
+  task were given more than one text, or any of them has unknown text, that task's runs leave
+  the pooled rows and get rows of their own per variant and text, and a `task text` column
+  appears: `taskId@text-<digest>` (`(current)` marks the manifest's text now) or
+  `taskId@text-unknown`; `-` is the pooled rows, where every task had one known text. After a
+  task's text changed (e8fc16f reworded `math-hypergeometric-negative-z`), rows on the old text
+  and rows on the new one are not a comparison of variants.
+
+- **results --runs** prints one row per recorded run: task, its task text's label
+  (`text-<digest>` or `text-unknown`), variant, repetition, readiness, the hidden-test status,
+  and the probe's cases, cases over tolerance and worst relative error. `list` shows each task's
+  label for its text now.
 - **prepare** makes `tasks/<id>/repo`: a fresh repository with only `base` fetched into it, no
   remote, tags or `FETCH_HEAD`, then checks that the fix commit, the hidden tests' fixed bytes and
   every source commit outside base's history are missing from it (agents can run
@@ -268,7 +285,8 @@ Clones and records go under `~/.cache/dark-factory-bench` (`--root` or
 - **validate** runs no models: base with the hidden tests overlaid must fail and the fix commit
   must pass. The record goes to `bench/validations/<id>.json` with the output tails; only a task
   whose record is valid and matches its manifest (`manifestDigest`) can be run. Rewording `task`
-  needs no new validation. With a probe, the record keeps its metrics at base and at the fix,
+  needs no new validation: `manifestDigest` leaves the text out, since nothing validation checks
+  depends on it. Each run records the text's digest instead (see `results --summary`). With a probe, the record keeps its metrics at base and at the fix,
   the scale a run's are read on, and the task is invalid if the probe doesn't measure both. A
   probe may ask more than the fix delivers (the fix is one reading of the task, not a ceiling):
   the record's `notes` then say how many cases the fix leaves over tolerance.
@@ -277,7 +295,8 @@ Clones and records go under `~/.cache/dark-factory-bench` (`--root` or
   prints the command and arguments and exits 2. Each repetition gets its own leak-proof clone
   under `work/<id>/<variant>/rep-<n>/`, so no run can read another's snapshot refs, and its
   arguments carry `evaluation: {taskId, variant, repetition}`. The record
-  (`records/runs/<id>/<variant>/rep-<n>.json`) names `hostRunDir` and `resultFile`; the
+  (`records/runs/<id>/<variant>/rep-<n>.json`) keeps the arguments with the task text and its
+  `taskDigest`, and names `hostRunDir` and `resultFile`; the
   runner's progress is in the `.runner.log` beside it. `--replace` discards an earlier clone of
   the same repetition.
 - **grade** takes result files or run records (`results [ID...]` lists every recorded run's

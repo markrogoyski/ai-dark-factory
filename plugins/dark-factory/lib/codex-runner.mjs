@@ -1,6 +1,7 @@
 // The same generated workflow runs in Claude's harness or here. Only the runtime changes.
 import { accountRun, liveUsage } from './usage.mjs'
 import { runHistory } from './history.mjs'
+import { taskTextDigest } from './evaluate.mjs'
 import { digest, fingerprint, loadCheckpoint, journalRuntime, readEventLog, writeJsonAtomic } from './checkpoint.mjs'
 import { spawn, execFileSync } from 'node:child_process'
 import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, writeFileSync, realpathSync, existsSync, readdirSync, lstatSync, openSync, closeSync, unlinkSync } from 'node:fs'
@@ -696,6 +697,8 @@ export async function runWorkflow(options, dependencies = {}) {
     result.metrics.turns = runtimeStats.spentTurns
     result.metrics.elapsedMs = runtimeStats.elapsedMs
     result.metrics.repositoryHead = gitRoot(repo, 'HEAD')
+    // The exact task text the workflow was given, so runs of a reworded task are never matched as one.
+    result.metrics.taskDigest = taskTextDigest(args.task)
     if (result.summary && result.runDir && runtime.runDirectories().includes(result.runDir)) {
       result.summaryFile = join(result.runDir, 'summary.json')
       result.summary = { ...result.summary, status: result.status, stopReason: result.stopReason || result.error || '', final: { ...result.summary.final, readiness: result.final?.readiness } }

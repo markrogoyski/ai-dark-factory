@@ -334,7 +334,11 @@ test('offline evaluation distinguishes missing evidence, failed delivery and mat
   assert.equal(group.turnsPerReadyResult, 10)
   assert.equal(group.deliveryUnknown, 1); assert.equal(group.deliveryFailed, 1)
   assert.equal(group.elapsedMsPerReadyResult, null); assert.equal(group.tokenMeasuredRuns, 0)
-  assert.equal(Object.values(out.matchedTasks['boundary@revision-unknown'])[0].runs, 2)
+  assert.equal(Object.values(out.matchedTasks['boundary@revision-unknown@text-unknown'])[0].runs, 2)
+  // Runs given different task text are different tasks, whatever their task ID.
+  const reworded = summarize([{ source: 'a', result: { metrics: { ...metrics, taskDigest: 'sha256:' + 'a'.repeat(64) } } },
+    { source: 'b', result: { metrics: { ...metrics, taskDigest: 'sha256:' + 'b'.repeat(64) } } }, { source: 'c', result: { metrics } }])
+  assert.deepEqual(Object.keys(reworded.matchedTasks).sort(), ['boundary@revision-unknown@text-aaaaaaaaaaaa', 'boundary@revision-unknown@text-bbbbbbbbbbbb', 'boundary@revision-unknown@text-unknown'])
 })
 
 test('evaluation counts specification amendments and advisory candidates separately from readiness', async () => {

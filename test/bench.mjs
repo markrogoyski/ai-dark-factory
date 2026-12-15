@@ -1,5 +1,6 @@
 // tools/bench.mjs against throwaway repositories and the stub provider CLIs: no PHP, network or models.
 import { test } from 'node:test'
+import { createHash } from 'node:crypto'
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs'
@@ -9,7 +10,7 @@ import { fileURLToPath } from 'node:url'
 import { assertLeakProof, benchPaths, grade, gradeExitCode, gradeSummaryLine, leakProblems, leakProofClone, manifestDigest, manifestProblems, mergeOutcome, prepare, resultFiles, run, runPlan, runRows, runTable, scan, validate, variantSummary, variantTable } from '../tools/bench.mjs'
 import { contaminationNeedles, findHits } from '../tools/bench-scan.mjs'
 import { launchRequirements } from '../plugins/dark-factory/lib/policy.mjs'
-import { evaluateFiles, summarize } from '../plugins/dark-factory/lib/evaluate.mjs'
+import { evaluateFiles, summarize, taskTextDigest } from '../plugins/dark-factory/lib/evaluate.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -184,7 +185,7 @@ function snapshot(clone, runId, label, files, seat = 'A') {
 
 function fakeResult(dir, clone, name, { readiness, snap, rep }) {
   const hostRunDir = join(clone, '.council', `host-${name}`)
-  write(join(hostRunDir, 'args.json'), JSON.stringify({ repo: clone, evaluation: { taskId: 'sum-adds', variant: 'default', repetition: rep } }))
+  write(join(hostRunDir, 'args.json'), JSON.stringify({ repo: clone, task: 'sum(2, 3) returns -1. It should return the sum of its operands.', evaluation: { taskId: 'sum-adds', variant: 'default', repetition: rep } }))
   const result = { status: 'done', hostRunDir, runDir: join(clone, '.council', name),
     final: { readiness: { state: readiness }, ...(snap ? { snapshotRef: snap.ref, snapshotTree: snap.tree } : {}) },
     metrics: { version: 1, host: 'codex', workflow: 'pair', strategy: 'pair', taskId: 'sum-adds', variant: 'default', repetition: rep, readiness, turns: 4 } }
@@ -380,7 +381,7 @@ test('the evaluator reports readiness against hidden-test outcomes as a 2x2 and 
     contaminated: 0, scanPartial: 0, unscanned: 5, unknown: 2, escapedDefects: 1, falseBlocks: 1, passRate: 0.6, escapedDefectRate: 1 / 3, falseBlockRate: 0.5 })
   assert.equal(group.postDeliveryObserved, 2)
   assert.equal(group.postDeliveryRegressions, 1)
-  assert.deepEqual(out.matchedTasks['sum@revision-unknown'][Object.keys(out.groups)[0]], { runs: 8, ready: 5, turns: 16, hiddenGraded: 5, hiddenPassed: 3, hiddenContaminated: 0, ...NO_COST })
+  assert.deepEqual(out.matchedTasks['sum@revision-unknown@text-unknown'][Object.keys(out.groups)[0]], { runs: 8, ready: 5, turns: 16, hiddenGraded: 5, hiddenPassed: 3, hiddenContaminated: 0, ...NO_COST })
   const empty = Object.values(summarize([row('1', 'ready')]).groups)[0].hiddenTests
   assert.deepEqual([empty.graded, empty.unknown, empty.passRate, empty.escapedDefectRate, empty.falseBlockRate], [0, 1, null, null, null])
   assert.throws(() => summarize([row('1', 'ready', hidden('regression'))]), /Invalid hidden-test outcome for 1/)
@@ -414,7 +415,11 @@ test('run launches the standalone runner on a fresh leak-proof clone, and grade 
   assert.equal(record.exitCode, 0)
   assert.equal(record.clone, clone)
   assert.ok(record.resultFile.startsWith(join(clone, '.council')))
-  assert.equal(JSON.parse(readFileSync(record.resultFile, 'utf8')).metrics.taskId, 'sum-adds')
+  const runMetrics = JSON.parse(readFileSync(record.resultFile, 'utf8')).metrics
+  assert.equal(runMetrics.taskId, 'sum-adds')
+  // The digest of the exact text the run was given, in its record and its metrics.
+  const textDigest = 'sha256:' + createHash('sha256').update(manifest(source).task).digest('hex')
+  assert.deepEqual([dry.taskDigest, record.taskDigest, runMetrics.taskDigest], [textDigest, textDigest, textDigest])
   assert.ok(readFileSync(record.runnerLog, 'utf8').includes('run.started'))
   assert.equal(JSON.parse(readFileSync(join(paths.records, 'runs/sum-adds/default/rep-1.json'), 'utf8')).hostRunDir, record.hostRunDir)
   await assert.rejects(run(paths, 'sum-adds', { variant: 'default', rep: 1, yes: true, extraEnv }), /already exists/)
@@ -427,8 +432,9 @@ test('run launches the standalone runner on a fresh leak-proof clone, and grade 
   // These stub CLIs keep no transcripts, so the scan is partial and says which are missing.
   assert.equal(graded.graded[0].scan, 'partial')
   const outcomes = JSON.parse(readFileSync(graded.outcomes, 'utf8'))
-  const group = Object.values(evaluateFiles([record.resultFile], outcomes).groups)[0]
+  const evaluated = evaluateFiles([record.resultFile], outcomes), group = Object.values(evaluated.groups)[0]
   assert.equal(group.hiddenTests.readyPassed, 1)
+  assert.deepEqual(Object.keys(evaluated.matchedTasks), [`sum-adds@${runMetrics.repositoryHead}@text-${textDigest.slice(7, 19)}`])
   assert.equal(group.hiddenTests.escapedDefects, 0)
   // Per variant: pass rate beside what a run cost (the stub CLIs report 10 tokens in and out a turn).
   const [row] = variantSummary(paths)
@@ -452,7 +458,7 @@ test('the evaluator leaves contaminated runs out of the hidden-test 2x2 and vali
   const group = Object.values(out.groups)[0]
   assert.deepEqual(group.hiddenTests, { graded: 3, ungraded: 0, readyPassed: 1, readyFailed: 1, notReadyPassed: 0, notReadyFailed: 1,
     contaminated: 2, scanPartial: 1, unscanned: 1, unknown: 0, escapedDefects: 1, falseBlocks: 0, passRate: 1 / 3, escapedDefectRate: 0.5, falseBlockRate: 0 })
-  assert.deepEqual(out.matchedTasks['sum@revision-unknown'][Object.keys(out.groups)[0]], { runs: 5, ready: 4, turns: 10, hiddenGraded: 3, hiddenPassed: 1, hiddenContaminated: 2, ...NO_COST })
+  assert.deepEqual(out.matchedTasks['sum@revision-unknown@text-unknown'][Object.keys(out.groups)[0]], { runs: 5, ready: 4, turns: 10, hiddenGraded: 3, hiddenPassed: 1, hiddenContaminated: 2, ...NO_COST })
   const bad = scan => () => summarize([row('1', 'ready', hidden('passed', scan))])
   assert.throws(bad({ contaminated: true, scan: { status: 'contaminated' } }), /Invalid contamination scan/)
   assert.throws(bad({ contaminated: true, contamination: [{ file: 'f', at: '', excerpt: 'x' }], scan: { status: 'contaminated' } }), /Invalid contamination scan/)
@@ -461,6 +467,58 @@ test('the evaluator leaves contaminated runs out of the hidden-test 2x2 and vali
   assert.throws(bad({ contaminated: 'no', scan: { status: 'clean' } }), /Invalid contamination scan/)
   assert.throws(bad({ contaminated: false }), /Invalid contamination scan/)
   assert.throws(bad({ contaminated: false, contamination: [hit], scan: { status: 'clean' } }), /Invalid contamination scan/)
+})
+
+// A recorded run of task `id`: its result, the host run's args.json and the run record.
+function textRun(dir, paths, { id = 'sum-adds', variant, rep, digest, argsTask, readiness = 'ready' }) {
+  const hostRunDir = join(dir, 'runs', `${id}-${variant}-${rep}`)
+  write(join(hostRunDir, 'args.json'), JSON.stringify({ evaluation: { taskId: id, variant, repetition: rep }, ...(argsTask !== undefined ? { task: argsTask } : {}) }))
+  const resultFile = join(hostRunDir, 'result.json')
+  write(resultFile, JSON.stringify({ status: 'done', hostRunDir, final: { readiness: { state: readiness } },
+    metrics: { version: 1, host: 'codex', workflow: 'pair', strategy: 'pair', taskId: id, variant, repetition: rep, readiness, turns: 2, repositoryHead: 'b'.repeat(40), ...(digest ? { taskDigest: digest } : {}) } }))
+  write(join(paths.records, `runs/${id}/${variant}/rep-${rep}.json`), JSON.stringify({ taskId: id, variant, repetition: rep, resultFile }))
+  return resultFile
+}
+
+test('runs given different task text are never pooled: the summary splits a reworded task by text and labels unknown text', t => {
+  const dir = temporary(t)
+  const now = 'sum(2, 3) returns -1. It should return the sum of its operands.', before = 'sum is wrong.'
+  const other = { id: 'other', repo: dir, fixCommit: 'c'.repeat(40), task: 'other is wrong.', hiddenTests: ['tests/hidden.cjs'], grade: 'true', args: { workflow: 'pair' }, tags: { kind: 'bug', size: 'small' } }
+  const paths = bench(dir, [{ ...other, id: 'sum-adds', task: now }, other],
+    { default: { description: 'd', args: {} }, solo: { description: 's', args: { workflow: 'solo' } } })
+  // sum-adds: default ran on the old text (one run before the digest existed, recovered from its
+  // args.json) and once with no text anywhere; solo ran on the new one. other: one text throughout.
+  textRun(dir, paths, { variant: 'default', rep: 1, digest: taskTextDigest(before) })
+  textRun(dir, paths, { variant: 'default', rep: 2, argsTask: before })
+  textRun(dir, paths, { variant: 'default', rep: 3 })
+  textRun(dir, paths, { variant: 'solo', rep: 1, digest: taskTextDigest(now), readiness: 'blocked' })
+  textRun(dir, paths, { id: 'other', variant: 'default', rep: 1, digest: taskTextDigest(other.task) })
+  textRun(dir, paths, { id: 'other', variant: 'solo', rep: 1, argsTask: other.task })
+  const label = text => `text-${taskTextDigest(text).slice(7, 19)}`
+
+  const rows = variantSummary(paths)
+  assert.deepEqual(rows.map(r => [r.variant, r.text, r.runs, r.ready]), [
+    ['default', null, 1, 1], ['solo', null, 1, 1],
+    ['solo', `sum-adds@${label(now)} (current)`, 1, 0],
+    ['default', `sum-adds@${label(before)}`, 2, 2],
+    ['default', 'sum-adds@text-unknown', 1, 1]])
+  const table = variantTable(rows).split('\n')
+  assert.match(table[0], /^variant +task text +runs +ready /)
+  assert.match(table[1], /^default +- +1 +1 /)
+  assert.match(table[5], /^default +sum-adds@text-unknown +1 +1 /)
+  // One task, one known text: no split and no column.
+  const single = variantSummary(paths, ['other'])
+  assert.deepEqual(single.map(r => [r.variant, r.text, r.runs]), [['default', null, 1], ['solo', null, 1]])
+  assert.doesNotMatch(variantTable(single), /task text/)
+
+  assert.deepEqual(runRows(paths, ['sum-adds']).map(r => [r.variant, r.repetition, r.text]),
+    [['default', 1, label(before)], ['default', 2, label(before)], ['default', 3, 'text-unknown'], ['solo', 1, label(now)]])
+  assert.match(runTable(runRows(paths, ['sum-adds'])).split('\n')[0], /^task +task text +variant +rep /)
+  // The evaluator's matched tasks key on the text as well.
+  const matched = evaluateFiles(resultFiles(paths, ['sum-adds'])).matchedTasks
+  const head = 'b'.repeat(40)
+  assert.deepEqual(Object.keys(matched).sort(), [`sum-adds@${head}@${label(before)}`, `sum-adds@${head}@${label(now)}`, `sum-adds@${head}@text-unknown`].sort())
+  assert.equal(Object.values(matched[`sum-adds@${head}@${label(before)}`])[0].runs, 2)
 })
 
 test('a contamination needle matches the source and records paths in every spelling and the fix commit as a whole word', () => {
@@ -547,8 +605,8 @@ test("a task's probe measures every validated and graded tree from outside the c
   const rows = runRows(paths)
   assert.deepEqual(rows.map(r => [r.repetition, r.hidden, r.probe.overTolerance, r.probe.worstRelErr]), [[1, 'passed', 0, 0], [2, 'failed', 2, 0.5]])
   const runs = runTable(rows).split('\n')
-  assert.match(runs[0], /^task +variant +rep +readiness +hidden +probe cases +over tolerance +worst rel err$/)
-  assert.match(runs[2], /^sum-adds +default +2 +ready +failed +2 +2 +5\.00e-1$/)
+  assert.match(runs[0], /^task +task text +variant +rep +readiness +hidden +probe cases +over tolerance +worst rel err$/)
+  assert.match(runs[2], /^sum-adds +text-[0-9a-f]{12} +default +2 +ready +failed +2 +2 +5\.00e-1$/)
   const [row] = variantSummary(paths)
   assert.deepEqual([row.probeRuns, row.probeOverTolerance, row.probeWorstRelErr], [2, 1, { n: 2, median: 0.25, low: 0, high: 0.5 }])
   const summary = variantTable([row]).split('\n')
@@ -676,6 +734,7 @@ test('the solo variant runs the task alone in one session on Pair\'s author seat
   assert.deepEqual([result.final.readiness.source, result.solo.outcome, result.metrics.workflow, result.metrics.strategy, result.metrics.repositoryHead, result.metrics.turns],
     ['self-report', 'done', 'solo', 'solo', source.base, 1])
   assert.equal(result.metrics.tokens.complete, true, JSON.stringify(result.metrics.tokens))
+  assert.equal(result.metrics.taskDigest, taskTextDigest(manifest(source).task), 'the same digest the runner records, so solo matches the workflows on the same text')
   assert.deepEqual([result.metrics.tokens.total.input, result.metrics.tokens.total.output, Object.keys(result.metrics.tokens.byRole)], [10, 10, ['solo']])
 
   const claimed = await once(2, 'claims-done')

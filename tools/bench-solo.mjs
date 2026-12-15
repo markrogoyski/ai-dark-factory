@@ -13,6 +13,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileS
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { GIT_REPO_ENV } from '../plugins/dark-factory/lib/engine.mjs'
+import { taskTextDigest } from '../plugins/dark-factory/lib/evaluate.mjs'
 import { parseSeat, promptHash } from '../plugins/dark-factory/lib/policy.mjs'
 import { defaultHomes } from '../plugins/dark-factory/lib/sessions.mjs'
 import { accountRun } from '../plugins/dark-factory/lib/usage.mjs'
@@ -127,8 +128,8 @@ function statusOf(turn, answer) {
 
 // LIVE MODELS. One session in `clone` (prepared at `base` by the bench), then its snapshot, tokens
 // and a result in the shape grade, scan and the evaluator read: final.snapshotRef and snapshotTree,
-// metrics version 1 with the evaluation identity, events naming the run directory, args naming the
-// repository. Returns the runner's brief fields that the bench's run record keeps.
+// metrics version 1 with the evaluation identity and the task text's digest, events naming the run
+// directory, args naming the repository. Returns the runner's brief fields that the bench's run record keeps.
 export async function runSolo({ clone, base, args, settings, env = process.env, progress = () => {}, now = () => Date.now() }) {
   const started = now(), stamp = new Date(started).toISOString().replace(/[-:.TZ]/g, '').slice(0, 17)
   const runId = `solo-${stamp}`, runDir = join(clone, '.council', runId), jobDir = join(runDir, 'jobs', JOB)
@@ -191,7 +192,7 @@ export async function runSolo({ clone, base, args, settings, env = process.env, 
       workflow: 'solo', host: 'codex', tier: null, strategy: 'solo', readiness: ready.state, findingsByStage: {}, escalated: false,
       tokens, ...(tokenError ? { tokenError } : {}), cost: null, turns: 1, failedTurns: turn.status === 'done' ? 0 : 1, turnsByRole: { solo: 1 },
       // base, not HEAD: a session that commits moves HEAD, and matched comparisons pair runs by the revision they started from.
-      elapsedMs: now() - started, repositoryHead: base, limits: { maxTurns: 1, maxRunMin: null } },
+      elapsedMs: now() - started, repositoryHead: base, taskDigest: taskTextDigest(args.task), limits: { maxTurns: 1, maxRunMin: null } },
   }
   writeFileSync(resultFile, JSON.stringify(result, null, 2) + '\n')
   emit({ type: 'run.completed', status, result: resultFile })
