@@ -19,6 +19,14 @@ Defaults: Simple uses Astra to implement and a fresh Astra session to review; Fi
 Architecture use Opus, Astra and Sol seats. [Choosing the models](models.md#defaults) lists every
 role on both hosts, and the `roles` option for orchestration roles.
 
+The reviews default to Codex models too: both auditors and both spec reviewers are Astra, the
+panel is Astra and Sol, Feature's tests lens is Luna, Architecture's plan reviewers are Astra,
+Astra and Luna, and Ensemble's solvers, reviewers and compare agent are all Astra. So outside
+Pair, whose reviewer is Opus, a Codex author's fresh reviews come from Codex models (fresh
+sessions, not the author's); Claude takes part through the Opus seat in a debate. Run-plan uses
+these defaults on both hosts. For cross-vendor review, name a Claude model in `simple`, `audit`,
+`spec` or `panel` (Ensemble: `models.review`).
+
 ## Running without the skill
 
 ```sh

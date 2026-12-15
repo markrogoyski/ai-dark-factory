@@ -29,7 +29,7 @@ The Feature and Architecture tiers reuse this flow's setup, spec review and deba
      v                                                                      |
   +-> debate round k  read the others and the ledger; file findings,        |
   |      |            concede, adopt, revise, vote                          |
-  |   neutral checks  + a two-vendor panel on disputed load-bearing claims  |
+  |   neutral checks  + a two-model panel on disputed load-bearing claims   |
   |      |                                                                  |
   |   stop rule       consensus: ceil(2N/3) votes, two vendors ------------>|
   |      |            no change from round 2, or last round: scorecard ---->|
@@ -102,8 +102,8 @@ The Feature and Architecture tiers reuse this flow's setup, spec review and deba
 5. **Neutral checks after every round.** A Sonnet checker per position re-runs the verification
    command and every published test in a disposable checkout of the snapshot it just took (never
    the seat's live worktree), and rules on each claim: VERIFIED, REFUTED, FABRICATED or
-   UNRESOLVED. Disputed load-bearing claims go to a two-vendor panel (a fresh Opus and a fresh
-   Astra by default; set `panel`); a split leaves the claim UNRESOLVED. A checker that returns
+   UNRESOLVED. Disputed load-bearing claims go to a panel of two fresh models (Opus and Astra by
+   default, Astra and Sol on the Codex host; set `panel`); a split leaves the claim UNRESOLVED. A checker that returns
    nothing gets one retry.
 6. **Stop rule** (code, not a model). Consensus is ⌈2N/3⌉ seats voting for the same
    non-disqualified position, with votes from at least two vendors. If a round changes nothing,

@@ -2,13 +2,13 @@
 
 # AI Dark Factory
 
-**Autonomous agent workflows that plan and implement on their own, checked by multi-agent review across models from different vendors.**
+**Autonomous agent workflows that plan and implement on their own, checked by independent multi-agent review that can span models from different vendors.**
 
 Dark Factory is a workflow engine for Claude Code and Codex. Agents write the code, and other
-agents from different vendors check it: Claude Opus and Sonnet, Codex Astra, Gemini, or any
-model OpenRouter serves. Every run works in its own git worktrees, reviewers start in fresh
-contexts, the verification gate runs on a frozen snapshot, and code rather than a model decides
-whether the result is ready. Nothing reaches your checkout until you deliver it.
+agents check it: Claude Opus and Sonnet, Codex Astra, Gemini, or any model OpenRouter serves, and
+most default lineups mix vendors. Every run works in its own git worktrees, reviewers start in
+fresh contexts, the verification gate runs on a frozen snapshot, and code rather than a model
+decides whether the result is ready. Nothing reaches your checkout until you deliver it.
 
 ## The Workflows
 
@@ -31,8 +31,14 @@ Every run follows the same rules:
 
 - **Isolated worktrees.** Each run works in its own git worktrees, and nothing reaches your
   checkout until you deliver it.
-- **Fresh reviewers from other vendors.** A Claude author is checked by Codex or Gemini, and the
-  reverse. Each reviewer starts in a fresh context.
+- **Fresh reviewers.** Each reviewer starts in a fresh context, without the author's session.
+- **Other vendors, by default in Claude Code.** There the defaults put another vendor's model
+  among a change's reviewers: a Claude author is checked by Codex or Gemini, and the reverse.
+  Not everywhere: Ensemble's defaults use one vendor; on the Codex host, and in Run-plan on
+  either host, Simple, the audits, spec review and panel default to Codex models (the council
+  keeps an Opus seat, Pair an Opus reviewer); a Claude model stands in for the rest of a run
+  when another vendor's quota runs out; and a lineup you choose mixes vendors only if you do.
+  [Choosing the models](docs/models.md#defaults) lists each host's defaults.
 - **Criteria first.** Setup writes the acceptance criteria before anyone starts.
 - **Code decides readiness.** A neutral check runs the gate on a frozen snapshot. A change is
   ready only when every criterion is met, the checks pass and no blocker or major finding is
