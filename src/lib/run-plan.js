@@ -215,18 +215,25 @@ function runPlanReady(S, result) {
   return ['done', 'converged', 'scorecard'].includes(result?.status) && ready?.state === 'ready' && !ready.blocked?.length && !ready.incomplete?.length
 }
 
-// A task whose implementation retro recommends building it twice, or whose retro challenger showed
-// defects that review missed, parks instead of committing: the tasks after it would build on a
-// structure both judged worth redoing, or on known defects, so they wait. The question carries the
-// verdict, the rebuild spec and the defects; an answer reruns the task as a new attempt, with the
-// spec in its plan and the defects in its context (runPlanBrief).
+// A task whose result holds delivery (final.deliveryHold) parks instead of committing; run-plan
+// never overrides a hold. Today a hold comes from the implementation retro: a rebuild verdict, or a
+// defect the retro's challenger showed that the panel upheld, or that stands because no panel ruled
+// on it. The tasks after it would build on a structure both judged worth redoing, or on known
+// defects, so they wait; a defect the panel dismissed or made minor holds nothing. The question
+// carries the verdict, the rebuild spec and the defects; an answer reruns the task as a new attempt,
+// with the spec in its plan and the defects in its context (runPlanBrief).
 function runPlanRethinkPark(S, task, result) {
-  const r = result?.rethink
-  if (task.id === 'acceptance' || !r) return null
-  const briefFile = r.rebuild && typeof r.briefFile === 'string' && r.briefFile ? r.briefFile : null
-  const defects = (Array.isArray(r.defects) ? r.defects : []).filter(d => d && typeof d.defect === 'string' && d.defect).map(d => `${d.defect}${d.evidence ? ` (${d.evidence})` : ''}`)
-  if (!briefFile && !defects.length) return null
+  const r = result?.rethink, hold = result?.final?.deliveryHold
+  if (task.id === 'acceptance' || (!r && hold?.status !== 'held')) return null
+  const briefFile = r?.rebuild && typeof r.briefFile === 'string' && r.briefFile ? r.briefFile : null
+  // A result from before the panel ruled on defects carries no holds field: each of its defects holds.
+  const defects = (Array.isArray(r?.defects) ? r.defects : []).filter(d => d && typeof d.defect === 'string' && d.defect && d.holds !== false).map(d => `${d.defect}${d.evidence ? ` (${d.evidence})` : ''}`)
   const kept = result.final?.snapshotRef ? ` Its reviewed snapshot ${result.final.snapshotRef} is not committed; it stays in ${result.runDir || 'the attempt\'s run'}.` : ''
+  if (!briefFile && !defects.length) {
+    if (hold?.status !== 'held') return null
+    const reasons = (Array.isArray(hold.reasons) ? hold.reasons : []).map(String).join(' ')
+    return { briefFile: null, defects: [], question: `${task.id}'s result holds delivery: ${reasons || 'no reason recorded.'}${kept} Answer to rerun the task.` }
+  }
   const shown = `${defects.length === 1 ? 'a defect' : `${defects.length} defects`} that review missed: ${defects.map((d, i) => `(${i + 1}) ${d}`).join('; ')}.`
   const question = briefFile
     ? `The implementation retro recommends building ${task.id} again (${r.recommendation}; the author and the challenger agree), from the spec ${briefFile}.${defects.length ? ` The challenger also showed ${shown}` : ''}${kept} Answer to rerun the task: the rerun builds it again from scratch as that spec says${defects.length ? ', told to avoid those defects,' : ''} and is reviewed as before. To rerun from the original task instead, say so in the answer.`

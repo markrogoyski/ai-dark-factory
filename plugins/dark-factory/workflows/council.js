@@ -2216,29 +2216,29 @@ artifactType:"dark-factory-summary",artifactVersion:1,status:t.status,workflow:t
 {provenance:Eo(e,t.provenance)}:{},runDir:t.runDir,stopReason:t.stopReason||t.error||"",final:{readiness:n.readiness,snapshotRef:n.
 snapshotRef||null,snapshotTree:n.snapshotTree||null,post:n.post||null,diff:n.diff||null,worktree:n.worktree||null,suite:n.
 suite?{ran:n.suite.ran,passed:n.suite.passed,command:n.suite.command||e.verify,log:n.suite.log||null,...n.suite.failureKind?
-{failureKind:n.suite.failureKind}:{},...n.suite.overrides?{overrides:n.suite.overrides}:{}}:null},findings:(t.findings||
-[]).filter(s=>s.status==="open").map(s=>({id:s.id,severity:s.severity,statement:s.statement})),questions:t.questions||[],
-delivery:t.delivery||null,artifacts:{room:t.room||e.run?.room||null,verification:t.runDir?`${t.runDir}/verification.json`:
-null,measurement:i?`${t.runDir}/jobs/measure-${i[1]}-${i[2]}/status.json`:null},cleanupAfterDelivery:`dark-factory clean\
-up --run-dir ${R(t.runDir)}`}}const It=["simple","fix","feature","architecture"];const Qo={fix:["opus","astra"],feature:[
-"opus","astra"],architecture:["opus","astra","sonnet"]};const Xo={fix:["opus","astra","sol"],feature:["opus","astra","so\
-l"],architecture:["opus","astra","sol"]};const At={implementer:"sonnet",reviewer:"astra",maxLines:200,maxFiles:8};const Wo={
-...At,implementer:"astra"};const Zo=50;function So(e){const t=e.tier===void 0||e.tier===null||e.tier===""?null:String(e.
-tier).toLowerCase();if(t&&!It.includes(t))throw new Error(`factory: unknown tier '${e.tier}'. Known: ${It.join(", ")}.`);
-const n=e.simple&&typeof e.simple==="object"?e.simple:{};const i=e.host==="codex"?Wo:At;const s=(o,r)=>Number.isInteger(
-Number(o))&&Number(o)>0?Number(o):r;return{tier:t,tierConfirmed:e.tierConfirmed===true,noSplit:e.noSplit===true,simple:{
-implementer:String(n.implementer||i.implementer),reviewer:String(n.reviewer||i.reviewer),maxLines:s(n.maxLines,At.maxLines),
-maxFiles:s(n.maxFiles,At.maxFiles)}}}function ea(e,t,n){const i={...e};delete i.tier;delete i.tierConfirmed;delete i.noSplit;
-delete i.simple;if(t==="simple"&&e.simple)i.simple=e.simple;if(!i.mode&&n&&De.includes(n.mode))i.mode=n.mode;if(t==="arc\
-hitecture")i.mode="design";if(t==="simple"||t==="feature")i.mode="implement";const s=e.host==="codex"?Xo:Qo;if(s[t]&&!_e(
-i.seats).length)i.seats=s[t];return i}function ta(e,t){const n=t.L||e.letters[0];const i=e.pos[n]||{};const s=e.ledger.filter(
-r=>(r.round==="H"||/^review\d+$/.test(r.round))&&r.kind==="finding"&&!r.withdrawn&&!r.fixed&&(r.status==="verified"||(t.
-findings||[]).includes(r.id)));const o=ee(e).filter(r=>e.testResults[r.id]&&e.testResults[r.id][n]&&e.testResults[r.id][n]!==
-"pass");return{from:e.tier||"simple",to:t.to,trigger:t.trigger,why:t.why,runDir:e.run?e.run.runDir:"",earlier:e.factory&&
-e.factory.escalation||null,criteria:e.criteria.map(r=>`${r.id}: ${r.text}`),findings:s.map(r=>`${r.severity}${r.judgment?
-", judgment":""}: ${y(r.statement,300)}${r.evidence?` (evidence: ${y(r.evidence,200)})`:""}`),tests:o.map(r=>`${e.run.room}\
-/tests/${r.id}/ (${y(r.statement,160)})`),suiteTail:i.suite&&i.suite.ran&&!i.suite.passed?y(i.suite.tail,600):""}}function na(e){
-const t=e.escalation;if(!t)return"";if(t.from==="feature"){return`
+{failureKind:n.suite.failureKind}:{},...n.suite.overrides?{overrides:n.suite.overrides}:{}}:null,...n.deliveryHold?{deliveryHold:n.
+deliveryHold}:{}},findings:(t.findings||[]).filter(s=>s.status==="open").map(s=>({id:s.id,severity:s.severity,statement:s.
+statement})),questions:t.questions||[],delivery:t.delivery||null,artifacts:{room:t.room||e.run?.room||null,verification:t.
+runDir?`${t.runDir}/verification.json`:null,measurement:i?`${t.runDir}/jobs/measure-${i[1]}-${i[2]}/status.json`:null},cleanupAfterDelivery:`\
+dark-factory cleanup --run-dir ${R(t.runDir)}`}}const It=["simple","fix","feature","architecture"];const Qo={fix:["opus",
+"astra"],feature:["opus","astra"],architecture:["opus","astra","sonnet"]};const Xo={fix:["opus","astra","sol"],feature:[
+"opus","astra","sol"],architecture:["opus","astra","sol"]};const At={implementer:"sonnet",reviewer:"astra",maxLines:200,
+maxFiles:8};const Wo={...At,implementer:"astra"};const Zo=50;function So(e){const t=e.tier===void 0||e.tier===null||e.tier===
+""?null:String(e.tier).toLowerCase();if(t&&!It.includes(t))throw new Error(`factory: unknown tier '${e.tier}'. Known: ${It.
+join(", ")}.`);const n=e.simple&&typeof e.simple==="object"?e.simple:{};const i=e.host==="codex"?Wo:At;const s=(o,r)=>Number.
+isInteger(Number(o))&&Number(o)>0?Number(o):r;return{tier:t,tierConfirmed:e.tierConfirmed===true,noSplit:e.noSplit===true,
+simple:{implementer:String(n.implementer||i.implementer),reviewer:String(n.reviewer||i.reviewer),maxLines:s(n.maxLines,At.
+maxLines),maxFiles:s(n.maxFiles,At.maxFiles)}}}function ea(e,t,n){const i={...e};delete i.tier;delete i.tierConfirmed;delete i.
+noSplit;delete i.simple;if(t==="simple"&&e.simple)i.simple=e.simple;if(!i.mode&&n&&De.includes(n.mode))i.mode=n.mode;if(t===
+"architecture")i.mode="design";if(t==="simple"||t==="feature")i.mode="implement";const s=e.host==="codex"?Xo:Qo;if(s[t]&&
+!_e(i.seats).length)i.seats=s[t];return i}function ta(e,t){const n=t.L||e.letters[0];const i=e.pos[n]||{};const s=e.ledger.
+filter(r=>(r.round==="H"||/^review\d+$/.test(r.round))&&r.kind==="finding"&&!r.withdrawn&&!r.fixed&&(r.status==="verifie\
+d"||(t.findings||[]).includes(r.id)));const o=ee(e).filter(r=>e.testResults[r.id]&&e.testResults[r.id][n]&&e.testResults[r.
+id][n]!=="pass");return{from:e.tier||"simple",to:t.to,trigger:t.trigger,why:t.why,runDir:e.run?e.run.runDir:"",earlier:e.
+factory&&e.factory.escalation||null,criteria:e.criteria.map(r=>`${r.id}: ${r.text}`),findings:s.map(r=>`${r.severity}${r.
+judgment?", judgment":""}: ${y(r.statement,300)}${r.evidence?` (evidence: ${y(r.evidence,200)})`:""}`),tests:o.map(r=>`${e.
+run.room}/tests/${r.id}/ (${y(r.statement,160)})`),suiteTail:i.suite&&i.suite.ran&&!i.suite.passed?y(i.suite.tail,600):""}}
+function na(e){const t=e.escalation;if(!t)return"";if(t.from==="feature"){return`
 # An earlier attempt
 
 This task was first planned as one feature, and was handed up because ${t.why}. You are not shown that plan, on purpose:\

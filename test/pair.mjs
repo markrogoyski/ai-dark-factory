@@ -3574,6 +3574,9 @@ for (const native of [true, false]) {
     assert.equal(result.rethink.briefFile, '/repo/.council/pair-test/room/pair-rethink/REBUILD.md')
     assert.match(result.report.markdown, /### Implementation retro[\s\S]*Edge cases the design did not anticipate:\n\n- An empty input — special-case at src\/example\.js:12; surfaced in P1[\s\S]*\*\*Verdict: restructure; build it twice\.\*\*/)
     assert.match(result.forTheOrchestrator, /Don't start the rebuild/)
+    assert.equal(result.final.deliveryHold.status, 'held', 'a rebuild verdict holds delivery')
+    assert.deepEqual(result.final.deliveryHold.reasons, ['The implementation retro\'s author and challenger both recommend building it again (restructure), from the spec /repo/.council/pair-test/room/pair-rethink/REBUILD.md.'])
+    assert.equal(result.delivery.status, 'held')
     const author = calls.find(c => c.kind === 'rethink'), check = calls.find(c => c.kind === 'rethink-check')
     assert.match(author.prompt, /if you implemented it again, what would you do differently\?/)
     assert.ok(author.prompt.includes('/repo/.council/pair-test/room/pair-rethink/REBUILD.md'))
@@ -3598,6 +3601,7 @@ test('rethink: one rebuild vote is not enough, the lower rung wins, and a failed
   assert.equal(one.result.rethink.briefFile, '')
   assert.match(one.result.report.markdown, /\*\*Verdict: cleanup\.\*\* Only one of them asked for a second build/)
   assert.doesNotMatch(one.result.forTheOrchestrator, /rebuild/)
+  assert.equal(one.result.final.deliveryHold.status, 'clear', 'one rebuild vote holds nothing')
   const failed = await run({ native: true, args: { rethink: true }, rethink: (v, kind) => kind === 'rethink' ? null : v })
   assert.equal(failed.result.status, 'done')
   assert.ok(!failed.events.includes('rethink-check'))
@@ -3608,23 +3612,112 @@ test('rethink: one rebuild vote is not enough, the lower rung wins, and a failed
   assert.equal(unchecked.result.rethink.recommendation, 'restructure')
 })
 
-// A defect the challenger shows overrides keep: the verdict is at least cleanup, the report lists
-// it for a fix before delivery, and the orchestrator is told. Readiness is unchanged.
-test('rethink: a defect the challenger shows lifts keep to cleanup and is listed for a fix before delivery', async () => {
-  const defect = { defect: 'The empty input returns the wrong result.', evidence: 'probe-empty.mjs prints 1, expected 0' }
-  const r = await run({ native: true, args: { rethink: true }, rethink: (v, kind) => kind === 'rethink-check' ? { ...v, recommendation: 'keep', defects: [defect] } : { ...v, recommendation: 'keep' } })
+// A defect the challenger shows is one reviewer's claim: the panel rules on it, and only one that
+// holds (upheld, or unruled with no panel) lifts keep to cleanup and holds delivery. Readiness is
+// unchanged either way; final.deliveryHold carries the decision apply and verify-delivery enforce.
+const DEFECT = { defect: 'The empty input returns the wrong result.', evidence: 'probe-empty.mjs prints 1, expected 0' }
+const withDefects = (...defects) => (v, kind) => kind === 'rethink-check' ? { ...v, recommendation: 'keep', defects } : { ...v, recommendation: 'keep' }
+const ruleDefects = by => (v, call) => ({ ...v, rulings: [...call.prompt.matchAll(/\{"id":"(D\d+)","defect"/g)].map(m => ({ id: m[1], ruling: by(judgeOf(call), m[1]), reason: `probe-empty.mjs settles ${m[1]}.` })) })
+
+test('rethink: without the panel a defect the challenger shows stands, lifts keep to cleanup and holds delivery', async () => {
+  const r = await run({ native: true, args: { rethink: true }, rethink: withDefects(DEFECT) })
   assert.equal(r.result.rethink.recommendation, 'cleanup')
-  assert.deepEqual(r.result.rethink.defects, [defect])
+  assert.deepEqual(r.result.rethink.defects, [{ id: 'D1', ...DEFECT, ruling: null, holds: true }])
+  assert.deepEqual(r.result.rethink.panel, { status: 'off', judges: [], rulings: [] })
+  assert.ok(!r.events.includes('arbiter'), 'arbiter: false sits no panel')
   assert.equal(r.result.final.readiness.state, 'ready', 'the retro never changes readiness')
-  assert.match(r.result.report.markdown, /\*\*Defects to fix before delivery:\*\*\n\n- The empty input returns the wrong result\. \(probe-empty\.mjs prints 1, expected 0\)/)
-  assert.match(r.result.report.markdown, /\*\*Verdict: cleanup\.\*\* Codex Astra showed a defect, so the build is not kept as it is: fix it before delivering\./)
-  assert.match(r.result.forTheOrchestrator, /The challenger showed defects \(rethink\.defects\)/)
-  // A higher rung stays; without defects the lower rung wins as before.
-  const high = await run({ native: true, args: { rethink: true }, rethink: (v, kind) => ({ ...v, recommendation: 'restructure', ...(kind === 'rethink-check' ? { defects: [defect] } : {}) }) })
+  assert.equal(r.result.final.deliveryHold.status, 'held')
+  assert.deepEqual(r.result.final.deliveryHold.reasons, ['D1: The empty input returns the wrong result. (probe-empty.mjs prints 1, expected 0). The implementation retro\'s challenger showed it, and no panel ruled on it (arbiter: false), so it stands.'])
+  assert.equal(r.result.delivery.status, 'held')
+  assert.equal(r.result.summary.final.deliveryHold.status, 'held', 'the summary carries the hold')
+  const md = r.result.report.markdown
+  assert.match(md, /\*\*Defects the challenger showed\*\* \(behaviour review missed\):\n\n- D1: The empty input returns the wrong result\. \(probe-empty\.mjs prints 1, expected 0\)\. Holds delivery: no panel ruled on it \(arbiter: false\), so it stands\./)
+  assert.match(md, /No panel ruled on the defects \(arbiter: false\), so each one stands and holds delivery\./)
+  assert.match(md, /\*\*Verdict: cleanup\.\*\* A defect holds, so the build is not kept as it is: fix it before delivering\./)
+  assert.match(md, /\*\*Delivery held\.\*\* The review's readiness is unchanged, but dark-factory apply and verify-delivery refuse this snapshot/)
+  assert.match(r.result.forTheOrchestrator, /Delivery is held \(final\.deliveryHold\.reasons[\s\S]*pass --accept-held to both apply and verify-delivery/)
+  // A higher rung stays; without defects the lower rung wins, and nothing holds.
+  const high = await run({ native: true, args: { rethink: true }, rethink: (v, kind) => ({ ...v, recommendation: 'restructure', ...(kind === 'rethink-check' ? { defects: [DEFECT] } : {}) }) })
   assert.equal(high.result.rethink.recommendation, 'restructure')
   const none = await run({ native: true, args: { rethink: true }, rethink: v => ({ ...v, recommendation: 'keep' }) })
-  assert.deepEqual([none.result.rethink.recommendation, none.result.rethink.defects], ['keep', []])
-  assert.doesNotMatch(none.result.forTheOrchestrator, /showed defects/)
+  assert.deepEqual([none.result.rethink.recommendation, none.result.rethink.defects, none.result.rethink.panel], ['keep', [], null])
+  assert.deepEqual(none.result.final.deliveryHold, { status: 'clear', reasons: [] })
+  assert.equal(none.result.delivery.status, 'pending')
+  assert.doesNotMatch(none.result.forTheOrchestrator, /showed defects|Delivery is held/)
+  assert.doesNotMatch(none.result.report.markdown, /Delivery held/)
+})
+
+test('a pair run without the implementation retro holds nothing', async () => {
+  const { result } = await run({ native: true })
+  assert.deepEqual(result.final.deliveryHold, { status: 'clear', reasons: [] })
+  assert.equal(result.delivery.status, 'pending')
+})
+
+for (const native of [true, false]) {
+  test(`rethink (${native ? 'native' : 'hosted'}): the panel rules on the challenger's defects; an upheld one holds delivery`, async () => {
+    const { result, calls, events } = await run({ native, args: { rethink: true }, arbiter: ruleDefects(() => 'uphold'), rethink: withDefects(DEFECT) })
+    assert.deepEqual(events.filter(k => ['rethink', 'rethink-check', 'arbiter', 'retro'].includes(k)), ['rethink', 'rethink-check', 'arbiter', 'arbiter', 'retro'])
+    const judges = calls.filter(c => c.kind === 'arbiter')
+    assert.deepEqual(judges.map(judgeOf), [1, 2])
+    assert.ok(judges.every(c => /panel rethink-\d:/.test(c.label)), judges.map(c => c.label).join())
+    assert.ok(judges[0].prompt.includes('# Defects to rule on') && judges[0].prompt.includes('{"id":"D1","defect":"The empty input returns the wrong result."'))
+    assert.ok(!judges[0].prompt.includes('# Findings to rule on'))
+    if (!native) assert.match(judges[0].cwd, /\/snap\/pair-review-arbiter-rethink-1$/)
+    assert.equal(result.status, 'done')
+    assert.equal(result.final.readiness.state, 'ready')
+    const off = await run({ native, args: { rethink: true }, rethink: withDefects(DEFECT) })
+    assert.equal(result.reviews.length, off.result.reviews.length, 'the panel grants no review')
+    assert.deepEqual(events.filter(k => k !== 'arbiter'), off.events, 'the panel adds its two turns and nothing else')
+    assert.equal(result.rethink.panel.status, 'ruled')
+    assert.deepEqual(result.rethink.defects.map(d => [d.id, d.ruling, d.holds]), [['D1', 'uphold', true]])
+    assert.equal(result.rethink.recommendation, 'cleanup')
+    assert.equal(result.final.deliveryHold.status, 'held')
+    assert.match(result.final.deliveryHold.reasons[0], /^D1: The empty input returns the wrong result\. .*the panel upheld it\.$/)
+    assert.equal(result.delivery.status, 'held')
+    assert.ok(!('arbitrations' in result), 'the retro\'s panel is reported with the retro, not as a stop the run settled')
+    assert.match(result.report.markdown, /Decided by the panel \(a decision the user did not make; review it\): the panel \([^)]+\) ruled on D1: upheld D1\.\n\n- D1 upheld: \S+ \S+ \(uphold\): probe-empty\.mjs settles D1\./)
+  })
+}
+
+test('rethink: defects the panel dismisses or makes minor are reported and hold nothing; one judge upholding is enough to hold', async () => {
+  const two = { ...DEFECT, defect: 'The error names no field.', evidence: 'src/example.js:20' }
+  const cleared = await run({ native: true, args: { rethink: true }, arbiter: ruleDefects((j, id) => id === 'D1' ? 'dismiss' : j === 1 ? 'dismiss' : 'downgrade'), rethink: withDefects(DEFECT, two) })
+  assert.deepEqual(cleared.result.rethink.defects.map(d => [d.id, d.ruling, d.holds]), [['D1', 'dismiss', false], ['D2', 'downgrade', false]])
+  assert.equal(cleared.result.rethink.recommendation, 'keep', 'a defect that holds nothing does not lift keep')
+  assert.deepEqual(cleared.result.final.deliveryHold, { status: 'clear', reasons: [] })
+  assert.equal(cleared.result.delivery.status, 'pending')
+  const md = cleared.result.report.markdown
+  assert.match(md, /- D1: The empty input returns the wrong result\. \(probe-empty\.mjs prints 1, expected 0\)\. Does not hold delivery: the panel dismissed it, so it does not hold delivery\./)
+  assert.match(md, /- D2: The error names no field\. \(src\/example\.js:20\)\. Does not hold delivery: the panel made it minor, so it does not hold delivery\./)
+  assert.match(md, /ruled on D1, D2: dismissed D1; made minor D2\./)
+  assert.doesNotMatch(md, /Delivery held/)
+  assert.match(cleared.result.forTheOrchestrator, /The challenger showed defects \(rethink\.defects\) that the panel ruled do not hold delivery/)
+  assert.doesNotMatch(cleared.result.forTheOrchestrator, /Delivery is held/)
+  const split = await run({ native: true, args: { rethink: true }, arbiter: ruleDefects(j => j === 1 ? 'dismiss' : 'uphold'), rethink: withDefects(DEFECT) })
+  assert.deepEqual(split.result.rethink.defects.map(d => [d.ruling, d.holds]), [['uphold', true]])
+  assert.equal(split.result.final.deliveryHold.status, 'held')
+})
+
+test('rethink: a judge that returns nothing leaves every defect standing, so delivery is held', async () => {
+  const { result, events } = await run({ native: true, args: { rethink: true }, arbiter: (v, call) => judgeOf(call) === 2 ? null : ruleDefects(() => 'dismiss')(v, call), rethink: withDefects(DEFECT) })
+  assert.ok(events.filter(k => k === 'arbiter').length >= 2, 'both judges were called')
+  assert.equal(result.rethink.panel.status, 'failed')
+  assert.deepEqual(result.rethink.defects.map(d => [d.ruling, d.holds]), [[null, true]])
+  assert.equal(result.final.deliveryHold.status, 'held')
+  assert.match(result.final.deliveryHold.reasons[0], /the panel returned no ruling from \S+ \S+, so it stands\.$/)
+  assert.ok(result.notes.some(n => /The panel on the implementation retro's defects returned no ruling from .*; every defect stands and holds delivery\./.test(n)), result.notes.join('\n'))
+  assert.match(result.report.markdown, /The panel was called on D1 but returned no ruling from \S+ \S+, so each defect stands and holds delivery\./)
+})
+
+test('rethink: with no defect the panel does not sit', async () => {
+  const { events, result } = await run({ native: true, args: { rethink: true }, arbiter: () => { throw new Error('no panel without a defect') }, rethink: v => ({ ...v, recommendation: 'keep' }) })
+  assert.ok(!events.includes('arbiter'))
+  assert.equal(result.final.deliveryHold.status, 'clear')
+})
+
+test('rethink panel prompts have reviewed golden coverage', async () => {
+  const { calls } = await run({ native: true, args: { rethink: true }, arbiter: ruleDefects(() => 'uphold'), rethink: withDefects(DEFECT) })
+  goldenCalls('pair-rethink-panel', calls.filter(c => c.kind === 'arbiter'))
 })
 
 test('rethink: a fresh native author is told it remembers none of the build; a resumed CLI author is not', async () => {

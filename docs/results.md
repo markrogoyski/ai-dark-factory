@@ -90,6 +90,7 @@ pass ([Pair](pair.md#live-checks)).
 |---|---|
 | `pending` | ready, still in its worktree: apply it when you're ready |
 | `not-ready` | readiness isn't `ready`, so there is nothing to deliver |
+| `held` | Pair only: ready, but `final.deliveryHold` holds it; `apply` and `verify-delivery` refuse it without `--accept-held` ([A held result](verification-and-delivery.md#a-held-result)) |
 | `pending-selection` | ensemble: choose a candidate first |
 
 Delivery is a separate step: `dark-factory apply`, then `dark-factory verify-delivery`. It writes

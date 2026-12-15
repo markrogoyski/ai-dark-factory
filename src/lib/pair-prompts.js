@@ -540,9 +540,12 @@ function pairArbiterPrompt(S, judge, name, checkout, o, native = false) {
   const fs = (o.ids || []).map(id => p.findings.find(f => f.id === id))
   const replies = id => p.replies.filter(r => r.id === id).map(({ turn, action, response }) => ({ turn, action, response }))
   const why = { stall: 'Review has stalled: the author changed nothing more and the reviewer kept the findings below open.', design: 'The design used its review allowance without approval.',
-    budget: 'The run used its review budget with the findings below still open.' }[o.kind] || 'The run reached questions it would otherwise stop to ask the user.'
-  const role = o.check ? 'check another judge\'s answers to the questions below' : o.questions?.length ? 'answer the questions below' : 'rule on the findings below'
-  return `You are a judge on an independent panel in a pair workflow, in a fresh context. You did not write or review the work. ${why} Instead of stopping for the user, the run asks the panel to settle it, so that it can go on; the user reads every decision in the report and may overrule it. Your job: ${role}. Decide on the evidence, and decide only where you are confident a careful engineer who knows the task would decide the same way.
+    budget: 'The run used its review budget with the findings below still open.',
+    rethink: 'Review passed the implementation below; then, in the implementation retro, a fresh challenger on the reviewer\'s model claimed the defects below, which review missed.' }[o.kind] || 'The run reached questions it would otherwise stop to ask the user.'
+  const role = o.check ? 'check another judge\'s answers to the questions below' : o.questions?.length ? 'answer the questions below' : o.defects?.length ? 'rule on the defects below' : 'rule on the findings below'
+  const settle = o.defects?.length ? 'A defect you uphold holds the delivery of this snapshot until it is fixed or the user accepts it; one you dismiss or make minor stays in the report and does not hold it. The user reads every decision in the report.'
+    : 'Instead of stopping for the user, the run asks the panel to settle it, so that it can go on; the user reads every decision in the report and may overrule it.'
+  return `You are a judge on an independent panel in a pair workflow, in a fresh context. You did not write or review the work. ${why} ${settle} Your job: ${role}. Decide on the evidence, and decide only where you are confident a careful engineer who knows the task would decide the same way.
 
 ${taskCore(S)}${pairDecisionsBlock(S)}
 # Stage: ${p.stage}
@@ -569,6 +572,16 @@ The severity scale the reviewer rated by:
 ${PAIR_SEVERITY_SCALE.split('\nGive every')[0]}
 ${PAIR_SEVERITY_SCOPE.split(' Finding nothing')[0]}
 The reviewer is not always right and the author is not always wrong: where the two disagree, weigh both on the evidence. Where you can't tell, uphold. Your fellow judge rules on the same findings without seeing your rulings; a finding is dismissed only when both of you dismiss it.
+` : o.defects?.length ? `
+# Defects to rule on
+
+${JSON.stringify(o.defects)}
+
+Rule on each defect above, exactly one ruling each, by its ID, with your reason and the evidence it rests on (a file:line, a probe and its output, a quote from the task). Check each against the checkout: rerun the challenger's probe where it gives one (any probe it kept is in ${pairRethinkPaths(S).check}), or write a focused probe of your own.
+- uphold: the build gets this behaviour wrong today, within the task's scope, and a user or the next change would hit it: it must be fixed before delivery.
+- downgrade: the point is real but minor: nothing a user or the next change would hit; it is reported and does not hold delivery.
+- dismiss: the claim is mistaken (the code or a probe shows the behaviour is right), out of the task's scope, contradicted by a decision above, or about style, naming or a missing test rather than behaviour.
+The challenger is one reviewer, and review passed without finding these: weigh its evidence, don't assume it. Where you can't tell, uphold. Your fellow judge rules on the same defects without seeing your rulings; a defect is dismissed only when both of you dismiss it.
 ` : 'Return rulings=[].\n'}${o.questions?.length ? `
 # Questions the run would ask the user
 

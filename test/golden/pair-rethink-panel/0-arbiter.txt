@@ -1,0 +1,47 @@
+You are a judge on an independent panel in a pair workflow, in a fresh context. You did not write or review the work. Review passed the implementation below; then, in the implementation retro, a fresh challenger on the reviewer's model claimed the defects below, which review missed. A defect you uphold holds the delivery of this snapshot until it is fixed or the user accepts it; one you dismiss or make minor stays in the report and does not hold it. The user reads every decision in the report. Your job: rule on the defects below. Decide on the evidence, and decide only where you are confident a careful engineer who knows the task would decide the same way.
+
+# Task
+
+Implement the behavior
+
+# Acceptance criteria (fixed before any work began)
+
+- C1: The requested behavior works.
+
+# Verification command
+
+`node test.cjs`, run from the root of a worktree (saved as /repo/.council/pair-test/verify.sh).
+
+Run gates through `dark-factory verify --run-dir '/repo/.council/pair-test' --path <your-checkout> --label <unique-role-and-stage> --max-wait 5`. It runs verify.sh with the explicit overrides in /repo/.council/pair-test/verification.json, records cwd, command, overrides, output and exit, and returns a suite result. Poll a running job with `dark-factory wait --run-dir '/repo/.council/pair-test' --job <returned-job> --max-wait 5`; if your shell tool itself returns a running session, poll that session first. The helper's --suite-timeout controls the gate deadline.
+For a focused test or an intended red, put the command in a file and pass --command-file <file>; keep the full release gate unchanged. Shell-local exports are not shared verification configuration. Setup and specification amendment own verification.json; other roles must report missing settings instead of silently changing that file or project-wide defaults. A workaround is established only after the exact gate passes neutral measurement in a disposable checkout.
+
+# Stage: code
+
+Repository checkout to inspect: /repo/.council/pair-test/snap/pair-review-arbiter-rethink-1
+Nothing has created that checkout yet: create it first, with dark-factory materialize --run-dir '/repo/.council/pair-test' --seat A --label 'pair-code-2' --name 'pair-review-arbiter-rethink-1', which prints its path. Inspect this checkout, not the main repository's working files.
+Read the code, and run focused probes if they settle a point; restore any tracked file you change. Don't run the full verification command. Do not edit the author's worktree, the main checkout, the design, criteria or verification configuration. Do not delegate or launch models.
+
+# Approved design
+Implement the behavior and cover it with tests.
+
+# Test contract
+{"testRoots":[{"path":"tests","evidence":"Base tests/ contains existing regression tests."}],"checks":[{"id":"T1","criteria":["C1"],"kind":"test","purpose":"changed","scenario":"Call the requested operation at its boundary.","expected":"The correct boundary value is returned.","boundaries":"Zero and the adjacent value.","file":"tests/changed.cjs","command":"node tests/changed.cjs","fixtures":[],"inspection":"","reason":""},{"id":"T2","criteria":["C1"],"kind":"test","purpose":"preserved","scenario":"Call the established ordinary operation.","expected":"The existing value is retained.","boundaries":"Ordinary nonzero input.","file":"tests/preserved.cjs","command":"node tests/preserved.cjs","fixtures":[],"inspection":"","reason":""}]}
+
+The change under review is the diff at /repo/.council/pair-test/room/pair-code-2/A.diff; the neutral helper measured it:
+{"status":"done","error":"","scratchError":"","snapshot":{"ref":"refs/council/pair-test/A-pair-code-2","tree":"1111111111111111111111111111111111111111","diff":"/repo/.council/pair-test/room/pair-code-2/A.diff"},"suite":{"ran":true,"passed":true,"command":"node test.cjs","failureKind":"","log":"/repo/.council/pair-test/logs/suite-A-pair-code-2.log","overrides":[]},"replay":{"base":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","snapshot":"cccccccccccccccccccccccccccccccccccccccc","snapshotTree":"1111111111111111111111111111111111111111","testRoots":["tests"],"mapping":[{"file":"tests/changed.cjs","command":"node tests/changed.cjs","checkIds":["T1"],"fixtures":[]},{"file":"tests/preserved.cjs","command":"node tests/preserved.cjs","checkIds":["T2"],"fixtures":[]}],"changes":[],"exclusions":[],"records":[{"side":"base","revision":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","tree":"dddddddddddddddddddddddddddddddddddddddd","file":"tests/changed.cjs","command":"node tests/changed.cjs","checkIds":["T1"],"attempted":true,"ran":true,"passed":false,"hasExitCode":true,"exitCode":1,"signal":0,"timedOut":false,"seconds":0.1,"log":"/logs/base-0.log","launchError":"","mutated":[],"reused":false},{"side":"final","revision":"cccccccccccccccccccccccccccccccccccccccc","tree":"1111111111111111111111111111111111111111","file":"tests/changed.cjs","command":"node tests/changed.cjs","checkIds":["T1"],"attempted":true,"ran":true,"passed":true,"hasExitCode":true,"exitCode":0,"signal":0,"timedOut":false,"seconds":0.1,"log":"/logs/final-0.log","launchError":"","mutated":[],"reused":false},{"side":"base","revision":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","tree":"dddddddddddddddddddddddddddddddddddddddd","file":"tests/preserved.cjs","command":"node tests/preserved.cjs","checkIds":["T2"],"attempted":true,"ran":true,"passed":true,"hasExitCode":true,"exitCode":0,"signal":0,"timedOut":false,"seconds":0.1,"log":"/logs/base-1.log","launchError":"","mutated":[],"reused":false},{"side":"final","revision":"cccccccccccccccccccccccccccccccccccccccc","tree":"1111111111111111111111111111111111111111","file":"tests/preserved.cjs","command":"node tests/preserved.cjs","checkIds":["T2"],"attempted":true,"ran":true,"passed":true,"hasExitCode":true,"exitCode":0,"signal":0,"timedOut":false,"seconds":0.1,"log":"/logs/final-1.log","launchError":"","mutated":[],"reused":false}],"elapsedSec":1}}
+
+# Latest review
+{"summary":"Reviewed.","criteria":[{"criterion":"C1","status":"met","note":"Checked the behavior against the criterion."}]}
+
+# Defects to rule on
+
+[{"id":"D1","defect":"The empty input returns the wrong result.","evidence":"probe-empty.mjs prints 1, expected 0"}]
+
+Rule on each defect above, exactly one ruling each, by its ID, with your reason and the evidence it rests on (a file:line, a probe and its output, a quote from the task). Check each against the checkout: rerun the challenger's probe where it gives one (any probe it kept is in /repo/.council/pair-test/room/review-rethink), or write a focused probe of your own.
+- uphold: the build gets this behaviour wrong today, within the task's scope, and a user or the next change would hit it: it must be fixed before delivery.
+- downgrade: the point is real but minor: nothing a user or the next change would hit; it is reported and does not hold delivery.
+- dismiss: the claim is mistaken (the code or a probe shows the behaviour is right), out of the task's scope, contradicted by a decision above, or about style, naming or a missing test rather than behaviour.
+The challenger is one reviewer, and review passed without finding these: weigh its evidence, don't assume it. Where you can't tell, uphold. Your fellow judge rules on the same defects without seeing your rulings; a defect is dismissed only when both of you dismiss it.
+Return answers=[] and checks=[].
+
+Say in summary what you decided and why, in one or two sentences.

@@ -439,6 +439,10 @@ reviewer's at high effort, so a cross-vendor pair gets a cross-vendor panel and 
   confidence, that the run can apply, and that the checker agrees with is applied as a decision
   (`decisions[]` with `by: "panel"`), and the run goes on; the rest still stop for you. At most 3
   such stops a run. Setup's own questions, before the run exists, always go to you.
+- **Retro defects.** With `rethink`, the panel rules on each defect the
+  [implementation retro](#implementation-retro)'s challenger shows, as on stuck findings; only an
+  upheld defect holds delivery. These rulings are in `rethink.panel` and the "Implementation
+  retro" section, not in `arbitrations[]`; when a judge returns nothing, every defect stands.
 
 The panel never touches an infrastructure failure, and when a judge returns nothing the run ends or
 stops as it would without the panel. Every decision is in `arbitrations[]` and in the report under
@@ -679,12 +683,21 @@ the reviewed snapshot and the record. It objects to unsupported claims, to gener
 any variation that grows past the task (the second-system effect), lists what the retro missed,
 and makes its own recommendation.
 
-The verdict is the lower of the two recommendations, with one exception: a defect the challenger
-shows (behaviour the build gets wrong today, with a probe or file:line as evidence, not style or a
-missing test) lifts `keep` to `cleanup`. The report lists each under "Defects to fix before
-delivery", the result carries them as `rethink.defects`, and `forTheOrchestrator` asks the
-orchestrator to tell you and have them fixed, or decided by you, before the snapshot is delivered;
-the result's readiness doesn't count them (a run-plan task with defects [parks](run-plan.md#parked-tasks-answers-and-resume)). A rebuild is recommended only when both ask
+A defect the challenger shows (behaviour the build gets wrong today, with a probe or file:line as
+evidence, not style or a missing test) is one reviewer's claim, made after review passed without
+it, so [the panel](#the-panel) rules on it before it counts (labels `panel rethink-1` and
+`panel rethink-2`): each judge, blind, upholds, makes minor or dismisses each defect, with the same
+conservative merge as for stuck findings. The panel only rules: it grants no review and the run
+doesn't go on, so it costs two turns, and only when the challenger showed a defect. A defect holds
+when the panel upheld it, or when no panel ruled on it: with `arbiter: false`, or when a judge
+returned nothing, every defect stands. The verdict is the lower of the two recommendations, with
+one exception: a defect that holds lifts `keep` to `cleanup`. The result carries the defects as
+`rethink.defects` (`id` D1, D2, …, `defect`, `evidence`, the panel's `ruling` or `null`, its
+judges' `reasons`, and `holds`) and the panel's record as `rethink.panel` (`status` `ruled`,
+`failed` or `off`, its `judges` and `rulings`). The report lists every defect under "Defects the
+challenger showed", each with whether it holds delivery, followed by the panel's rulings with each
+judge's reason; a dismissed or minor defect stays listed for you to decide on, but holds nothing.
+A rebuild is recommended only when both ask
 for one on `restructure` or `redesign`, meaning what was learned changes module boundaries or
 interfaces, not just the code inside them. The author then writes `room/pair-rethink/REBUILD.md`,
 a spec for an author who hasn't seen this build: the same goal, the design direction and why,
@@ -692,10 +705,21 @@ what to avoid, every edge case as an acceptance criterion, and the tests worth c
 path in `final.snapshotRef`. The run never builds it twice itself, and the result's readiness and
 snapshot don't change. The report gains an "Implementation retro" section (which the process
 retro reads too, when there is one: Factory's pair strategy runs it only on a notable run), and the result carries `rethink`: `recommendation`, `rebuild`, `author`, `check`,
-`retroFile`, `briefFile` and `defects`. To build it twice, keep this run (don't apply its snapshot or clean it
+`retroFile`, `briefFile`, `defects` and `panel`. To build it twice, keep this run (don't apply its snapshot or clean it
 up yet), run `/dark-factory:pair` from the same HEAD with the task "Build it again from scratch as
 the attached spec says" and `plan: [briefFile]`, then compare the two results before delivering
-either. The two turns count toward `maxTurns`. [Factory](factory.md) runs it too with
+either. The retro's turns (two, and the panel's two when there is a defect) count toward `maxTurns`.
+
+**Delivery hold.** `final.readiness` stays as review left it, but a defect that holds, or a rebuild
+verdict, holds delivery. Code decides it and records it in `final.deliveryHold` (also in
+`summary.final`): `status` `held` or `clear`, and `reasons`, one line for each held defect and for
+the rebuild. Every Pair result carries it; without the retro it is `clear`. A held result has
+`delivery.status: held`, its report ends the "Implementation retro" section with "Delivery held"
+and the reasons, and `dark-factory apply` and `verify-delivery` refuse it, naming the reasons.
+Have the defects fixed in a new run; if you decide to deliver this snapshot as it is, pass
+`--accept-held` to both, and the delivery result records the override
+([Delivery](verification-and-delivery.md#a-held-result)). A run-plan task whose result is held
+[parks](run-plan.md#parked-tasks-answers-and-resume) and never uses the override. [Factory](factory.md) runs it too with
 `strategy: "pair"` and `rethink: true` (`--strategy pair --rethink`), and refuses rethink without
 the pair strategy before its first turn.
 
@@ -765,6 +789,7 @@ cleanup command for after delivery), followed by `design`, `testContract`, `repl
   [When the reviewer's quota runs out](#when-the-reviewers-quota-runs-out).
 - `final.replay`, `final.suite` and `final.readiness`. The first two are the measurement summary;
   the job's `status.json` keeps the output tails.
+- `final.deliveryHold`: whether delivery is held, and why; see [Delivery hold](#implementation-retro).
 
 `report.markdown` tells the run in "How the run went" (setup, the spec review, each author pass,
 each review, each question and answer, and how the run ended), logging each line as it happens. "Points of interest"
@@ -777,7 +802,8 @@ is never included. When non-empty, `report.markdown` shows a "Verification overr
 each variable, so an override setup added (a `PATH` wrapper, a debug flag) is visible. Overrides
 never change `final.readiness`.
 
-Changes stay in `final.worktree`; a ready snapshot has `delivery.status: pending`. Apply it within
+Changes stay in `final.worktree`; a ready snapshot has `delivery.status: pending` (`held` when
+[`final.deliveryHold`](#implementation-retro) holds it). Apply it within
 your authorization, then follow [delivery](verification-and-delivery.md#delivery). Pair never
 launches a council when it stops.
 

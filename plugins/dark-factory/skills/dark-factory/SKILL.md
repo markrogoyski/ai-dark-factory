@@ -55,8 +55,10 @@ or plan: the author writes it directly and review starts at the measured result.
 says what it would do differently and a fresh challenger tests that; show the report's
 "Implementation retro" section. When both recommend building it again, `rethink.briefFile` is the
 new spec: ask the user, and never start the second build or apply or clean up the first yourself.
-Defects the challenger showed (`rethink.defects`) are not counted by readiness: tell the user and
-get them fixed or decided before delivering.
+Defects the challenger showed (`rethink.defects`) go to the panel (unless `--no-arbiter`); one it
+upheld, one no panel ruled on, or a rebuild verdict holds delivery (`final.deliveryHold`, readiness
+unchanged): `apply` and `verify-delivery` refuse it. Tell the user the reasons; pass
+`--accept-held` to both only when the user decides to deliver that snapshot as it is.
 `--lenses a,b` (`lenses`) adds focused reviews, each once per stage after the reviewer approves it:
 `performance`, `security`, `maintainability` (best practices, abstractions, refactoring), `tests`
 and `numerical` (floating-point accuracy: cancellation, overflow, convergence, special values). Map a request such as "add a performance review" or "and a security pass" to it; add
@@ -93,7 +95,7 @@ and the "Implementation retro" section, and without `--strategy pair` Factory re
 before its first turn. In a run-plan, put `lenses` or `rethink` in a Pair task's args, or
 `lenses`/`pair: {lenses}` or `rethink` with `strategy: "pair"` in a Factory task's; never put
 `lenses` or `rethink` in `acceptance.args`. A run-plan task whose retro recommends a rebuild, or
-whose retro challenger showed defects, is parked, not committed: show its question; an answer reruns it, from `rethink.briefFile` for a rebuild and told to avoid the defects. Pass absolute paths for
+whose retro challenger showed a defect that holds, is parked, not committed: show its question; an answer reruns it, from `rethink.briefFile` for a rebuild and told to avoid the defects. Pass absolute paths for
 documents in `plan`, including uncommitted plans; seats start from HEAD and cannot otherwise
 see those files. Never silently enable `allowDirty` or commit/stash the user's changes to get
 past a dirty-tree result. When the task builds on uncommitted changes, such as fixing review

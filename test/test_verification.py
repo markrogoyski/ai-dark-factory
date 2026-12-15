@@ -597,6 +597,59 @@ class Verification(TmpDirCase):
         self.assertEqual(council.read(os.path.join(self.repo, 'value')), 'fixed\n')
         self.assertEqual(self.delivery(report)['status'], 'delivered')
 
+    def held_report(self, hold):
+        report = self.report()
+        value = json.loads(council.read(report))
+        value['final']['deliveryHold'] = hold
+        council.write_json(report, value)
+        return report
+
+    def test_a_held_result_is_refused_by_apply_and_verify_delivery_unless_the_user_accepts_it(self):
+        reason = 'D1: The empty input returns the wrong result. The panel upheld it.'
+        report = self.held_report({'status': 'held', 'reasons': [reason]})
+        refused = self.cli('apply', '--run-dir', self.rd, error=True)
+        self.assertIn('delivery is held (final.deliveryHold): ' + reason, refused['error'])
+        self.assertIn('--accept-held', refused['error'])
+        self.assertEqual(council.read(os.path.join(self.repo, 'value')), 'broken\n')
+        self.assertFalse(self.git('diff', '--cached'))
+        self.put('value', 'fixed\n')
+        refused = self.cli('verify-delivery', '--run-dir', self.rd, '--result', report, '--max-wait', '20', error=True)
+        self.assertIn(reason, refused['error'])
+        recorded = json.loads(council.read(os.path.join(self.rd, 'delivery.json')))
+        self.assertEqual(recorded['status'], 'incomplete')
+        self.assertIn('--accept-held', recorded['problems'][0])
+        self.put('value', 'broken\n')
+        applied = self.cli('apply', '--run-dir', self.rd, '--accept-held')
+        self.assertEqual(applied['status'], 'applied')
+        self.assertEqual(applied['acceptedHold'], {'reasons': [reason]})
+        self.assertIn('--accept-held', applied['next'])
+        delivered = self.cli('verify-delivery', '--run-dir', self.rd, '--result', report, '--max-wait', '20', '--accept-held')
+        self.assertEqual(delivered['status'], 'delivered')
+        self.assertEqual(delivered['acceptedHold'], {'reasons': [reason]})
+        self.assertEqual(json.loads(council.read(os.path.join(self.rd, 'delivery.json')))['acceptedHold'], {'reasons': [reason]})
+
+    def test_a_clear_hold_or_none_delivers_as_before_and_records_no_override(self):
+        report = self.held_report({'status': 'clear', 'reasons': []})
+        applied = self.cli('apply', '--run-dir', self.rd, '--accept-held')
+        self.assertNotIn('acceptedHold', applied)
+        delivered = self.delivery(report)
+        self.assertEqual(delivered['status'], 'delivered')
+        self.assertNotIn('acceptedHold', delivered)
+
+    def test_an_unknown_hold_status_holds(self):
+        self.held_report({'status': 'maybe'})
+        refused = self.cli('apply', '--run-dir', self.rd, error=True)
+        self.assertIn('delivery is held (final.deliveryHold): no reason recorded', refused['error'])
+
+    def test_diagnostic_delivery_ignores_a_hold_and_records_no_override(self):
+        report = self.held_report({'status': 'held', 'reasons': ['D1 holds.']})
+        self.put('value', 'fixed\n')
+        result = self.cli('verify-delivery', '--run-dir', self.rd, '--result', report,
+                          '--diagnostic-reason', 'Check the held snapshot.', '--max-wait', '20')
+        self.assertEqual(result['status'], 'verified-diagnostic')
+        self.assertNotIn('acceptedHold', result)
+        self.assertFalse(os.path.exists(os.path.join(self.rd, 'delivery.json')))
+
     def test_delivery_helpers_refuse_a_summary_even_when_named_result_json(self):
         report = self.report()
         summary = json.loads(council.read(report))

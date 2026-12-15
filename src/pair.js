@@ -551,9 +551,10 @@ async function pairRetro(result) {
 }
 
 // The implementation retro (rethink: true), before the process retro: the author looks back on the
-// build, then a fresh challenger on the reviewer's model tests that against the code. It never
-// changes the result's readiness or snapshot; a failed turn is reported, not thrown. A rebuild is
-// recommended to the user, never started.
+// build, then a fresh challenger on the reviewer's model tests that against the code, and the panel
+// rules on any defect the challenger shows. It never changes the result's readiness or snapshot; a
+// defect that holds after the panel, or a rebuild verdict, holds delivery (final.deliveryHold). A
+// failed turn is reported, not thrown. A rebuild is recommended to the user, never started.
 async function pairRethink(result) {
   if (!pairRethinkDue(S, result)) return result
   const a = S.seats[0], label = 'pair-rethink'
@@ -582,14 +583,30 @@ async function pairRethink(result) {
     })
     if (!check) S.notes.push('The challenge of the implementation retro failed; the retro stands unchecked and recommends no rebuild.')
   } else S.notes.push('The implementation retro failed; the result is as the review left it.')
-  const rethink = pairRethinkRecord(S, author, check)
+  // The panel rules on the challenger's defects: rulings only, with no review granted.
+  const defects = pairRethinkDefects(check)
+  let rulings = null
+  if (pairRethinkPanelDue(S, defects)) {
+    phase('Panel')
+    rulings = []
+    for (const [i, m] of S.panel.entries()) rulings.push(await pairArbiterTurn(m, `rethink-${i + 1}`, { kind: 'rethink', defects }))
+    if (!rulings.every(Boolean)) S.notes.push(`The panel on the implementation retro's defects returned no ruling from ${S.panel.filter((m, i) => !rulings[i]).map(m => m.name).join(' and ')}; every defect stands and holds delivery.`)
+  }
+  const rethink = pairRethinkRecord(S, author, check, rulings), hold = pairDeliveryHold(S, rethink)
   if (check) pairMilestone(`${S.auditors[0].name} challenged the retro: ${check.recommendation}${check.rebuild ? ', and build it again' : ''}. Verdict: ${rethink.recommendation}${rethink.rebuild ? '; build it twice' : ''}.`)
-  if (rethink.defects.length) pairMilestone(`The retro's challenge showed ${rethink.defects.length === 1 ? 'a defect' : `${rethink.defects.length} defects`} to fix before delivery.`)
-  const guide = ' Show the "Implementation retro" section from report.markdown as it is: what the author would do differently, and the challenger\'s view.' + (rethink.defects.length
-    ? ' The challenger showed defects (rethink.defects) that review missed: the result\'s readiness does not count them. Tell the user, and fix them, or have the user decide, before delivering the snapshot.' : '') + (rethink.rebuild
+  const held = rethink.defects.filter(d => d.holds)
+  if (rethink.defects.length) pairMilestone(`The retro's challenge showed ${rethink.defects.length === 1 ? 'a defect' : `${rethink.defects.length} defects`} (${rethink.defects.map(d => d.id).join(', ')}); ` +
+    (rethink.panel.status === 'ruled' ? `the panel upheld ${held.length ? held.map(d => d.id).join(', ') : 'none'}` : rethink.panel.status === 'failed' ? 'the panel returned no ruling, so every one stands' : 'with no panel, every one stands') +
+    `${held.length ? ', which holds delivery' : ''}.`)
+  if (hold.status === 'held') pairMilestone(`Delivery is held: ${plural(hold.reasons.length, 'reason')}, in final.deliveryHold.`)
+  const guide = ' Show the "Implementation retro" section from report.markdown as it is: what the author would do differently, the challenger\'s view, and the panel\'s rulings on any defect.' + (hold.status === 'held'
+    ? ' Delivery is held (final.deliveryHold.reasons; the result\'s readiness is as review left it): dark-factory apply and verify-delivery refuse this snapshot. Tell the user each reason. Have the defects fixed in a new run, or, only if the user decides to deliver this snapshot as it is, pass --accept-held to both apply and verify-delivery; the delivery result records it.' : '') + (rethink.defects.length && !held.length
+    ? ' The challenger showed defects (rethink.defects) that the panel ruled do not hold delivery: show them and the rulings to the user, who may still want them fixed.' : '') + (rethink.rebuild
     ? ' Both recommend building it again, from the new spec in rethink.briefFile. Don\'t start the rebuild, apply this run\'s snapshot or clean up this run yourself: ask the user. The second build starts from the same base (HEAD as it is now) with /dark-factory:pair, the task "Build it again from scratch as the attached spec says" and plan: [rethink.briefFile], and reads this run\'s tests from final.snapshotRef; compare the two results with the user before delivering either.'
     : '')
-  return { ...result, rethink, report: { ...result.report, markdown: `${result.report.markdown}\n\n${rethink.markdown}` },
+  return { ...result, rethink, final: { ...result.final, deliveryHold: hold },
+    ...(hold.status === 'held' && result.delivery?.status === 'pending' ? { delivery: { ...result.delivery, status: 'held' } } : {}),
+    report: { ...result.report, markdown: `${result.report.markdown}\n\n${rethink.markdown}` },
     forTheOrchestrator: result.forTheOrchestrator + guide }
 }
 

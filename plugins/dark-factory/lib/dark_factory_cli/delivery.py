@@ -68,7 +68,29 @@ def delivery_entries(manifest):
     return {item['path']: item for kind in ('adjustments', 'handoffs') for item in manifest[kind]}
 
 
-def delivery_snapshot(run, final, diagnostic=False):
+def delivery_hold(final):
+    """The reasons a result holds delivery (final.deliveryHold, a Pair decision kept apart from
+    readiness), or None when it holds nothing. A result without the field holds nothing; one whose
+    status is anything but "clear" holds."""
+    hold = final.get('deliveryHold')
+    if hold is None or isinstance(hold, dict) and hold.get('status') == 'clear':
+        return None
+    reasons = hold.get('reasons') if isinstance(hold, dict) else None
+    listed = [str(r) for r in reasons if str(r).strip()] if isinstance(reasons, list) else []
+    return listed or ['no reason recorded']
+
+
+def refuse_held(final, accept_held):
+    """Refuse a held result unless the user accepted the hold; returns the accepted reasons, or None."""
+    reasons = delivery_hold(final)
+    if reasons is not None and not accept_held:
+        raise CouncilError('delivery is held (final.deliveryHold): ' + ' '.join(reasons) +
+                           ' Fix it in a new run, or, to deliver this snapshot as it is, pass --accept-held to apply and '
+                           'verify-delivery; the delivery result records the override')
+    return reasons
+
+
+def delivery_snapshot(run, final, diagnostic=False, accept_held=False):
     repo = run['repoRoot']
     ref = final.get('snapshotRef', '')
     match = re.fullmatch(re.escape(f'refs/council/{run["runId"]}/') + r'([A-Z])-([A-Za-z0-9][A-Za-z0-9._-]*)', ref) if isinstance(ref, str) else None
@@ -80,13 +102,15 @@ def delivery_snapshot(run, final, diagnostic=False):
     ready = final.get('readiness', {})
     if not diagnostic and (ready.get('state') != 'ready' or ready.get('blocked') or ready.get('incomplete')):
         raise CouncilError('factory readiness has not passed; delivery cannot be verified')
+    if not diagnostic:
+        refuse_held(final, accept_held)
     inspect_evidence(run, *match.groups())
     return ref
 
 
-def inspect_delivery(run, final, manifest, diagnostic=False):
+def inspect_delivery(run, final, manifest, diagnostic=False, accept_held=False):
     repo = run['repoRoot']
-    ref = delivery_snapshot(run, final, diagnostic)
+    ref = delivery_snapshot(run, final, diagnostic, accept_held)
     head = git('rev-parse', 'HEAD', cwd=repo).strip()
     ancestor = subprocess.run(['git', 'merge-base', '--is-ancestor', run['head'], head], cwd=repo, env=git_env(),
                               stdin=subprocess.DEVNULL, capture_output=True, close_fds=True)
@@ -121,13 +145,15 @@ def inspect_delivery(run, final, manifest, diagnostic=False):
 
 def run_delivery_job(jd, spec):
     run = load_run(spec['runDir'])
-    reason = spec.get('diagnosticReason', '')
-    before = inspect_delivery(run, spec['final'], spec['manifest'], bool(reason))
+    reason, accept = spec.get('diagnosticReason', ''), bool(spec.get('acceptHeld'))
+    before = inspect_delivery(run, spec['final'], spec['manifest'], bool(reason), accept)
+    held = delivery_hold(spec['final'])
     result = {'status': 'incomplete', 'factoryReadiness': spec['final']['readiness'],
-              'manifest': spec['manifest'], **({'diagnosticReason': reason} if reason else {}), **before}
+              'manifest': spec['manifest'], **({'diagnosticReason': reason} if reason else {}),
+              **({'acceptedHold': {'reasons': held}} if accept and held is not None and not reason else {}), **before}
     if not before['problems']:
         result['validation'] = suite(run, run['repoRoot'], 'delivery', 'main', spec['suiteTimeout'], spec['verification'])
-        after = inspect_delivery(run, spec['final'], spec['manifest'], bool(reason))
+        after = inspect_delivery(run, spec['final'], spec['manifest'], bool(reason), accept)
         result['problems'] = after['problems']
         if after['files'] != before['files'] or after['mainHead'] != before['mainHead'] or after['snapshot'] != before['snapshot']:
             result['problems'].append('project checks changed delivery files')
@@ -168,15 +194,17 @@ def cmd_verify_delivery(a):
     if a.diagnostic_reason is not None and not reason:
         raise CouncilError('--diagnostic-reason requires a nonempty explanation')
     output = os.path.join(run['runDir'], 'delivery-diagnostic.json' if reason else 'delivery.json')
+    accept = bool(getattr(a, 'accept_held', False))
     try:
-        inspect_delivery(run, final, manifest, bool(reason))
+        inspect_delivery(run, final, manifest, bool(reason), accept)
     except (CouncilError, OSError, ValueError, KeyError) as e:
         write_json(output, {'status': 'incomplete', 'problems': [str(e)], **({'diagnosticReason': reason} if reason else {})})
         raise
     key = 'verify-delivery-diagnostic' if reason else 'verify-delivery'
     jd = job_dir(a.run_dir, key)
     spec = {'kind': 'delivery', 'job': key, 'runDir': run['runDir'], 'final': final,
-            'manifest': manifest, 'verification': verification_settings(run), 'suiteTimeout': a.suite_timeout, 'diagnosticReason': reason}
+            'manifest': manifest, 'verification': verification_settings(run), 'suiteTimeout': a.suite_timeout, 'diagnosticReason': reason,
+            **({'acceptHeld': True} if accept else {})}
     def decide(old, state):
         if state and state.get('status') == 'running':
             if old != spec:
@@ -223,7 +251,9 @@ def cmd_apply(a):
     if report.get('artifactType') != 'dark-factory-result' or report.get('artifactVersion') != 1:
         raise CouncilError('apply requires a full dark-factory-result v1; summary.json is informational only')
     final, repo = report.get('final', {}), run['repoRoot']
-    ref = delivery_snapshot(run, final)
+    accept = bool(getattr(a, 'accept_held', False))
+    ref = delivery_snapshot(run, final, accept_held=accept)
+    accepted = refuse_held(final, accept)
     checkout_matches_setup(run, 'apply')
     baseline = run.get('deliveryBaseline', {})
     before = tree_files(repo, run['head'])
@@ -252,11 +282,12 @@ def cmd_apply(a):
     tree = git('write-tree', cwd=repo).strip()
     if tree != final['snapshotTree']:
         raise CouncilError('applied index differs from reviewed snapshot; changes retained for inspection')
-    result = inspect_delivery(run, final, {'adjustments': [], 'handoffs': []})
+    result = inspect_delivery(run, final, {'adjustments': [], 'handoffs': []}, accept_held=accept)
     if result['problems']:
         raise CouncilError('applied checkout differs: ' + '; '.join(result['problems']))
     common.emit({'status': 'applied', 'snapshotRef': ref, 'snapshotTree': tree, 'runDir': run['runDir'],
-          'next': 'Run dark-factory verify-delivery before committing.'})
+                 **({'acceptedHold': {'reasons': accepted}} if accepted else {}),
+                 'next': 'Run dark-factory verify-delivery' + (' --accept-held' if accepted else '') + ' before committing.'})
 
 
 register_job_runner('delivery', lambda jd, spec: run_delivery_job(jd, spec))

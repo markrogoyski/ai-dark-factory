@@ -624,6 +624,36 @@ test('run-plan rethink: challenger defects park the task, and the rerun is told 
   assert.match(rerun.context, /showed defects that review missed\. Make sure this build does not have them:\n- An empty list throws\. \(probe empty\.mjs\)\n- The cache never expires\./)
 })
 
+// Only a defect that holds after the panel parks: one the panel dismissed or made minor does not.
+// A defect from a result without holds (before the panel ruled) holds. Any other held result parks.
+test('run-plan rethink: only defects that hold after the panel park the task; a held result always parks', () => {
+  const s = { plan: policy.runPlanDefinition(plan([task('one')])), active: { decisionsFile: '/repo/d.json', turns: 20, milliseconds: 60000 },
+    tasks: { one: { status: 'pending', attempts: 1 }, acceptance: { status: 'pending', attempts: 0 } }, decisions: [] }
+  const one = s.plan.tasks[0]
+  const done = (rethink, hold = { status: 'clear', reasons: [] }) => ({ status: 'done', runDir: '/repo/.council/one-1', rethink,
+    final: { readiness: ready, snapshotRef: 'refs/x', snapshotTree: 't', deliveryHold: hold }, delivery: { status: hold.status === 'held' ? 'held' : 'pending' } })
+  const dismissed = { id: 'D1', defect: 'An empty list throws.', evidence: 'probe empty.mjs', ruling: 'dismiss', holds: false }
+  const minor = { id: 'D2', defect: 'The message is terse.', evidence: '', ruling: 'downgrade', holds: false }
+  const upheld = { id: 'D3', defect: 'The cache never expires.', evidence: 'src/cache.js:9', ruling: 'uphold', holds: true }
+  const cleared = done({ recommendation: 'keep', rebuild: false, briefFile: '', defects: [dismissed, minor], panel: { status: 'ruled' } })
+  assert.equal(policy.runPlanRethinkPark(s, one, cleared), null)
+  assert.equal(policy.runPlanOutcome(s, one, cleared), 'ready', 'dismissed and minor defects do not park')
+  const held = done({ recommendation: 'cleanup', rebuild: false, briefFile: '', defects: [dismissed, upheld], panel: { status: 'ruled' } },
+    { status: 'held', reasons: ['D3: The cache never expires. (src/cache.js:9). The implementation retro\'s challenger showed it, and the panel upheld it.'] })
+  assert.equal(policy.runPlanOutcome(s, one, held), 'parked')
+  const park = policy.runPlanRethinkPark(s, one, held)
+  assert.deepEqual(park.defects, ['The cache never expires. (src/cache.js:9)'], 'only the upheld defect is carried to the rerun')
+  assert.match(park.question, /showed a defect that review missed: \(1\) The cache never expires\. \(src\/cache\.js:9\)\./)
+  // Unruled (no panel, or it failed): holds is true, so it parks.
+  assert.equal(policy.runPlanOutcome(s, one, done({ recommendation: 'cleanup', rebuild: false, briefFile: '', defects: [{ ...upheld, ruling: null }], panel: { status: 'off' } },
+    { status: 'held', reasons: ['x'] })), 'parked')
+  // A held result parks even without a rethink record the park can read.
+  const other = done(undefined, { status: 'held', reasons: ['The snapshot is held for a reason.'] })
+  assert.equal(policy.runPlanOutcome(s, one, other), 'parked')
+  assert.match(policy.runPlanRethinkPark(s, one, other).question, /^one's result holds delivery: The snapshot is held for a reason\. Its reviewed snapshot refs\/x is not committed/)
+  assert.equal(policy.runPlanRethinkPark(s, { id: 'acceptance' }, other), null)
+})
+
 test('run-plan rethink: defects park without a commit, and the answered rerun commits', async t => {
   const f = fixture(t)
   const flawed = (S, item, args) => f.runTask(S, item, args).then(r => item.id === 'one' && S.tasks.one.attempts === 1
@@ -636,6 +666,15 @@ test('run-plan rethink: defects park without a commit, and the answered rerun co
   const second = await f.invoke({ runTask: flawed }, { answers: { one: 'Rerun it.' } })
   assert.equal(second.final.readiness.state, 'ready', JSON.stringify(second))
   assert.match(f.calls.filter(c => c.id === 'one').at(-1).args.context, /- Off by one at the end\. \(probe\)/)
+})
+
+test('run-plan rethink: defects the panel dismissed commit the task without a park', async t => {
+  const f = fixture(t)
+  const ruled = (S, item, args) => f.runTask(S, item, args).then(r => item.id === 'one'
+    ? { ...r, rethink: { recommendation: 'keep', rebuild: false, briefFile: '', panel: { status: 'ruled' }, defects: [{ id: 'D1', defect: 'Off by one at the end.', evidence: 'probe', ruling: 'dismiss', holds: false }] } } : r)
+  const result = await f.invoke({ runTask: ruled })
+  assert.equal(result.tasks.one.status, 'done', JSON.stringify(result.tasks.one))
+  assert.equal(result.final.readiness.state, 'ready', JSON.stringify(result))
 })
 
 test('run-plan rethink: a rebuild parks without a commit, dependents wait, and the answered rerun builds from the spec', async t => {

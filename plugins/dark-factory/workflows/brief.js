@@ -110,17 +110,17 @@ return{artifactType:"dark-factory-summary",artifactVersion:1,status:t.status,wor
 {provenance:ze(e,t.provenance)}:{},runDir:t.runDir,stopReason:t.stopReason||t.error||"",final:{readiness:n.readiness,snapshotRef:n.
 snapshotRef||null,snapshotTree:n.snapshotTree||null,post:n.post||null,diff:n.diff||null,worktree:n.worktree||null,suite:n.
 suite?{ran:n.suite.ran,passed:n.suite.passed,command:n.suite.command||e.verify,log:n.suite.log||null,...n.suite.failureKind?
-{failureKind:n.suite.failureKind}:{},...n.suite.overrides?{overrides:n.suite.overrides}:{}}:null},findings:(t.findings||
-[]).filter(i=>i.status==="open").map(i=>({id:i.id,severity:i.severity,statement:i.statement})),questions:t.questions||[],
-delivery:t.delivery||null,artifacts:{room:t.room||e.run?.room||null,verification:t.runDir?`${t.runDir}/verification.json`:
-null,measurement:r?`${t.runDir}/jobs/measure-${r[1]}-${r[2]}/status.json`:null},cleanupAfterDelivery:`dark-factory clean\
-up --run-dir ${$(t.runDir)}`}}const oe=["simple","fix","feature","architecture"];const D={implementer:"sonnet",reviewer:"\
-astra",maxLines:200,maxFiles:8};const Ve={...D,implementer:"astra"};function Qe(e){const t=e.tier===void 0||e.tier===null||
-e.tier===""?null:String(e.tier).toLowerCase();if(t&&!oe.includes(t))throw new Error(`factory: unknown tier '${e.tier}'. \
-Known: ${oe.join(", ")}.`);const n=e.simple&&typeof e.simple==="object"?e.simple:{};const r=e.host==="codex"?Ve:D;const i=(l,o)=>Number.
-isInteger(Number(l))&&Number(l)>0?Number(l):o;return{tier:t,tierConfirmed:e.tierConfirmed===true,noSplit:e.noSplit===true,
-simple:{implementer:String(n.implementer||r.implementer),reviewer:String(n.reviewer||r.reviewer),maxLines:i(n.maxLines,D.
-maxLines),maxFiles:i(n.maxFiles,D.maxFiles)}}}function Ye(e){return`Original task: ${e.task}
+{failureKind:n.suite.failureKind}:{},...n.suite.overrides?{overrides:n.suite.overrides}:{}}:null,...n.deliveryHold?{deliveryHold:n.
+deliveryHold}:{}},findings:(t.findings||[]).filter(i=>i.status==="open").map(i=>({id:i.id,severity:i.severity,statement:i.
+statement})),questions:t.questions||[],delivery:t.delivery||null,artifacts:{room:t.room||e.run?.room||null,verification:t.
+runDir?`${t.runDir}/verification.json`:null,measurement:r?`${t.runDir}/jobs/measure-${r[1]}-${r[2]}/status.json`:null},cleanupAfterDelivery:`\
+dark-factory cleanup --run-dir ${$(t.runDir)}`}}const oe=["simple","fix","feature","architecture"];const D={implementer:"\
+sonnet",reviewer:"astra",maxLines:200,maxFiles:8};const Ve={...D,implementer:"astra"};function Qe(e){const t=e.tier===void 0||
+e.tier===null||e.tier===""?null:String(e.tier).toLowerCase();if(t&&!oe.includes(t))throw new Error(`factory: unknown tie\
+r '${e.tier}'. Known: ${oe.join(", ")}.`);const n=e.simple&&typeof e.simple==="object"?e.simple:{};const r=e.host==="cod\
+ex"?Ve:D;const i=(l,o)=>Number.isInteger(Number(l))&&Number(l)>0?Number(l):o;return{tier:t,tierConfirmed:e.tierConfirmed===
+true,noSplit:e.noSplit===true,simple:{implementer:String(n.implementer||r.implementer),reviewer:String(n.reviewer||r.reviewer),
+maxLines:i(n.maxLines,D.maxLines),maxFiles:i(n.maxFiles,D.maxFiles)}}}function Ye(e){return`Original task: ${e.task}
 Context: ${e.context||"(none)"}
 Documents: ${JSON.stringify(e.plan)}
 Explicit constraints: ${JSON.stringify({mode:e.raw.mode,criteria:e.raw.criteria,verify:e.raw.verify})}

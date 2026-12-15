@@ -38,6 +38,11 @@ readiness, compares files with the reviewed snapshot and setup's local-file base
 declared hashes, and runs `verify.sh` with `verification.json` overrides in the main checkout.
 It checks the files again afterward and writes `<runDir>/delivery.json`.
 
+A Pair result whose `final.deliveryHold.status` is `held` (a defect the implementation retro's
+panel upheld, or a rebuild verdict) is refused by both `apply` and `verify-delivery`, with the
+reasons. Tell the user each reason; add `--accept-held` to both commands only when the user decides
+to deliver that snapshot as it is. Both record the override as `acceptedHold`.
+
 Only `status: delivered` establishes successful delivery. For `incomplete` or an execution
 error, inspect the mismatches and gate log, fix within the authorized scope, and rerun. Keep
 the factory's readiness and the delivery outcome distinct in the final report. Older runs

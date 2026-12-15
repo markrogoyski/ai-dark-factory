@@ -85,9 +85,10 @@ tracked plan also has its `progress` field committed with each task.
   (true or false) for a `pair` task (or `pair: {rethink}`), and `rethink` or `pair: {rethink}`
   with `strategy: "pair"` for a Factory task. A Factory task that would run it without
   `strategy: "pair"` is rejected when the plan is loaded, and so is `rethink` in
-  `acceptance.args`, even false; the final acceptance drops rethink from the defaults. Its two
-  turns count toward the task's `taskMaxTurns`. A task whose retro recommends a rebuild, or
-  whose retro challenger showed defects, is [parked, not committed](#parked-tasks-answers-and-resume).
+  `acceptance.args`, even false; the final acceptance drops rethink from the defaults. Its
+  turns (two, and the panel's two when the challenger shows a defect) count toward the task's
+  `taskMaxTurns`. A task whose retro recommends a rebuild, or whose retro challenger showed a
+  defect the panel upheld, is [parked, not committed](#parked-tasks-answers-and-resume).
 - Reference documents named in task or default `plan` options are frozen by hash; changes
   invalidate resume. Don't reference the plan file itself.
 - To use an Architecture result, map its milestones to task IDs and `after` dependencies, keep
@@ -175,10 +176,17 @@ Either way a kept first build costs a rerun, and the rerun gets its own implemen
 the default two attempts, a rerun that asks for a rebuild again stays parked.
 
 A ready task whose retro challenger showed defects that review missed (`rethink.defects`) is parked
-the same way, since its readiness does not count them. Its question lists the defects; an answer
-reruns it with the defects in its context, told to make sure the new build does not have them
-(and still from the rebuild spec, if an earlier attempt gave one). The rerun builds the task again
-from the plan's revision, not from the parked snapshot.
+the same way when any of them holds: the panel upheld it, or no panel ruled on it (`arbiter:
+false`, or a judge returned nothing). Its readiness does not count them, but its result's
+`final.deliveryHold` does. A defect the panel dismissed or made minor neither parks the task nor
+reaches the rerun. The question lists the defects that hold; an answer reruns the task with them
+in its context, told to make sure the new build does not have them (and still from the rebuild
+spec, if an earlier attempt gave one). The rerun builds the task again from the plan's revision,
+not from the parked snapshot.
+
+Run-plan never delivers a held result (`final.deliveryHold.status: held`) and never passes
+`--accept-held`: any held task parks, with the hold's reasons in its question when they come from
+neither a rebuild nor a defect.
 
 Repeat the same invocation to resume (run-plan doesn't use `--resume`). Answer parked tasks with
 `--args-file`:

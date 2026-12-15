@@ -1567,7 +1567,8 @@ function pairResult(S, status = 'blocked') {
     final: { author: 'A', model: S.pairOptions.author.name, summary: p.author?.summary || '',
       worktree: S.seats[0]?.wt || null, post: p.label && S.run ? `${S.run.room}/${p.label}/A.md` : null,
       snapshotRef: m?.snapshot?.ref || null, snapshotTree: m?.snapshot?.tree || null, diff: m?.snapshot?.diff || null,
-      suite: m?.suite ? { ...m.suite, overrides: pairOverrides(S, m) } : null, replay: m?.replay || null, criteria: p.lastReview?.criteria || [], readiness: ready },
+      suite: m?.suite ? { ...m.suite, overrides: pairOverrides(S, m) } : null, replay: m?.replay || null, criteria: p.lastReview?.criteria || [], readiness: ready,
+      deliveryHold: pairDeliveryHold(S, null) },
     delivery: { status: status === 'done' && ready.state === 'ready' ? 'pending' : 'not-ready' } }
 }
 
@@ -1587,30 +1588,74 @@ function pairRethinkPaths(S) {
   return { dir, retro: `${dir}/A.md`, brief: `${dir}/REBUILD.md`, check: `${S.run.room}/review-rethink` }
 }
 
-// The lower of the author's and the challenger's rungs, and a rebuild only when both ask for one on
-// a rung that changes the structure: a second build costs a whole run, so the doubt goes to keeping.
-// A defect the challenger shows is not a matter of taste: it lifts keep to cleanup, and stays listed
-// for a fix before delivery.
-function pairRethinkVerdict(author, check) {
-  const rank = r => Math.max(0, PAIR_RUNGS.indexOf(r))
-  const rungs = [author, check].filter(Boolean).map(x => x.recommendation)
-  const defects = (check?.defects || []).filter(d => d && d.defect)
-  const lower = rungs.length ? Math.min(...rungs.map(rank)) : 0
-  const recommendation = PAIR_RUNGS[defects.length ? Math.max(lower, rank('cleanup')) : lower]
-  const rebuild = !!(author?.rebuild && check?.rebuild && rank(recommendation) >= rank('restructure'))
-  return { recommendation, rebuild, defects }
+// The challenger's defects, numbered D1, D2, … in the order it gave them.
+function pairRethinkDefects(check) {
+  return (Array.isArray(check?.defects) ? check.defects : []).filter(d => d && d.defect)
+    .map((d, i) => ({ id: `D${i + 1}`, defect: String(d.defect), evidence: String(d.evidence || '') }))
 }
 
-function pairRethinkRecord(S, author, check) {
-  const verdict = pairRethinkVerdict(author, check), paths = pairRethinkPaths(S)
-  const rec = { ...verdict, author: author || null, check: check || null, retroFile: author ? paths.retro : '', briefFile: verdict.rebuild ? paths.brief : '' }
+// A defect is one reviewer's claim, made after review passed without it: before it holds delivery,
+// the panel rules on it, as it rules on stuck findings, and only an upheld defect holds. Without the
+// panel (arbiter: false), or when a judge returns nothing, every defect stands. Rulings only: no
+// review is granted and the run does not go on.
+function pairRethinkPanelDue(S, defects) {
+  return !!(defects.length && S.pairOptions.arbiter && S.panel.length >= 2 && S.run)
+}
+
+// The panel's record and the defects with their rulings. results is null when the panel did not
+// sit, else each judge's turn result (null for a turn that returned nothing).
+function pairRethinkRulings(S, defects, results) {
+  if (!defects.length) return { panel: null, defects }
+  const judges = S.panel.map(m => m.name)
+  if (!results) return { panel: { status: 'off', judges: [], rulings: [] }, defects: defects.map(d => ({ ...d, ruling: null, holds: true })) }
+  if (!results.every(Boolean)) return { panel: { status: 'failed', judges, failed: judges.filter((n, i) => !results[i]), rulings: [] },
+    defects: defects.map(d => ({ ...d, ruling: null, holds: true })) }
+  const rulings = pairArbiterRulings(S, defects.map(d => d.id), results)
+  return { panel: { status: 'ruled', judges, rulings },
+    defects: defects.map(d => { const r = rulings.find(x => x.id === d.id); return { ...d, ruling: r.ruling, reasons: r.reasons, holds: r.ruling === 'uphold' } }) }
+}
+
+// The lower of the author's and the challenger's rungs, and a rebuild only when both ask for one on
+// a rung that changes the structure: a second build costs a whole run, so the doubt goes to keeping.
+// A defect that holds (pairRethinkRulings) is not a matter of taste: it lifts keep to cleanup.
+function pairRethinkVerdict(author, check, defects) {
+  const rank = r => Math.max(0, PAIR_RUNGS.indexOf(r))
+  const rungs = [author, check].filter(Boolean).map(x => x.recommendation)
+  const lower = rungs.length ? Math.min(...rungs.map(rank)) : 0
+  const recommendation = PAIR_RUNGS[defects.some(d => d.holds) ? Math.max(lower, rank('cleanup')) : lower]
+  const rebuild = !!(author?.rebuild && check?.rebuild && rank(recommendation) >= rank('restructure'))
+  return { recommendation, rebuild }
+}
+
+function pairRethinkRecord(S, author, check, results = null) {
+  const ruled = pairRethinkRulings(S, pairRethinkDefects(check), results)
+  const verdict = pairRethinkVerdict(author, check, ruled.defects), paths = pairRethinkPaths(S)
+  const rec = { ...verdict, defects: ruled.defects, panel: ruled.panel, author: author || null, check: check || null, retroFile: author ? paths.retro : '', briefFile: verdict.rebuild ? paths.brief : '' }
   return { ...rec, markdown: pairRethinkSection(S, rec) }
+}
+
+// Whether the reviewed snapshot may be delivered: code's decision, kept apart from readiness, which
+// stays as review left it. A defect that holds after the panel, and a rebuild verdict, hold it.
+// dark-factory apply and verify-delivery refuse a held result unless the user passes --accept-held,
+// and run-plan parks the task (runPlanRethinkPark). rethink is null for a run without the retro.
+function pairDeliveryHold(S, rethink) {
+  const reasons = []
+  for (const d of rethink?.defects || []) if (d.holds) reasons.push(`${d.id}: ${d.defect}${d.evidence ? ` (${d.evidence})` : ''}. The implementation retro's challenger showed it, and ${pairDefectStanding(rethink.panel, d)}.`)
+  if (rethink?.rebuild) reasons.push(`The implementation retro's author and challenger both recommend building it again (${rethink.recommendation}), from the spec ${rethink.briefFile}.`)
+  return { status: reasons.length ? 'held' : 'clear', reasons }
+}
+
+// How a defect stands after the panel, in words.
+function pairDefectStanding(panel, d) {
+  if (d.ruling) return { uphold: 'the panel upheld it', downgrade: 'the panel made it minor, so it does not hold delivery', dismiss: 'the panel dismissed it, so it does not hold delivery' }[d.ruling]
+  return panel?.status === 'failed' ? `the panel returned no ruling from ${panel.failed.join(' and ')}, so it stands` : 'no panel ruled on it (arbiter: false), so it stands'
 }
 
 function pairRethinkSection(S, rec) {
   const a = rec.author, c = rec.check, who = S.pairOptions.author.name, by = pairReviewerName(S)
   if (!a) return `### Implementation retro\n\n${who}'s implementation retro failed; there is nothing to report.`
   const list = (items, f) => items.length ? items.map(x => `- ${f(x)}`).join('\n') : '- (none)'
+  const held = rec.defects.filter(d => d.holds), hold = pairDeliveryHold(S, rec)
   const out = [`### Implementation retro\n\n${who} looked back on the build; ${c ? `${by} challenged it` : `${by}'s challenge failed, so it stands unchecked`}. The full retro is in ${rec.retroFile}.`,
     `**${who}: ${a.recommendation}${a.rebuild ? ', and build it again' : ''}.** ${a.summary}${a.why ? ` ${a.why}` : ''}`,
     `What building it taught:\n\n${list(a.learnings || [], l => `${l.learning}${l.evidence ? ` (${l.evidence})` : ''}`)}`,
@@ -1619,8 +1664,21 @@ function pairRethinkSection(S, rec) {
   if (c) out.push(`**${by}: ${c.recommendation}${c.rebuild ? ', and build it again' : ''}.** ${c.summary}${c.why ? ` ${c.why}` : ''}`,
     ...(c.objections || []).length ? [`Objections:\n\n${list(c.objections, o => `${o.claim}: ${o.objection}${o.evidence ? ` (${o.evidence})` : ''}`)}`] : [],
     ...(c.missed || []).length ? [`Missed:\n\n${list(c.missed, m => `${m.point}${m.evidence ? ` (${m.evidence})` : ''}`)}`] : [],
-    ...rec.defects.length ? [`**Defects to fix before delivery:**\n\n${list(rec.defects, d => `${d.defect}${d.evidence ? ` (${d.evidence})` : ''}`)}`] : [])
+    ...rec.defects.length ? [`**Defects the challenger showed** (behaviour review missed):\n\n${list(rec.defects, d => `${d.id}: ${d.defect}${d.evidence ? ` (${d.evidence})` : ''}. ${d.holds ? 'Holds delivery' : 'Does not hold delivery'}: ${pairDefectStanding(rec.panel, d)}.`)}`,
+      pairRethinkPanelSection(S, rec)] : [])
   out.push(rec.rebuild ? `**Verdict: ${rec.recommendation}; build it twice.** The new spec is ${rec.briefFile}. Nothing has been rebuilt: the second build starts from the same base, from that spec, and is compared with this one before either is delivered.`
-    : `**Verdict: ${rec.recommendation}.** ${rec.defects.length ? `${by} showed ${rec.defects.length === 1 ? 'a defect' : `${rec.defects.length} defects`}, so the build is not kept as it is: fix ${rec.defects.length === 1 ? 'it' : 'them'} before delivering. ` : ''}${a.rebuild || c?.rebuild ? 'Only one of them asked for a second build, so there is none.' : 'No second build.'}`)
+    : `**Verdict: ${rec.recommendation}.** ${held.length ? `${held.length === 1 ? 'A defect holds' : `${held.length} defects hold`}, so the build is not kept as it is: fix ${held.length === 1 ? 'it' : 'them'} before delivering. ` : ''}${a.rebuild || c?.rebuild ? 'Only one of them asked for a second build, so there is none.' : 'No second build.'}`)
+  if (hold.status === 'held') out.push(`**Delivery held.** The review's readiness is unchanged, but dark-factory apply and verify-delivery refuse this snapshot (final.deliveryHold) unless the user decides to deliver it as it is and passes --accept-held, which the delivery result records:\n\n${list(hold.reasons, r => r)}`)
   return out.join('\n\n')
+}
+
+// The panel's rulings on the defects, as the report gives its other decisions: each judge's reason.
+function pairRethinkPanelSection(S, rec) {
+  const p = rec.panel
+  if (p.status === 'off') return 'No panel ruled on the defects (arbiter: false), so each one stands and holds delivery.'
+  if (p.status === 'failed') return `The panel was called on ${rec.defects.map(d => d.id).join(', ')} but returned no ruling from ${p.failed.join(' and ')}, so each defect stands and holds delivery.`
+  const by = r => p.rulings.filter(x => x.ruling === r).map(x => x.id)
+  const parts = [['dismissed', by('dismiss')], ['made minor', by('downgrade')], ['upheld', by('uphold')]].filter(([, ids]) => ids.length)
+  return `Decided by the panel (a decision the user did not make; review it): the panel (${p.judges.join(', ')}) ruled on ${p.rulings.map(r => r.id).join(', ')}: ${parts.map(([w, ids]) => `${w} ${ids.join(', ')}`).join('; ')}.\n\n` +
+    p.rulings.map(r => `- ${r.id} ${r.ruling === 'dismiss' ? 'dismissed' : r.ruling === 'downgrade' ? 'made minor' : 'upheld'}: ${r.reasons.map(x => `${x.judge} (${x.ruling}): ${x.reason}`).join(' ')}`).join('\n')
 }

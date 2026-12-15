@@ -42,8 +42,10 @@ Pair's [implementation retro](pair.md#implementation-retro) works the same way: 
 `strategy: "pair"` only, as `rethink: true`, `pair: {rethink: true}`, or
 `--strategy pair --rethink` in a string task (one of these, not both; `--rethink` on the Codex
 runner's command line too). Factory's Pair runs the retro as a standalone Pair run does, and
-Factory's result carries its `rethink` record and the report's "Implementation retro" section;
-Factory never starts the second build. Factory's model retro runs only on a notable run (see
+Factory's result carries its `rethink` record, the report's "Implementation retro" section and
+its [delivery hold](pair.md#implementation-retro) (`final.deliveryHold`, which `apply` and
+`verify-delivery` enforce; the pair strategy's panel rules on the challenger's defects unless
+`arbiter: false`); Factory never starts the second build. Factory's model retro runs only on a notable run (see
 [Facts on every run](#facts-on-every-run)), so on a clean simple-tier run no process retro reads the
 implementation retro; it is still in the report and the result, and `retro: true` has the model
 retro read it. `rethink: false` is no rethink, and any other value that

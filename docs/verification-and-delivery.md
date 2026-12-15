@@ -124,7 +124,8 @@ Off unless a factory run passes `evidence: true`. Then:
 ## Delivery
 
 Readiness and delivery are separate. A ready result has `delivery.status: pending`: the reviewed
-change is still in its worktree.
+change is still in its worktree. A Pair result can also be ready and held
+([A held result](#a-held-result)): `delivery.status: held`, and the helpers refuse it.
 
 ```text
   ready result: final.readiness ready, delivery.status pending, change still in its worktree
@@ -179,6 +180,7 @@ snapshot, checks its tree hash and does not commit.
   a reviewed change to a recorded path (or its parent or child); local file collisions.
 - Files delivered any other way, such as copied by hand, count only once `verify-delivery` reports
   `delivered`.
+- **Refuses a held result** unless you pass `--accept-held` ([A held result](#a-held-result)).
 
 ### What `verify-delivery` does
 
@@ -192,7 +194,33 @@ shared gate in the main checkout and writes `<runDir>/delivery.json`. It never a
 - **Diagnosis.** For an incomplete run whose snapshot is already applied, add
   `--diagnostic-reason "explanation"`. It checks snapshot identity and delivered bytes and runs the
   gate, but records `verified-diagnostic` in `delivery-diagnostic.json` instead of marking delivery
-  complete. Readiness is unchanged.
+  complete. Readiness is unchanged, and a delivery hold is not checked.
+- **Refuses a held result** unless you pass `--accept-held` ([A held result](#a-held-result)).
+
+### A held result
+
+A Pair result carries `final.deliveryHold`: `status` `clear` or `held`, and `reasons`. It is a
+decision code makes apart from readiness, which stays as review left it. Today only the
+[implementation retro](pair.md#implementation-retro) holds a result: a defect its challenger showed
+that the panel upheld (or that stands because no panel ruled on it), or a verdict to build it
+again. A result without the field (a council, an older run) holds nothing; any status other than
+`clear` holds.
+
+`apply` and `verify-delivery` refuse a held result before they change anything, with an error that
+lists the reasons and names `--accept-held`; `verify-delivery` records the refusal in
+`delivery.json` as `incomplete`. If you decide to deliver the snapshot as it is, pass
+`--accept-held` to both:
+
+    dark-factory apply           --run-dir <runDir> --result <file> --accept-held
+    dark-factory verify-delivery --run-dir <runDir> --result <file> --accept-held
+
+Both then record the override as `acceptedHold: {reasons}`: in `apply`'s output, and in
+`delivery.json` beside `status: delivered`. On a result that holds nothing the flag changes
+nothing and records nothing. Run-plan never passes it: a held task parks instead.
+
+Live checks (`final.readiness.liveChecks`) don't hold a result: they run against the real service,
+usually with the change applied, and the run can't tell whether they passed
+([Pair](pair.md#live-checks)).
 
 ### Cleanup
 

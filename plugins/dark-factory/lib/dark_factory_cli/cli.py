@@ -165,10 +165,12 @@ def main():
     p.add_argument('--suite-timeout', type=int, default=1200)
     p.add_argument('--max-wait', type=int, default=DEFAULT_MAX_WAIT)
     p.add_argument('--diagnostic-reason', help='verify an incomplete run for diagnosis; records the reason without granting delivery readiness')
+    p.add_argument('--accept-held', action='store_true', help='deliver a result whose final.deliveryHold holds it, as the user decided; recorded in the delivery result')
 
     p = sub.add_parser('apply', help='apply a ready reviewed snapshot to its base and verify the index tree hash')
     p.add_argument('--run-dir', required=True)
     p.add_argument('--result', help='saved result JSON or native workflow task output; defaults to RUN/result.json')
+    p.add_argument('--accept-held', action='store_true', help='apply a result whose final.deliveryHold holds it, as the user decided; reported in the output')
 
     p = sub.add_parser('usage')
     p.add_argument('--run-dir', required=True)

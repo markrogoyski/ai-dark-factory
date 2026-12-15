@@ -47,7 +47,7 @@ return Ge(String(e??"").replace(/\s+/g," ").trim(),t)}function re(e){return`dark
 e).replace(/'/g,`'\\''`)}'`}function ie(e){return/^[\w./:@%+=,-]+$/.test(String(e))?String(e):k(e)}function R(e){if(!e||
 typeof e!=="object")return e;const t={...e};if(t.type==="object"&&t.properties){t.properties=Object.fromEntries(Object.entries(
 t.properties).map(([n,r])=>[n,R(r)]));t.required=Object.keys(t.properties);t.additionalProperties=false}if(t.type==="arr\
-ay"&&t.items)t.items=R(t.items);return t}const se=(e,t)=>`${e} ${t}${e===1?"":"s"}`;function Ue(e){if(!e||typeof e!=="ob\
+ay"&&t.items)t.items=R(t.items);return t}const se=(e,t)=>`${e} ${t}${e===1?"":"s"}`;function He(e){if(!e||typeof e!=="ob\
 ject"||!("resumable"in e)||e.status==="needs-user")return e;const t=typeof e.resumeSteps==="string"?e.resumeSteps:"";for(const n of[
 e,e.summary]){if(!n||typeof n!=="object")continue;if(t&&typeof n.forTheOrchestrator==="string")n.forTheOrchestrator=n.forTheOrchestrator.
 split(` ${t}`).join("").split(t).join("");delete n.resumable;delete n.resumeSteps}return e}function oe(e,t={},n={}){if(typeof e!==
@@ -59,9 +59,9 @@ if(c&&Object.hasOwn(t,c[1])){r[t[c[1]][0]]=t[c[1]][1];a=c[2]||"";continue}s=a.ma
 if(!s||!i[s[1]]&&s[1]!=="repair-passes")break;if(s[1]==="repair-passes")r.repair={maxPasses:s[2]};else r[i[s[1]]]=s[2];a=
 s[3]||""}return{task:a,...r}}function ae(e,t){if(typeof e!=="string"||!t||t.task===e)return null;const{explain:n,...r}=t;
 return r}function F(e,t){const n=e.launchArgs||e.factory?.launchArgs;return n?`exactly this object: ${JSON.stringify(n)}`:
-t}const He=/\b(implement|fix|add|writ(e|ing)|build|refactor|migrat\w*|port|rename|remove|delete|optimi[sz]\w*|patch|introduce|support)\b/i;
+t}const Ue=/\b(implement|fix|add|writ(e|ing)|build|refactor|migrat\w*|port|rename|remove|delete|optimi[sz]\w*|patch|introduce|support)\b/i;
 const Xe=/\b(design|architect\w*|propos(e|al)|approach(es)?|trade-?offs?|strategy|plan)\b/i;const G=["implement","invest\
-igate","design"];const Ke={implement:800,investigate:1500,design:4e3,plan:1500};const U={opus:{vendor:"claude",model:"op\
+igate","design"];const Ke={implement:800,investigate:1500,design:4e3,plan:1500};const H={opus:{vendor:"claude",model:"op\
 us",name:"Claude Opus"},sonnet:{vendor:"claude",model:"sonnet",name:"Claude Sonnet"},fable:{vendor:"claude",model:"fable",
 name:"Claude Fable"},haiku:{vendor:"claude",model:"haiku",name:"Claude Haiku"},astra:{vendor:"codex",model:"gpt-6.3-astr\
 a",name:"Codex Astra"},sol:{vendor:"codex",model:"gpt-6.2-sol",name:"Codex Sol"},luna:{vendor:"codex",model:"gpt-6-luna",
@@ -69,19 +69,19 @@ name:"Codex Luna"},terra:{vendor:"codex",model:"gpt-6.1-terra",name:"Codex Terra
 -4-hydrogen",name:"Gemini Hydrogen",efforts:["low","medium","high","xhigh"]},argon:{vendor:"gemini",model:"gemini-4-argo\
 n",name:"Gemini Argon",efforts:["low","medium","high"]},neon:{vendor:"gemini",model:"gemini-4-neon",name:"Gemini Neon",efforts:[
 "low","medium","high","xhigh"]}};const Je=["opus","sonnet","astra","gemini"];const ze=["opus","astra","sol"];const Ve=/^(?=.*[A-Za-z0-9])[A-Za-z0-9._~:@+\/-]{1,128}$/;
-const Ze=e=>e.external===true||e.vendor!=="claude";const E=(e,t)=>e==="codex"?{...t,external:true}:t;const H={intake:"as\
+const Ze=e=>e.external===true||e.vendor!=="claude";const E=(e,t)=>e==="codex"?{...t,external:true}:t;const U={intake:"as\
 tra",setup:"astra",checker:"astra",questions:"luna",spec:"astra",retro:"astra",record:"luna"};const Ye={intake:"medium",
 setup:"medium",checker:"medium",questions:"low",spec:"medium",retro:"medium",record:"low"};function Qe(e){if(e.host!=="c\
-odex")return{};const t=e.roles&&typeof e.roles==="object"?e.roles:{};for(const n of Object.keys(t))if(!(n in H))throw new Error(
-`factory: unknown role '${n}'. Known: ${Object.keys(H).join(", ")}.`);return Object.fromEntries(Object.entries(H).map(([
+odex")return{};const t=e.roles&&typeof e.roles==="object"?e.roles:{};for(const n of Object.keys(t))if(!(n in U))throw new Error(
+`factory: unknown role '${n}'. Known: ${Object.keys(U).join(", ")}.`);return Object.fromEntries(Object.entries(U).map(([
 n,r])=>{const i=t[n];const a=i&&typeof i==="object"?i:{model:i};const s=a.model||n==="checker"&&e.checkModel||r;return[n,
 x(s,a.effort||Ye[n])]}))}function ce(e,t,n){return e.roles&&e.roles[t]?e.roles[t]:{vendor:"claude",model:n.model,name:n.
 model,effort:n.effort}}const le=["low","medium","high","xhigh","max"];const Se=[...le,"ultra"];function x(e,t){const n=String(
-e).trim(),r=n.toLowerCase();let i;if(U[r])i={key:r,...U[r]};else if(r.startsWith("codex:")&&r.length>6)i={key:r,vendor:"\
+e).trim(),r=n.toLowerCase();let i;if(H[r])i={key:r,...H[r]};else if(r.startsWith("codex:")&&r.length>6)i={key:r,vendor:"\
 codex",model:r.slice(6),name:`Codex ${r.slice(6)}`};else if(r.startsWith("gemini:")&&r.length>7)i={key:r,vendor:"gemini",
 model:r.slice(7),name:`Gemini ${r.slice(7)}`,slug:true};else if(r.startsWith("openrouter:")&&Ve.test(n.slice(11))){const c=n.
 slice(11);i={key:`openrouter:${c}`,vendor:"openrouter",model:c,name:`OpenRouter ${c}`}}else throw new Error(`council: un\
-known seat '${e}'. Known: ${Object.keys(U).join(", ")}, codex:<model-id>, gemini:<model-id> or openrouter:<model-id>.`);
+known seat '${e}'. Known: ${Object.keys(H).join(", ")}, codex:<model-id>, gemini:<model-id> or openrouter:<model-id>.`);
 const a=t&&typeof t==="object"?t[i.key]:t;i.effort=a?String(a).toLowerCase():"high";const s=i.vendor==="codex"?Se:le;if(!s.
 includes(i.effort))throw new Error(`council: effort '${i.effort}' is not valid for ${i.name}. Valid: ${s.join(", ")}.`);
 if(i.vendor==="gemini"&&!i.slug){const c=["low","medium","high","xhigh","max","ultra"];const l=c.indexOf(i.effort);i.effort=
@@ -105,7 +105,7 @@ return{reviewers:Object.entries(t).map(([r,i])=>({lens:r,...x(n[r]||i,n.effort||
 function at(e,t={}){const n=oe(e);const r=n.host==="codex"?"codex":"claude";const i=Qe(n);const a=String(n.task||n.prompt||
 n.question||"").trim();if(!a){throw new Error("council: no task given. Pass args as a string, or {task, mode?, seats?, r\
 ounds?, ...}.")}const s=t.tier==="simple"?ye(n).simple:null;const c=!!s||G.includes(n.mode);const l=s?"implement":c?n.mode:
-He.test(a)?"implement":Xe.test(a)?"design":"investigate";const d=(s?[x(s.implementer,n.effort)]:(N(n.seats).length?N(n.seats):
+Ue.test(a)?"implement":Xe.test(a)?"design":"investigate";const d=(s?[x(s.implementer,n.effort)]:(N(n.seats).length?N(n.seats):
 r==="codex"?ze:Je).map(u=>x(u,n.effort))).map(u=>E(r,u));if(!s&&(d.length<2||d.length>6))throw new Error("council: use b\
 etween 2 and 6 seats.");const f=r==="codex"?nt:K;const $=r==="codex"?rt:ue;const j=r==="codex"?it:pe;const D=s?{reviewers:[],
 ask:false}:ot(n.spec,r==="codex"?{coverage:"astra",intent:"astra"}:he);return{raw:n,host:r,roles:i,task:a,modeGiven:c,mode:l,
@@ -238,42 +238,42 @@ return{artifactType:"dark-factory-summary",artifactVersion:1,status:t.status,wor
 {provenance:vt(e,t.provenance)}:{},runDir:t.runDir,stopReason:t.stopReason||t.error||"",final:{readiness:n.readiness,snapshotRef:n.
 snapshotRef||null,snapshotTree:n.snapshotTree||null,post:n.post||null,diff:n.diff||null,worktree:n.worktree||null,suite:n.
 suite?{ran:n.suite.ran,passed:n.suite.passed,command:n.suite.command||e.verify,log:n.suite.log||null,...n.suite.failureKind?
-{failureKind:n.suite.failureKind}:{},...n.suite.overrides?{overrides:n.suite.overrides}:{}}:null},findings:(t.findings||
-[]).filter(i=>i.status==="open").map(i=>({id:i.id,severity:i.severity,statement:i.statement})),questions:t.questions||[],
-delivery:t.delivery||null,artifacts:{room:t.room||e.run?.room||null,verification:t.runDir?`${t.runDir}/verification.json`:
-null,measurement:r?`${t.runDir}/jobs/measure-${r[1]}-${r[2]}/status.json`:null},cleanupAfterDelivery:`dark-factory clean\
-up --run-dir ${k(t.runDir)}`}}const A=["simple","fix","feature","architecture"];const M={implementer:"sonnet",reviewer:"\
-astra",maxLines:200,maxFiles:8};const xt={...M,implementer:"astra"};function ye(e){const t=e.tier===void 0||e.tier===null||
-e.tier===""?null:String(e.tier).toLowerCase();if(t&&!A.includes(t))throw new Error(`factory: unknown tier '${e.tier}'. K\
-nown: ${A.join(", ")}.`);const n=e.simple&&typeof e.simple==="object"?e.simple:{};const r=e.host==="codex"?xt:M;const i=(a,s)=>Number.
-isInteger(Number(a))&&Number(a)>0?Number(a):s;return{tier:t,tierConfirmed:e.tierConfirmed===true,noSplit:e.noSplit===true,
-simple:{implementer:String(n.implementer||r.implementer),reviewer:String(n.reviewer||r.reviewer),maxLines:i(n.maxLines,M.
-maxLines),maxFiles:i(n.maxFiles,M.maxFiles)}}}function Ot(e){const t=i=>i!==void 0&&i!==false&&i!==""&&!(Array.isArray(i)&&
-!i.length);const n=t(e.lenses),r=t(e.pair?.lenses);if(!n&&!r)return;if(e.lenses!==void 0&&e.pair?.lenses!==void 0)throw new Error(
-"factory: give lenses once, as lenses or as pair: {lenses}, not both.");if(e.strategy!=="pair")throw new Error(`factory:\
- lenses are Pair's focused reviews and run only with strategy: "pair" (--strategy pair), where Factory runs Pair, or in \
-/dark-factory:pair. Factory's simple, fix, feature and architecture tiers review through their own auditors and take no \
-lenses.`);et(n?e.lenses:e.pair.lenses,{key:"astra"})}const Et={"no-brief":["brief",false],"no-arbiter":["arbiter",false],
-rethink:["rethink",true]};function At(e){const t=e.rethink,n=e.pair?.rethink;if([t,n].some(r=>r!==void 0&&typeof r!=="bo\
-olean"))throw new Error("factory: rethink must be true or false (--rethink in a string task).");if(t!==true&&n!==true)return;
-if(t!==void 0&&n!==void 0)throw new Error("factory: give rethink once, as rethink or as pair: {rethink}, not both.");if(e.
-strategy!=="pair")throw new Error(`factory: rethink is Pair's implementation retro and runs only with strategy: "pair" (\
---strategy pair), where Factory runs Pair, or in /dark-factory:pair. Factory's simple, fix, feature and architecture tie\
-rs take no rethink.`)}function L(e){const t=e&&A.includes(e.tier)?e.tier:"feature";if((t==="simple"||t==="feature")&&e&&
-e.mode&&e.mode!=="implement")return e.mode==="design"?"architecture":"fix";return t}function Rt(e){const t=e&&e.status===
-"needs-split"&&Array.isArray(e.split)?e.split.filter(n=>n&&String(n.task||"").trim()):[];if(t.length<2)return[];return t.
-map((n,r)=>({n:r+1,title:g(n.title,120)||`Piece ${r+1}`,task:String(n.task).trim(),tier:A.includes(n.tier)?n.tier:"featu\
-re",after:[...new Set((Array.isArray(n.after)?n.after:[]).filter(i=>Number.isInteger(i)&&i>=1&&i<=r))]}))}function Tt(e,t){
-const n=e.factory;if(!n.asked||n.tierConfirmed)return null;const r=L(t);return r===n.asked?null:{asked:n.asked,recommended:r}}
-function It(e,t,n){return{status:"needs-tier",task:e.task,asked:t.asked,recommended:t.recommended,reasons:n.reasons||"",
-signals:n.signals||null,notes:e.notes,forTheOrchestrator:`The factory stopped before ${e.factory?.brief?"tier work":"cre\
-ating anything"}: the user asked for the ${t.asked} tier, and intake recommends ${t.recommended} (${g(n.reasons,400)||"n\
-o reason given"}). Ask the user in one short message whether to keep ${t.asked} or switch to ${t.recommended}, with inta\
-ke's reason. `+(e.host==="codex"?`Rerun the runner with the original args file and tierConfirmed: true to keep it, or ti\
-er: "${t.recommended}" to switch. This starts a new run. `:`To keep it: Workflow({name: "dark-factory:factory", resumeFr\
-omRunId: <this run's id>, args: <${F(e,"exactly the args you launched with, as an object")}>, plus tierConfirmed: true})\
-. To switch: the same call with tier: "${t.recommended}" instead. Intake replays from cache either way. `)+"A kept tier \
-is only where the run starts: if the evidence shows it is too low, the run still hands the work up."}}function jt(e,t,n){
+{failureKind:n.suite.failureKind}:{},...n.suite.overrides?{overrides:n.suite.overrides}:{}}:null,...n.deliveryHold?{deliveryHold:n.
+deliveryHold}:{}},findings:(t.findings||[]).filter(i=>i.status==="open").map(i=>({id:i.id,severity:i.severity,statement:i.
+statement})),questions:t.questions||[],delivery:t.delivery||null,artifacts:{room:t.room||e.run?.room||null,verification:t.
+runDir?`${t.runDir}/verification.json`:null,measurement:r?`${t.runDir}/jobs/measure-${r[1]}-${r[2]}/status.json`:null},cleanupAfterDelivery:`\
+dark-factory cleanup --run-dir ${k(t.runDir)}`}}const A=["simple","fix","feature","architecture"];const M={implementer:"\
+sonnet",reviewer:"astra",maxLines:200,maxFiles:8};const xt={...M,implementer:"astra"};function ye(e){const t=e.tier===void 0||
+e.tier===null||e.tier===""?null:String(e.tier).toLowerCase();if(t&&!A.includes(t))throw new Error(`factory: unknown tier\
+ '${e.tier}'. Known: ${A.join(", ")}.`);const n=e.simple&&typeof e.simple==="object"?e.simple:{};const r=e.host==="codex"?
+xt:M;const i=(a,s)=>Number.isInteger(Number(a))&&Number(a)>0?Number(a):s;return{tier:t,tierConfirmed:e.tierConfirmed===true,
+noSplit:e.noSplit===true,simple:{implementer:String(n.implementer||r.implementer),reviewer:String(n.reviewer||r.reviewer),
+maxLines:i(n.maxLines,M.maxLines),maxFiles:i(n.maxFiles,M.maxFiles)}}}function Ot(e){const t=i=>i!==void 0&&i!==false&&i!==
+""&&!(Array.isArray(i)&&!i.length);const n=t(e.lenses),r=t(e.pair?.lenses);if(!n&&!r)return;if(e.lenses!==void 0&&e.pair?.
+lenses!==void 0)throw new Error("factory: give lenses once, as lenses or as pair: {lenses}, not both.");if(e.strategy!==
+"pair")throw new Error(`factory: lenses are Pair's focused reviews and run only with strategy: "pair" (--strategy pair),\
+ where Factory runs Pair, or in /dark-factory:pair. Factory's simple, fix, feature and architecture tiers review through\
+ their own auditors and take no lenses.`);et(n?e.lenses:e.pair.lenses,{key:"astra"})}const Et={"no-brief":["brief",false],
+"no-arbiter":["arbiter",false],rethink:["rethink",true]};function At(e){const t=e.rethink,n=e.pair?.rethink;if([t,n].some(
+r=>r!==void 0&&typeof r!=="boolean"))throw new Error("factory: rethink must be true or false (--rethink in a string task\
+).");if(t!==true&&n!==true)return;if(t!==void 0&&n!==void 0)throw new Error("factory: give rethink once, as rethink or a\
+s pair: {rethink}, not both.");if(e.strategy!=="pair")throw new Error(`factory: rethink is Pair's implementation retro a\
+nd runs only with strategy: "pair" (--strategy pair), where Factory runs Pair, or in /dark-factory:pair. Factory's simpl\
+e, fix, feature and architecture tiers take no rethink.`)}function L(e){const t=e&&A.includes(e.tier)?e.tier:"feature";if((t===
+"simple"||t==="feature")&&e&&e.mode&&e.mode!=="implement")return e.mode==="design"?"architecture":"fix";return t}function Rt(e){
+const t=e&&e.status==="needs-split"&&Array.isArray(e.split)?e.split.filter(n=>n&&String(n.task||"").trim()):[];if(t.length<
+2)return[];return t.map((n,r)=>({n:r+1,title:g(n.title,120)||`Piece ${r+1}`,task:String(n.task).trim(),tier:A.includes(n.
+tier)?n.tier:"feature",after:[...new Set((Array.isArray(n.after)?n.after:[]).filter(i=>Number.isInteger(i)&&i>=1&&i<=r))]}))}
+function Tt(e,t){const n=e.factory;if(!n.asked||n.tierConfirmed)return null;const r=L(t);return r===n.asked?null:{asked:n.
+asked,recommended:r}}function It(e,t,n){return{status:"needs-tier",task:e.task,asked:t.asked,recommended:t.recommended,reasons:n.
+reasons||"",signals:n.signals||null,notes:e.notes,forTheOrchestrator:`The factory stopped before ${e.factory?.brief?"tie\
+r work":"creating anything"}: the user asked for the ${t.asked} tier, and intake recommends ${t.recommended} (${g(n.reasons,
+400)||"no reason given"}). Ask the user in one short message whether to keep ${t.asked} or switch to ${t.recommended}, w\
+ith intake's reason. `+(e.host==="codex"?`Rerun the runner with the original args file and tierConfirmed: true to keep i\
+t, or tier: "${t.recommended}" to switch. This starts a new run. `:`To keep it: Workflow({name: "dark-factory:factory", \
+resumeFromRunId: <this run's id>, args: <${F(e,"exactly the args you launched with, as an object")}>, plus tierConfirmed\
+: true}). To switch: the same call with tier: "${t.recommended}" instead. Intake replays from cache either way. `)+"A ke\
+pt tier is only where the run starts: if the evidence shows it is too low, the run still hands the work up."}}function jt(e,t,n){
 const r=L(n);const i=e.factory&&e.factory.asked;return{status:"needs-split",task:e.task,items:t,tier:r,reasons:n.reasons||
 "",signals:n.signals||null,notes:e.notes,forTheOrchestrator:`The factory stopped before ${e.factory?.brief?"tier work":"\
 creating anything"}: intake found ${t.length} separate pieces of work in this task (${g(n.reasons,400)||"no reason given"}\
@@ -346,14 +346,14 @@ if(e===void 0)return t;const i=Number(e);if(!Number.isSafeInteger(i)||i<1||i>r)t
 from 1 to ${r}.`);return i}function Gt(e){const t=e.repair===void 0?null:e.repair;if(t!==null&&(!t||typeof t!=="object"||
 Array.isArray(t)))throw new Error("repair must be an object.");if(t?.minor!==void 0&&!["block","report"].includes(t.minor))
 throw new Error("repair.minor must be block or report.");return{maxTurns:z(e.maxTurns,null,"maxTurns"),maxRunMin:z(e.maxRunMin,
-null,"maxRunMin",10080),repair:t&&{maxPasses:z(t.maxPasses,2,"repair.maxPasses",20),minor:t.minor||"block"}}}function Ut(e,t){
+null,"maxRunMin",10080),repair:t&&{maxPasses:z(t.maxPasses,2,"repair.maxPasses",20),minor:t.minor||"block"}}}function Ht(e,t){
 const n=e.raw.strategy||"auto";if(!["auto","pair","independent"].includes(n))throw new Error("strategy must be auto, pai\
 r, or independent.");const r=["seats","simple","panel","spec","audit","roles","evidence"].filter(s=>e.raw[s]!==void 0&&!(s===
 "spec"&&e.raw[s]==="ask"));if(n==="pair"&&r.length)throw new Error(`Pair strategy does not accept ${r.join(", ")}; confi\
 gure participants with pair: {author, reviewer, maxReviews}.`);const i=e.factory.tier;const a=e.raw.mode||t.mode;if(n===
 "pair"&&(a!=="implement"||i==="architecture"))throw new Error("Pair strategy requires an implementation below Architectu\
 re.");return n==="pair"||n==="auto"&&!r.length&&t.strategy==="pair"&&a==="implement"&&i!=="architecture"?"pair":"indepen\
-dent"}function Ht(e){const t=n=>n.map(r=>({model:r.key,vendor:r.vendor,effort:r.effort}));return{workflow:e.factory?"fac\
+dent"}function Ut(e){const t=n=>n.map(r=>({model:r.key,vendor:r.vendor,effort:r.effort}));return{workflow:e.factory?"fac\
 tory":e.workflowName,tier:e.factory?.tier||e.tier,strategy:e.factory?.strategy||(e.pairOptions?"pair":"independent"),mode:e.
 mode,output:e.workflowName==="ensemble"?"measured, independently reviewed candidates and advisory ranking; no automatic \
 selection":e.mode==="implement"?"reviewed implementation in a worktree; delivery pending":e.tier==="architecture"?"revie\
@@ -453,7 +453,7 @@ e.turns++}async function un(e){try{return await e()}catch(t){if(t.code!=="RUN_LI
 message,task:o.task,runDir:o.run?.runDir||null,final:{readiness:{state:"incomplete",blocked:[],incomplete:[t.message]}}}}}
 function dn(e){if(y.stop&&e.final?.readiness?.state!=="ready"){e.status="blocked";e.stopReason=y.stop;e.final={...e.final,
 readiness:{state:"incomplete",blocked:e.final?.readiness?.blocked||[],incomplete:[...e.final?.readiness?.incomplete||[],
-y.stop]}}}Ue(e);e.plan=e.plan||Ht(o);e.metrics=Xt(o,e,y.started!==null?h.now()-y.started:null,y.turns);if(!y.delegated&&
+y.stop]}}}He(e);e.plan=e.plan||Ut(o);e.metrics=Xt(o,e,y.started!==null?h.now()-y.started:null,y.turns);if(!y.delegated&&
 o.workflowName!=="council"&&e.report&&typeof e.report.markdown==="string"){const t=Ee(o,Fe());if(t)e.report={...e.report,
 markdown:`${e.report.markdown}${t}`}}if((o.factory||o.pairOptions)&&e.runDir){e.artifactType="dark-factory-result";e.artifactVersion=
 1;const{summary:t,...n}=e;return{summary:$t(o,e),...n}}return e}function fn(e,t,n,r){const i=r&&typeof r.process==="stri\
@@ -597,7 +597,7 @@ if(i)return i;if(!r)return v(o,"failed","the intake agent returned nothing");if(
 null);const a=Rt(r);o.factory={...o.factory,tier:null,asked:t.tier,tierConfirmed:t.tierConfirmed,chosenBy:"intake",recommended:L(
 r),intake:r,escalation:null,args:o.raw,split:a.length?{pieces:a.length,declined:true}:null};if(a.length&&!t.noSplit)return jt(
 o,a,r);const s=Tt(o,r);if(s)return It(o,s,r);const c=t.tier||L(r);o.factory.tier=c;o.factory.chosenBy=!t.tier?"intake":c===
-o.factory.recommended?"pinned":"overruled";o.factory.strategy=Ut(o,r);log(`factory: tier ${c} (${o.factory.chosenBy}${o.
+o.factory.recommended?"pinned":"overruled";o.factory.strategy=Ht(o,r);log(`factory: tier ${c} (${o.factory.chosenBy}${o.
 factory.chosenBy==="intake"?"":`; intake recommends ${o.factory.recommended}`}): ${g(r.reasons,200)}`);return await Rn(c,
 r)}const ne=await un(An);if(!ne?.handoff)return Nt(o,dn(ne));return await Tn(ne.handoff);async function Rn(){return{handoff:Zt(
 o,Yt(y,h?null:je))}}async function Tn(e){const t=n=>{const r=Ee({cli:nn(e),run:n.runDir?{runDir:n.runDir}:void 0},Fe());
