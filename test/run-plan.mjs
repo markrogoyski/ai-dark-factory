@@ -653,6 +653,17 @@ test('run-plan rethink: only defects that hold after the panel park the task; a 
   assert.equal(policy.runPlanOutcome(s, one, other), 'parked')
   assert.match(policy.runPlanRethinkPark(s, one, other).question, /^one's result holds delivery: The snapshot is held for a reason\. Its reviewed snapshot refs\/x is not committed/)
   assert.equal(policy.runPlanRethinkPark(s, { id: 'acceptance' }, other), null)
+  // The task's budget ran out in the retro: the reviewed result stays ready, but the run is blocked on
+  // the budget. Unruled defects hold and park it with their question; with nothing held it still
+  // parks, never commits.
+  const budget = 'Run turn budget exhausted (20).'
+  const stopped = { ...done({ recommendation: 'cleanup', rebuild: false, briefFile: '', defects: [{ ...upheld, ruling: null }], panel: { status: 'stopped' }, budgetStop: budget },
+    { status: 'held', reasons: ['D3 stands.'] }), status: 'blocked', stopReason: budget }
+  assert.equal(policy.runPlanOutcome(s, one, stopped), 'parked')
+  assert.match(policy.runPlanRethinkPark(s, one, stopped).question, /showed a defect that review missed: \(1\) The cache never expires\./)
+  const unchecked = { ...done({ recommendation: 'keep', rebuild: false, briefFile: '', defects: [], panel: null, check: null, budgetStop: budget }), status: 'blocked', stopReason: budget }
+  assert.equal(policy.runPlanRethinkPark(s, one, unchecked), null)
+  assert.equal(policy.runPlanOutcome(s, one, unchecked), 'parked')
 })
 
 test('run-plan rethink: defects park without a commit, and the answered rerun commits', async t => {

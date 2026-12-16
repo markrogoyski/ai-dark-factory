@@ -696,7 +696,7 @@ returned nothing, every defect stands. The verdict is the lower of the two recom
 one exception: a defect that holds lifts `keep` to `cleanup`. The result carries the defects as
 `rethink.defects` (`id` D1, D2, …, `defect`, `evidence`, the panel's `ruling` or `null`, its
 judges' `reasons`, and `holds`) and the panel's record as `rethink.panel` (`status` `ruled`,
-`failed` or `off`, its `judges` and `rulings`). The report lists every defect under "Defects the
+`failed`, `stopped` or `off`, its `judges` and `rulings`). The report lists every defect under "Defects the
 challenger showed", each with whether it holds delivery, followed by the panel's rulings with each
 judge's reason; a dismissed or minor defect stays listed for you to decide on, but holds nothing.
 A rebuild is recommended only when both ask
@@ -711,6 +711,13 @@ retro reads too, when there is one: Factory's pair strategy runs it only on a no
 up yet), run `/dark-factory:pair` from the same HEAD with the task "Build it again from scratch as
 the attached spec says" and `plan: [briefFile]`, then compare the two results before delivering
 either. The retro's turns (two, and the panel's two when there is a defect) count toward `maxTurns`.
+When the run's turn or time budget runs out during them, the retro ends there and the reviewed
+result stays: `final.readiness`, `final.snapshotRef` and the report are as review left them, with
+the retro's section saying what it had. The run is `blocked` with the budget stop in `stopReason`,
+as any budget stop is, and `rethink.budgetStop` names it. A defect the challenger showed before the
+panel could rule stands (`rethink.panel.status: stopped`) and holds delivery; a challenge the
+budget cut off leaves the retro unchecked, with no defect and no hold from it. Run-plan parks such
+a task either way.
 
 **Delivery hold.** `final.readiness` stays as review left it, but a defect that holds, or a rebuild
 verdict, holds delivery. Code decides it and records it in `final.deliveryHold` (also in

@@ -3647,6 +3647,58 @@ test('rethink: without the panel a defect the challenger shows stands, lifts kee
   assert.doesNotMatch(none.result.report.markdown, /Delivery held/)
 })
 
+// A turn or time budget that runs out in the implementation retro ends the retro, not the reviewed
+// result: readiness, snapshot and report stay as review left it, the run reports the budget stop,
+// and defects the challenger showed but no panel ruled on hold delivery.
+for (const native of [true, false]) {
+  test(`rethink (${native ? 'native' : 'hosted'}): a budget stop in the retro keeps the reviewed result and records what the retro had`, async () => {
+    const options = { native, args: { rethink: true }, arbiter: ruleDefects(() => 'uphold'), rethink: withDefects(DEFECT) }
+    const full = await run(options)
+    assert.deepEqual(full.events.slice(-5), ['rethink', 'rethink-check', 'arbiter', 'arbiter', 'retro'])
+    const turns = full.result.metrics.turns
+    const reviewed = full.result.final
+    // The largest turn budget whose run reaches exactly the retro turns in at, and no further.
+    const retroTurns = r => r.events.filter(k => ['rethink', 'rethink-check', 'arbiter'].includes(k)).join(',')
+    const cut = async at => {
+      let maxTurns = turns, r
+      do r = await run({ ...options, args: { ...options.args, maxTurns: --maxTurns } })
+      while (retroTurns(r) !== at && maxTurns > 1)
+      const budget = `Run turn budget exhausted (${maxTurns}).`
+      assert.equal(retroTurns(r), at)
+      assert.deepEqual([r.result.status, r.result.stopReason], ['blocked', budget])
+      for (const key of ['snapshotRef', 'snapshotTree', 'readiness', 'worktree', 'post']) assert.deepEqual(r.result.final[key], reviewed[key], key)
+      assert.equal(r.result.rethink.budgetStop, budget)
+      assert.ok(r.result.notes.some(n => n.startsWith(`The run's budget ran out during the implementation retro (${budget})`)), r.result.notes.join('\n'))
+      assert.match(r.result.report.markdown, /How the run went:[\s\S]*### Implementation retro/)
+      assert.match(r.result.forTheOrchestrator, /budget ran out during the implementation retro/)
+      return r.result
+    }
+    // The panel cut off: the challenger's defect was never ruled on, so it stands and holds.
+    for (const at of ['rethink,rethink-check,arbiter', 'rethink,rethink-check']) {
+      const r = await cut(at)
+      assert.deepEqual(r.rethink.defects, [{ id: 'D1', ...DEFECT, ruling: null, holds: true }])
+      assert.equal(r.rethink.panel.status, 'stopped')
+      assert.equal(r.final.deliveryHold.status, 'held')
+      assert.match(r.final.deliveryHold.reasons[0], /^D1: .* the run's budget ran out before the panel ruled on it, so it stands\.$/)
+      assert.equal(r.delivery.status, 'held')
+      assert.match(r.report.markdown, /the run's budget ran out before it ruled, so each defect stands and holds delivery/)
+      assert.equal(r.summary.final.deliveryHold.status, 'held')
+    }
+    // The challenger cut off: no defect exists, the retro stands unchecked, and nothing holds.
+    const unchecked = await cut('rethink')
+    assert.equal(unchecked.rethink.check, null)
+    assert.deepEqual(unchecked.rethink.defects, [])
+    assert.deepEqual(unchecked.final.deliveryHold, { status: 'clear', reasons: [] })
+    assert.equal(unchecked.delivery.status, 'pending')
+    assert.match(unchecked.report.markdown, /the run's budget ran out \(Run turn budget exhausted \(\d+\)\.\) before .* challenged it, so it stands unchecked/)
+    // The author cut off: there is no retro, and nothing holds.
+    const none = await cut('')
+    assert.equal(none.rethink.author, null)
+    assert.deepEqual(none.final.deliveryHold, { status: 'clear', reasons: [] })
+    assert.match(none.report.markdown, /implementation retro did not run: the run's budget ran out/)
+  })
+}
+
 test('a pair run without the implementation retro holds nothing', async () => {
   const { result } = await run({ native: true })
   assert.deepEqual(result.final.deliveryHold, { status: 'clear', reasons: [] })

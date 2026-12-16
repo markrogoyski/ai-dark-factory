@@ -1603,11 +1603,14 @@ function pairRethinkPanelDue(S, defects) {
 }
 
 // The panel's record and the defects with their rulings. results is null when the panel did not
-// sit, else each judge's turn result (null for a turn that returned nothing).
-function pairRethinkRulings(S, defects, results) {
+// sit, else each judge's turn result (null for a turn that returned nothing, or that the run's
+// budget stop, when stop names it, cut off: then the panel is "stopped").
+function pairRethinkRulings(S, defects, results, stop = '') {
   if (!defects.length) return { panel: null, defects }
   const judges = S.panel.map(m => m.name)
   if (!results) return { panel: { status: 'off', judges: [], rulings: [] }, defects: defects.map(d => ({ ...d, ruling: null, holds: true })) }
+  if (stop && !results.every(Boolean)) return { panel: { status: 'stopped', judges, failed: judges.filter((n, i) => !results[i]), rulings: [] },
+    defects: defects.map(d => ({ ...d, ruling: null, holds: true })) }
   if (!results.every(Boolean)) return { panel: { status: 'failed', judges, failed: judges.filter((n, i) => !results[i]), rulings: [] },
     defects: defects.map(d => ({ ...d, ruling: null, holds: true })) }
   const rulings = pairArbiterRulings(S, defects.map(d => d.id), results)
@@ -1627,10 +1630,13 @@ function pairRethinkVerdict(author, check, defects) {
   return { recommendation, rebuild }
 }
 
-function pairRethinkRecord(S, author, check, results = null) {
-  const ruled = pairRethinkRulings(S, pairRethinkDefects(check), results)
+// stop is the run's budget stop that cut the retro short, or ''; the record then carries it as
+// budgetStop.
+function pairRethinkRecord(S, author, check, results = null, stop = '') {
+  const ruled = pairRethinkRulings(S, pairRethinkDefects(check), results, stop)
   const verdict = pairRethinkVerdict(author, check, ruled.defects), paths = pairRethinkPaths(S)
-  const rec = { ...verdict, defects: ruled.defects, panel: ruled.panel, author: author || null, check: check || null, retroFile: author ? paths.retro : '', briefFile: verdict.rebuild ? paths.brief : '' }
+  const rec = { ...verdict, defects: ruled.defects, panel: ruled.panel, author: author || null, check: check || null, retroFile: author ? paths.retro : '', briefFile: verdict.rebuild ? paths.brief : '',
+    ...(stop ? { budgetStop: stop } : {}) }
   return { ...rec, markdown: pairRethinkSection(S, rec) }
 }
 
@@ -1648,15 +1654,17 @@ function pairDeliveryHold(S, rethink) {
 // How a defect stands after the panel, in words.
 function pairDefectStanding(panel, d) {
   if (d.ruling) return { uphold: 'the panel upheld it', downgrade: 'the panel made it minor, so it does not hold delivery', dismiss: 'the panel dismissed it, so it does not hold delivery' }[d.ruling]
-  return panel?.status === 'failed' ? `the panel returned no ruling from ${panel.failed.join(' and ')}, so it stands` : 'no panel ruled on it (arbiter: false), so it stands'
+  return panel?.status === 'failed' ? `the panel returned no ruling from ${panel.failed.join(' and ')}, so it stands`
+    : panel?.status === 'stopped' ? 'the run\'s budget ran out before the panel ruled on it, so it stands' : 'no panel ruled on it (arbiter: false), so it stands'
 }
 
 function pairRethinkSection(S, rec) {
   const a = rec.author, c = rec.check, who = S.pairOptions.author.name, by = pairReviewerName(S)
-  if (!a) return `### Implementation retro\n\n${who}'s implementation retro failed; there is nothing to report.`
+  if (!a) return rec.budgetStop ? `### Implementation retro\n\n${who}'s implementation retro did not run: the run's budget ran out (${rec.budgetStop}). The result is as the review left it.`
+    : `### Implementation retro\n\n${who}'s implementation retro failed; there is nothing to report.`
   const list = (items, f) => items.length ? items.map(x => `- ${f(x)}`).join('\n') : '- (none)'
   const held = rec.defects.filter(d => d.holds), hold = pairDeliveryHold(S, rec)
-  const out = [`### Implementation retro\n\n${who} looked back on the build; ${c ? `${by} challenged it` : `${by}'s challenge failed, so it stands unchecked`}. The full retro is in ${rec.retroFile}.`,
+  const out = [`### Implementation retro\n\n${who} looked back on the build; ${c ? `${by} challenged it` : rec.budgetStop ? `the run's budget ran out (${rec.budgetStop}) before ${by} challenged it, so it stands unchecked` : `${by}'s challenge failed, so it stands unchecked`}. The full retro is in ${rec.retroFile}.`,
     `**${who}: ${a.recommendation}${a.rebuild ? ', and build it again' : ''}.** ${a.summary}${a.why ? ` ${a.why}` : ''}`,
     `What building it taught:\n\n${list(a.learnings || [], l => `${l.learning}${l.evidence ? ` (${l.evidence})` : ''}`)}`,
     `Edge cases the design did not anticipate:\n\n${list(a.edgeCases || [], e => `${e.edgeCase} — ${e.handled}${e.where ? ` at ${e.where}` : ''}${e.foundIn ? `; surfaced in ${e.foundIn}` : ''}`)}`,
@@ -1676,6 +1684,7 @@ function pairRethinkSection(S, rec) {
 function pairRethinkPanelSection(S, rec) {
   const p = rec.panel
   if (p.status === 'off') return 'No panel ruled on the defects (arbiter: false), so each one stands and holds delivery.'
+  if (p.status === 'stopped') return `The panel was called on ${rec.defects.map(d => d.id).join(', ')}, but the run's budget ran out before it ruled, so each defect stands and holds delivery.`
   if (p.status === 'failed') return `The panel was called on ${rec.defects.map(d => d.id).join(', ')} but returned no ruling from ${p.failed.join(' and ')}, so each defect stands and holds delivery.`
   const by = r => p.rulings.filter(x => x.ruling === r).map(x => x.id)
   const parts = [['dismissed', by('dismiss')], ['made minor', by('downgrade')], ['upheld', by('uphold')]].filter(([, ids]) => ids.length)
