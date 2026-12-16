@@ -1601,6 +1601,25 @@ describe('the Feature tier', () => {
     // The second audit fix pass measures its change from the first's snapshot.
     assert.deepEqual([L.sinceTag(S, 'I'), L.sinceTag(S, 'L')], [L.roundTag('H'), L.roundTag('I')])
     assert.equal(L.roundTag('I'), 'final3')
+    assert.deepEqual([L.roundTag('M'), L.phaseOf('M')], ['refixreview', 'Audit'])
+  })
+
+  test('the second fix pass: whether it changed anything, and who reviews it', () => {
+    const { L, S } = featureState()
+    S.auditors = L.parseConfig(L.tierArgs({ task: 't' }, 'feature', { mode: 'implement' }), { workflow: 'factory', tier: 'feature' }).auditors
+    const p = S.pos.A
+    assert.equal(L.refixChanged(S, 'A', 'abc'), true, 'an unmeasured pass counts as a change')
+    Object.assign(p, { snapTag: 'refix', deltaRound: 'L', delta: { files: 0, added: 0, removed: 0 }, tree: { hash: 'def', round: 'L' } })
+    assert.equal(L.refixChanged(S, 'A', 'abc'), false, 'an empty delta')
+    p.delta = { files: 1, added: 2, removed: 0 }
+    assert.deepEqual([L.refixChanged(S, 'A', 'abc'), L.refixChanged(S, 'A', 'def'), L.refixChanged(S, 'A', null)], [true, false, true], 'or the same tree')
+    // Correctness reviews it, unless its vendor made the pass; then another vendor's auditor does.
+    const lens = W => S.auditors[L.refixReviewer(S, W)].lens
+    assert.deepEqual([lens(S.seats[0]), lens(S.seats[1])], ['correctness', 'design'])
+    S.fixStandIns.B = { vendor: 'claude' }
+    assert.equal(lens(S.seats[1]), 'correctness', 'a Claude stand-in made the pass')
+    S.auditors = []
+    assert.equal(L.refixReviewer(S, S.seats[0]), -1)
   })
 
   test('the fix list mends a failing suite after the build, as in Simple, but not in the council', () => {

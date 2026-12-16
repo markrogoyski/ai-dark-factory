@@ -117,10 +117,10 @@ return G(e).filter(t=>Xe(e,t.L))}function Qe(e,t){return e.dropped.find(n=>n.sea
 function Ye(e,t){const n=G(e).length||e.seats.length;const r=Number(t);return r?Math.max(1,Math.min(n,r)):Math.max(2,Math.
 ceil(2*n/3))}function ln(e){return Ye(e,e.raw.consensusAt)}function hn(e){return Ye(e,e.raw.escalateAt)}function pn(e){return Ve(
 G(e)).size>1}function mn(e){return Ve(G(e)).size>2?"at least two vendors":"both vendors"}const Se={H:"audit",I:"final3",
-J:"reaudit",L:"refix"};const x=e=>typeof e==="number"?`r${e}`:e==="F"?"final":e==="G"?"final2":Se[e]||(A(e)?`inc${A(e)}`:
-e);const Z=e=>{const t=typeof e==="string"&&e.match(/^b(\d+)$/);return t?Number(t[1]):null};const fn=e=>typeof e==="numb\
-er"?e:Z(e)!==null?Z(e):99;const Y=e=>e===0?"Solve":typeof e==="number"?`Round ${e}`:Z(e)!==null?`Round ${Z(e)}`:e==="rat\
-ify"?"Ratify":Se[e]?"Audit":A(e)?"Build":"Synthesize";function F(e,t,n){return`${e.run.room}/${x(n)}/${t}.md`}function et(e,t){
+J:"reaudit",L:"refix",M:"refixreview"};const x=e=>typeof e==="number"?`r${e}`:e==="F"?"final":e==="G"?"final2":Se[e]||(A(
+e)?`inc${A(e)}`:e);const Z=e=>{const t=typeof e==="string"&&e.match(/^b(\d+)$/);return t?Number(t[1]):null};const fn=e=>typeof e===
+"number"?e:Z(e)!==null?Z(e):99;const Y=e=>e===0?"Solve":typeof e==="number"?`Round ${e}`:Z(e)!==null?`Round ${Z(e)}`:e===
+"ratify"?"Ratify":Se[e]?"Audit":A(e)?"Build":"Synthesize";function F(e,t,n){return`${e.run.room}/${x(n)}/${t}.md`}function et(e,t){
 const n=typeof t.round==="number"?String(t.round):t.round;let r=t.id;if(!r){let o=1;while(e.byId[`${n}${t.author}${o}`])
 o++;r=`${n}${t.author}${o}`}const i={id:r,round:t.round,author:t.author,kind:t.kind,target:t.target,severity:t.severity||
 null,judgment:!!t.judgment,statement:String(t.statement||""),evidence:String(t.evidence||""),criterion:t.criterion||"",status:t.
@@ -132,14 +132,16 @@ let n=0,r=0;for(const i of be(e)){const o=e.testResults[i.id]&&e.testResults[i.i
 if(o==="pass")n++}return{pass:n,total:r}}const S=e=>(Object.entries({...fe,...We,...Ue,...Ke}).find(([,t])=>t.id===e)||[])[0];
 function nt(e,t){const n=S(t.author);if(n&&t.kind==="finding"&&e.tier==="architecture"){return`${t.round==="J"?"re-revie\
 w":"review"} finding by the ${n} reviewer against ${t.target}'s ${t.round==="J"?"revised ":""}milestone plan, severity ${t.
-severity}${t.judgment?", judgment":""}`}if(n&&t.kind==="finding"){return`${t.round==="J"?"re-review":"audit"} finding by\
- the ${n} auditor against ${t.target}'s ${t.round==="J"?"fixed ":""}final version, severity ${t.severity}${t.judgment?",\
- judgment":""}`}if(n)return`test published by the ${n} auditor`;if(t.kind==="finding"){return t.round==="F"?`objection b\
-y ${t.author} to ${t.target}'s final version, severity ${t.severity}`:`finding by ${t.author} against ${t.target}'s roun\
-d-${t.round-1} version, severity ${t.severity}`}if(t.kind==="test")return`test published by ${t.author} in round ${t.round}`;
-return`${t.kind} claim by ${t.author} about its ${typeof t.round==="number"?`round-${t.round}`:A(t.round)?`build increme\
-nt ${A(t.round)}`:"final"} version`}function ui(e,t,n=Infinity){return e.clarifications.some(r=>r.id===t&&!(Number(r.afterRound)>
-n))}function yn(e,t){const n=e.clarifications.filter(r=>fn(t)>r.afterRound);if(!n.length)return"";return`
+severity}${t.judgment?", judgment":""}`}if(n&&t.kind==="finding"&&t.round==="M"){return`finding by the ${n} auditor's re\
+view of the second fix pass, against ${t.target}'s final version after that pass, severity ${t.severity}${t.judgment?", \
+judgment":""}`}if(n&&t.kind==="finding"){return`${t.round==="J"?"re-review":"audit"} finding by the ${n} auditor against\
+ ${t.target}'s ${t.round==="J"?"fixed ":""}final version, severity ${t.severity}${t.judgment?", judgment":""}`}if(n)return`\
+test published by the ${n} auditor`;if(t.kind==="finding"){return t.round==="F"?`objection by ${t.author} to ${t.target}\
+'s final version, severity ${t.severity}`:`finding by ${t.author} against ${t.target}'s round-${t.round-1} version, seve\
+rity ${t.severity}`}if(t.kind==="test")return`test published by ${t.author} in round ${t.round}`;return`${t.kind} claim \
+by ${t.author} about its ${typeof t.round==="number"?`round-${t.round}`:A(t.round)?`build increment ${A(t.round)}`:"fina\
+l"} version`}function ui(e,t,n=Infinity){return e.clarifications.some(r=>r.id===t&&!(Number(r.afterRound)>n))}function yn(e,t){
+const n=e.clarifications.filter(r=>fn(t)>r.afterRound);if(!n.length)return"";return`
 # Clarifications from the user
 
 ${n.map(r=>{const i=e.questions.find(o=>o.id===r.id)||e.spec.findings.find(o=>o.id===r.id);return`- ${r.id}${i?` ("${v(i.
@@ -447,7 +449,9 @@ ath>)`:`${n}'s reviewed artifact ${t.artifactPost}`;const i=o=>e.mode==="impleme
 run.room}/r${o}/${n}.diff; checkout: \`${e.cli} materialize --run-dir ${q(e.run.runDir)} --seat ${n} --label r${o}\`)`:`${n}\
 's round-${o} post (${e.run.room}/r${o}/${n}.md)`;if(t.kind==="finding"&&(t.round==="H"||t.round==="J")&&j(e).architecture){
 return t.round==="H"?`${n}'s final milestone plan (${e.run.room}/${e.auditedTag}/${n}.md)`:`${n}'s revised milestone pla\
-n (${F(e,n,"I")})`}if(t.kind==="finding"&&(t.round==="H"||t.round==="J")){const o=t.round==="H"?e.auditedTag:x("I");return`${n}\
+n (${F(e,n,"I")})`}if(t.kind==="finding"&&t.round==="M"){const o=x("L");return`${n}'s final version after the second fix\
+ pass (diff ${e.run.room}/${o}/${n}.diff; any file: \`git -C ${e.run.repoRoot} show refs/council/${e.run.runId}/${n}-${o}\
+:<path>\`)`}if(t.kind==="finding"&&(t.round==="H"||t.round==="J")){const o=t.round==="H"?e.auditedTag:x("I");return`${n}\
 's ${t.round==="J"?"fixed ":""}final version (diff ${e.run.room}/${o}/${n}.diff; any file: \`git -C ${e.run.repoRoot} sh\
 ow refs/council/${e.run.runId}/${n}-${o}:<path>\`)`}if(t.kind==="finding")return t.round==="F"?`${n}'s final version`:i(
 t.round-1);if(t.round===r||typeof t.round!=="number")return`${n}'s current version`;return i(t.round)}function On(e,t,n,r){

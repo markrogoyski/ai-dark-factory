@@ -237,7 +237,7 @@ function call" came back labelled "sandboxed", and Gemini was blocked for the re
 
 | path | holds |
 |---|---|
-| `room/` | the transcript: `r0..r3/<seat>.md` posts, `<seat>.diff`, `.stat`, `.delta.diff`, `final/`, `ratify/`, `audit/<lens>.md`, `final3/` (the audit's fix pass, or the Architecture tier's revision), `reaudit/`, `tests/<ID>/` (seats' tests; auditors' as `TXC1`, `TXD1`) |
+| `room/` | the transcript: `r0..r3/<seat>.md` posts, `<seat>.diff`, `.stat`, `.delta.diff`, `final/`, `ratify/`, `audit/<lens>.md`, `final3/` (the audit's fix pass, or the Architecture tier's revision), `reaudit/`, `refix/` and `refixreview/` (the Factory's second fix pass and its review), `tests/<ID>/` (seats' tests; auditors' as `TXC1`, `TXD1`) |
 | `room/pair-<stage>-<n>/`, `room/review-pair-<stage>-<n>/probes/` | Pair: the author's `A.md` and `probes/` (scripts its claims cite); the reviewer's probes |
 | `refs/` | snapshots of the plan and other reference documents |
 | `wt/<seat>`, `snap/` | worktrees (`snap/audit-<lens>` is an auditor's checkout) |

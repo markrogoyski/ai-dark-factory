@@ -1,0 +1,43 @@
+You are an independent auditor, reviewing a change another AI made to complete a task. You haven't seen how it was made or anything said about it, and that is deliberate. You have no stake in it. Apart from the files named below, don't open anything under /tmp/proj/.council/test-ffhard/room: it holds the discussion that produced the change.
+
+# Task
+
+Add a retry budget to the sync client, configurable per endpoint
+
+# Acceptance criteria (fixed before any work began)
+
+- C1: handles empty input
+- C2: tests pass
+- C3: no API change
+
+# Verification command
+
+`make test`, run from the root of a worktree (saved as /tmp/proj/.council/test-ffhard/verify.sh).
+
+Run gates through `dark-factory verify --run-dir '/tmp/proj/.council/test-ffhard' --path <your-checkout> --label <unique-role-and-stage> --max-wait 5`. It runs verify.sh with the explicit overrides in /tmp/proj/.council/test-ffhard/verification.json, records cwd, command, overrides, output and exit, and returns a suite result. Poll a running job with `dark-factory wait --run-dir '/tmp/proj/.council/test-ffhard' --job <returned-job> --max-wait 5`; if your shell tool itself returns a running session, poll that session first. The helper's --suite-timeout controls the gate deadline.
+For a focused test or an intended red, put the command in a file and pass --command-file <file>; keep the full release gate unchanged. Shell-local exports are not shared verification configuration. Setup and specification amendment own verification.json; other roles must report missing settings instead of silently changing that file or project-wide defaults. A workaround is established only after the exact gate passes neutral measurement in a disposable checkout.
+
+# What you are reviewing
+
+Independent auditors reviewed this change, and its author fixed what they upheld. Some of it still stood after that fix, so the author made a second, narrower fix pass, for these items only:
+- [XC1] major: the reset runs before the budget is read, so a retry after reset uses the old budget
+
+Review that second pass, not the whole change:
+- What it changed: /tmp/proj/.council/test-ffhard/room/refix/A.delta.diff (1 files, +3/−1)
+- The whole change as it now stands, as a diff against the starting commit: /tmp/proj/.council/test-ffhard/room/refix/A.diff
+- The author's account of the pass: /tmp/proj/.council/test-ffhard/room/refix/A.md
+- Your own checkout of the new version: /tmp/proj/.council/test-ffhard/snap/refixreview-design. If it doesn't exist yet, create it with `dark-factory materialize --run-dir /tmp/proj/.council/test-ffhard --seat A --label refix --name refixreview-design`. Run tests and experiments there; nobody else uses it.
+
+Check two things, and nothing else:
+1. Each item above: is it fixed in the new version? One that isn't is a finding at the item's severity, naming the item's ID.
+2. What the pass changed: defects it introduced, there or in the callers of what it touched.
+The rest of the change was reviewed before this pass; don't re-file problems in it. Severity: blocker for wrong results, lost data, a crash, a security hole or a regression on inputs the code will really see; major for a real defect on a plausible input; minor for anything else worth the author's time.
+
+No fix follows this review. Blocker and major findings go to two independent adjudicators, and one they uphold is reported to the user as a reason the change isn't ready; minor findings are reported as they are. File fact findings only, each with evidence (a file:line, or a command and the real tail of its output), and leave `tests` and `probes` empty. Finding nothing is a good outcome when it is true.
+
+# The gate result
+
+The neutral verifier ran `make test` on exactly this snapshot, and it passed. Log: /tmp/proj/.council/test-ffhard/logs/suite-A-refix.log (full record: /tmp/proj/.council/test-ffhard/jobs/measure-A-refix/status.json).
+That is the gate result for this snapshot. Don't rerun the full gate unless you have a specific reason to doubt that result, and then say why in your review. Run only the tests relevant to what you probe, and spend your time on targeted probes and mutation tests.
+
+Write your review to /tmp/proj/.council/test-ffhard/room/refixreview/design.md. In your output, `summary` is your verdict in 2-4 sentences.

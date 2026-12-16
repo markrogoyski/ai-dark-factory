@@ -79,7 +79,7 @@ const GOLDEN_RUNS = new Map([
   ['factory-findings', ['audit', 'auditfix', 'panel']],
   ['factory-escalate', ['setup', 'solve']],
   ['factory-feature', null],
-  ['factory-feature-hard', ['build', 'auditfix', 'refix']],
+  ['factory-feature-hard', ['build', 'auditfix', 'refix', 'refixreview']],
   ['factory-architecture', null],
   ['openrouter', ['setup', 'solve']],
   ['factory-recheck', ['brief-recheck']],
@@ -279,7 +279,7 @@ function roleOf(label) {
   if ((m = label.match(/^review(\d+) (\w+): (\w+)/))) return { kind: +m[1] === 0 ? 'audit' : 'reaudit', tag: m[2], key: m[3], pass: +m[1] }
   if ((m = label.match(/^final3:([A-F]) (\w+)/))) return { kind: 'auditfix', L: m[1], key: m[2] }
   if ((m = label.match(/^refix:([A-F]) (\w+)/))) return { kind: 'refix', L: m[1], key: m[2] }
-  if ((m = label.match(/^(audit|reaudit) (\w+): (\w+)/))) return { kind: m[1], tag: m[2], key: m[3] }
+  if ((m = label.match(/^(audit|reaudit|refixreview) (\w+): (\w+)/))) return { kind: m[1], tag: m[2], key: m[3] }
   if ((m = label.match(/^spec (\w+): (\w+)/))) return { kind: 'spec', tag: m[1], key: m[2] }
   if (label === 'spec amend') return { kind: 'specamend' }
   if ((m = label.match(/^final:([A-F]) (\w+)/))) return { kind: 'synth', L: m[1], key: m[2] }
@@ -2563,15 +2563,21 @@ async function scenarioFactoryFeature() {
 // A plan of four increments: a build turn that returns nothing and an increment that fails its
 // check are carried to the next turn; the plans never agree, so the scorecard picks; the tests
 // auditor's upheld finding earns the fix pass; the correctness re-review's major, which the panel
-// upholds, earns the Factory's second fix pass, checked but not re-reviewed.
+// upholds, earns the Factory's second fix pass, checked, then reviewed once by a fresh auditor from
+// another vendor than the author's. The variants: that review finds a major the panel upholds
+// (blocked, no third pass) or dismisses (ready), returns nothing (incomplete), or isn't needed
+// because the pass changed nothing.
 async function scenarioFactoryFeatureHard() {
   const FAIL = { ran: true, passed: false, tail: 'FAIL testBudgetResets: expected 3, got 0' }
-  const handler = async (role, prompt) => {
+  const hard = (o = {}) => async (role, prompt) => {
     switch (role.kind) {
       case 'intake': return INTAKE('feature')
       case 'setup': return SETUP('test-ffhard')
       case 'solve': return planSolve(role.L)
-      case 'check': return check(prompt, () => 'verified', () => ['final3', 'refix'].includes(role.tag) ? 'yes' : 'no', () => [], role.tag === 'inc3' ? { suite: FAIL } : /^inc/.test(role.tag) ? {} : ALL_MET)
+      case 'check': {
+        const r = check(prompt, () => 'verified', () => ['final3', 'refix'].includes(role.tag) ? 'yes' : 'no', () => [], role.tag === 'inc3' ? { suite: FAIL } : /^inc/.test(role.tag) ? {} : ALL_MET)
+        return role.tag === 'refix' && o.unchanged ? { ...r, delta: { since: 'final3', files: 0, added: 0, removed: 0 } } : r
+      }
       case 'debate': return debate(role.L, role.L)
       case 'synth': return { ...synth(), increments: [1, 2, 3, 4].map(n => ({ title: `Step ${n}`, delivers: `does step ${n}` })) }
       case 'build': return role.round === 1 ? null : buildTurn(role.round)
@@ -2581,13 +2587,14 @@ async function scenarioFactoryFeatureHard() {
       case 'reaudit': return role.tag === 'correctness'
         ? { summary: 'The fix races.', tests: [], probes: [], findings: [{ severity: 'major', kind: 'fact', statement: 'the reset runs before the budget is read, so a retry after reset uses the old budget', evidence: 'src/Budget.php:24 runs before Fetcher.php:31' }] }
         : { summary: 'The fix holds.', findings: [], tests: [], probes: [] }
-      case 'panel': return { rulings: [...prompt.matchAll(/^## \[([A-Za-z0-9]+)\]/gm)].map(m => ({ claim: m[1], verdict: 'verified', note: 'upheld' })) }
+      case 'panel': return { rulings: [...prompt.matchAll(/^## \[([A-Za-z0-9]+)\]/gm)].map(m => ({ claim: m[1], verdict: role.tag === 'refixreview' && o.dismiss ? 'refuted' : 'verified', note: 'upheld' })) }
       case 'auditfix': return { ...synth(), summary: 'added the reset test', addressed: [{ ref: 'XT1', how: 'testBudgetResets' }] }
       case 'refix': return { ...synth(), summary: 'read the budget before the reset', addressed: [...prompt.matchAll(/^- \[(XC\d+)\]/gm)].map(m => ({ ref: m[1], how: 'moved the read above the reset' })) }
+      case 'refixreview': return o.review === undefined ? { summary: 'The second pass holds.', findings: [], tests: [], probes: [] } : o.review
       default: throw new Error(`unexpected role ${role.kind}`)
     }
   }
-  const { result, calls } = await factory('factory-feature-hard', handler, { task: FEATURE_TASK }, { audit: true })
+  const { result, calls } = await factory('factory-feature-hard', hard(), { task: FEATURE_TASK }, { audit: true })
   const builds = uniqueRounds(calls.filter(c => c.role.kind === 'build'))     // a turn that returns nothing is retried by a second relay
   assert.equal(builds.length, 4, 'a build turn per increment')
   assert.ok(builds[3].prompt.includes('# Build increment 4 of 4: Step 4') && builds[3].prompt.includes('This turn: does step 4'))
@@ -2606,7 +2613,19 @@ async function scenarioFactoryFeatureHard() {
   assert.equal(uniqueRounds(refix).length, 1, 'one second fix pass')
   assert.ok(refix[0].prompt.includes('# Second audit fix pass') && /\[XC\d+\] correctness auditor, major: the reset runs before the budget is read/.test(refix[0].prompt) && !refix[0].prompt.includes('[XT1]'), refix[0].prompt.slice(-1500))
   assert.ok(calls.some(c => c.label === `check refix:${result.plan.author}`), 'the second pass is checked')
-  assert.equal(calls.filter(c => c.role.kind === 'reaudit').length, 3, 'and not re-reviewed')
+  assert.ok(refix[0].prompt.includes('a reviewer who hasn\'t seen it reviews what this pass changes. No further fix pass follows'), 'the author is told a review follows')
+  assert.equal(calls.filter(c => c.role.kind === 'reaudit').length, 3, 'the auditors do not re-review it')
+  // One fresh auditor reviews the second pass: correctness, unless that shares the author's vendor.
+  const W = result.plan.author, author = result.seats.find(s => s.seat === W)
+  const lens = author.model === 'Codex Astra' ? 'design' : 'correctness'
+  const rr = calls.filter(c => c.role.kind === 'refixreview')
+  assert.deepEqual([...new Set(rr.map(c => c.role.tag))], [lens], `${author.model} fixed it, so the ${lens} auditor reviews it`)
+  const xc = result.audit.items.find(i => i.id.startsWith('XC')).id
+  assert.ok(rr[0].prompt.includes('# What you are reviewing') && rr[0].prompt.includes(`- [${xc}] major: the reset runs before the budget is read`) &&
+    rr[0].prompt.includes(`What it changed: /tmp/proj/.council/test-ffhard/room/refix/${W}.delta.diff (1 files, +3/−1)`) &&
+    rr[0].prompt.includes(`--seat ${W} --label refix --name refixreview-${lens}`) && rr[0].prompt.includes(`Log: /tmp/proj/.council/test-ffhard/logs/suite-${W}-refix.log`) &&
+    !rr[0].prompt.includes('are working on this machine now') && !rr[0].prompt.includes('Re-review') && !rr[0].prompt.includes('/room/r0/'), rr[0].prompt.slice(-2500))
+  assert.deepEqual(result.audit.refixReview, { lens, model: lens === 'design' ? 'Claude Opus' : 'Codex Astra', outcome: 'reviewed', summary: 'The second pass holds.', findings: [] })
   assert.deepEqual(result.audit.items.map(i => [i.id.replace(/\d+$/, ''), i.status]), [['XT', 'fixed'], ['XC', 'fixed']])
   assert.deepEqual([result.final.readiness.state, result.final.auditFixPass], ['ready', true], JSON.stringify(result.final.readiness))
   assert.ok(result.final.diff.endsWith('/room/refix/' + result.plan.author + '.diff'), result.final.diff)
@@ -2614,9 +2633,52 @@ async function scenarioFactoryFeatureHard() {
   assert.ok(md.includes('- **The final plan:** ') && md.includes(', built in 4 increments.') && md.includes('- **Increment 1, Step 1:** the turn returned nothing.') && md.includes('suite FAIL'), md)
   assert.ok(result.notes.some(n => n.includes('build turn for increment 1 returned nothing')))
   // The report names the second pass and what it fixed.
-  assert.match(md, /- \*\*Second audit fix pass:\*\* [A-F] fixed again for what still stood \(XC\d+\), and a neutral verifier checked those items; no re-review followed\./)
+  assert.match(md, /- \*\*Second audit fix pass:\*\* [A-F] fixed again for what still stood \(XC\d+\), and a neutral verifier checked those items\.\n/)
+  assert.ok(md.includes(`- **Review of the second fix pass** (${lens}, ${result.audit.refixReview.model}): nothing new.`) && !md.includes('no re-review followed'), md)
   assert.match(md, /\[XC\d+\] major: .* → .*fixed in the second audit fix pass/)
-  return 'four increments; a silent turn and a failing increment carried forward; scorecard pick; the tests lens\'s finding fixed and re-reviewed; the re-review\'s upheld major fixed in a second pass, checked'
+  const retro = calls.find(c => c.role.kind === 'retro').prompt
+  assert.deepEqual(factsIn(retro).refixReview, { outcome: 'reviewed', lens, findings: {}, rulings: {} })
+  assert.ok(retro.includes('a second fix pass, then 0 findings in its review'), retro)
+
+  // The review finds the item not fixed after all, and a minor; the panel upholds the major: the run
+  // ends blocked on it, with no third pass, and the minor is reported, not adjudicated.
+  const NOT_FIXED = { summary: 'The race is back.', tests: [], probes: [], findings: [
+    { severity: 'major', kind: 'fact', statement: `${xc} is not fixed: the read moved, but a second reset at Budget.php:30 still runs first`, evidence: 'src/Budget.php:30' },
+    { severity: 'minor', kind: 'fact', statement: 'the moved read lost its comment', evidence: 'src/Budget.php:21' }] }
+  const up = await factory('factory-refix-upheld', hard({ review: NOT_FIXED }), { task: FEATURE_TASK }, { audit: true })
+  const [major, minor] = up.result.audit.refixReview.findings
+  assert.deepEqual(up.result.audit.items.filter(i => i.round === 'refixreview').map(i => [i.id, i.severity, i.status]), [[major, 'major', 'verified'], [minor, 'minor', 'open']])
+  assert.deepEqual([up.result.final.readiness.state, up.result.final.readiness.blocked], ['blocked', [`standing major ${major}`]], JSON.stringify(up.result.final.readiness))
+  assert.deepEqual(up.result.final.standingFindings.map(f => f.id), [major])
+  assert.equal(uniqueRounds(up.calls.filter(c => c.role.kind === 'refix')).length, 1, 'no third fix pass')
+  assert.equal(up.calls.filter(c => c.role.kind === 'auditfix').length, 1)
+  const rrPanel = up.calls.filter(c => c.role.kind === 'panel' && c.role.tag === 'refixreview')
+  assert.ok(rrPanel.length >= 2 && rrPanel.every(c => c.prompt.includes(`## [${major}] finding by the ${lens} auditor's review of the second fix pass`) && !c.prompt.includes(`## [${minor}]`) &&
+    c.prompt.includes(`final version after the second fix pass (diff /tmp/proj/.council/test-ffhard/room/refix/${W}.diff`)), 'only the major goes to the panel, judged against the refix snapshot')
+  const upMd = up.result.report.markdown
+  assert.ok(upMd.includes(`- **Review of the second fix pass** (${lens}, ${up.result.audit.refixReview.model}); no fix followed it:\n  - [${major}] major: ${xc} is not fixed`) &&
+    new RegExp(`\\[${major}\\] major: .* → upheld.*; still stands against the final version`).test(upMd) && upMd.includes(`[${minor}] minor: the moved read lost its comment → not adjudicated (minor, raised after the last fix)`), upMd)
+  assert.deepEqual(factsIn(up.calls.find(c => c.role.kind === 'retro').prompt).refixReview, { outcome: 'reviewed', lens, findings: { major: 1, minor: 1 }, rulings: { verified: 1 } })
+
+  // The panel dismisses the same major: the run is ready, and the minor is still reported.
+  const dis = await factory('factory-refix-dismissed', hard({ review: NOT_FIXED, dismiss: true }), { task: FEATURE_TASK }, { audit: true })
+  assert.deepEqual([dis.result.final.readiness.state, dis.result.final.standingFindings], ['ready', []], JSON.stringify(dis.result.final.readiness))
+  assert.ok(dis.result.report.markdown.includes('→ not adjudicated (minor, raised after the last fix)'))
+
+  // The review returns nothing: the pass went unreviewed, so the run is incomplete, not ready.
+  const silent = await factory('factory-refix-silent', hard({ review: null }), { task: FEATURE_TASK }, { audit: true })
+  assert.equal(silent.result.final.readiness.state, 'incomplete')
+  assert.ok(silent.result.final.readiness.incomplete.includes(`no review of the second fix pass from the ${lens} auditor`), JSON.stringify(silent.result.final.readiness))
+  assert.ok(silent.result.report.markdown.includes(`- **Review of the second fix pass** (${lens}, ${silent.result.audit.refixReview.model}): returned nothing, so the pass went unreviewed.`))
+  assert.ok(!silent.calls.some(c => c.role.kind === 'panel' && c.role.tag === 'refixreview'))
+
+  // The pass changed nothing (its snapshot's delta is empty): no review, and the run is ready.
+  const same = await factory('factory-refix-unchanged', hard({ unchanged: true }), { task: FEATURE_TASK }, { audit: true })
+  assert.ok(!same.calls.some(c => c.role.kind === 'refixreview'), 'nothing to review')
+  assert.deepEqual([same.result.final.readiness.state, same.result.audit.refixReview], ['ready', { outcome: 'unchanged', findings: [] }])
+  assert.ok(same.result.report.markdown.includes('- **Review of the second fix pass:** none needed: the pass changed nothing.'))
+  return 'four increments; a silent turn and a failing increment carried forward; scorecard pick; the tests lens\'s finding fixed and re-reviewed; the re-review\'s upheld major fixed in a second pass, checked and reviewed once from another vendor; ' +
+    'that review\'s upheld major blocks with no third pass, a dismissed one and a minor don\'t, a silent review leaves it incomplete, and an unchanged pass gets none'
 }
 
 // ---------------------------------------------------------------- the Architecture tier
@@ -2956,7 +3018,8 @@ const AB_REQUIRED = {
   scenarioFactoryRoute: { 'factory-route': ['council:fix', 'council:fix', 'council:architecture', 'council:fix', '-'] },
   scenarioFactorySplit: { 'factory-split': ['-'], 'factory-split-whole': ['council:feature'], 'factory-split-one': ['council:feature'], 'factory-split-pinned': ['-'] },
   scenarioFactoryFeature: { 'factory-feature': ['council:feature'] },
-  scenarioFactoryFeatureHard: { 'factory-feature-hard': ['council:feature'] },
+  scenarioFactoryFeatureHard: { 'factory-feature-hard': ['council:feature'], 'factory-refix-upheld': ['council:feature'], 'factory-refix-dismissed': ['council:feature'],
+    'factory-refix-silent': ['council:feature'], 'factory-refix-unchanged': ['council:feature'] },
   scenarioFactoryArchitecture: { 'factory-architecture': ['council:architecture'] },
   scenarioFactoryFeatureToArchitecture: { 'factory-feature-arch': ['council:feature>council:architecture'] },
   scenarioDirectCouncil: { 'direct-envelope': ['council:fix[0]'] },

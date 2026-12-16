@@ -443,6 +443,25 @@ function auditRefixOn(S) {
   return !!S.factory && S.tier !== 'simple' && S.raw?.arbiter !== false
 }
 
+// Whether the second audit fix pass changed the version under review (refixReview): false only
+// when the neutral check measured its snapshot as the same as the first pass's (no file in its
+// delta, or the same tree, `before`), so a pass whose snapshot went unmeasured counts as a change.
+function refixChanged(S, L, before) {
+  const p = S.pos[L]
+  if (!p || p.snapTag !== roundTag('L')) return true
+  if (p.delta && p.deltaRound === 'L' && !p.delta.files) return false
+  return !(before && p.tree && p.tree.hash === before)
+}
+
+// Who reviews the second audit fix pass: the correctness auditor, unless it shares a vendor with
+// whoever made the pass (the author, or its fix stand-in) and another auditor doesn't. An index
+// into S.auditors, -1 when there are none.
+function refixReviewer(S, W) {
+  const fixer = (S.fixStandIns[W.L] || W).vendor
+  const ranked = [...S.auditors.keys()].sort((i, j) => (S.auditors[j].lens === 'correctness') - (S.auditors[i].lens === 'correctness'))
+  return ranked.find(i => S.auditors[i].vendor !== fixer) ?? ranked[0] ?? -1
+}
+
 // The state of one run: the config (parseConfig) plus everything that changes as the run goes.
 // Created once at boot; the functions below and in the other lib/ files read and update it.
 function newState(config) {
@@ -609,9 +628,10 @@ function crossVendorText(S) {
 }
 
 // Round tags: 0..3 are rounds; 'F' the final version; 'G' the fix pass; 'ratify' the reviews;
-// 'H' the audit, 'I' the audit fix pass, 'J' the auditors' re-review of that fix; and in the
-// factory's Feature tier, 'K1', 'K2', … the build's increments.
-const AUDIT_TAGS = { H: 'audit', I: 'final3', J: 'reaudit', L: 'refix' }
+// 'H' the audit, 'I' the audit fix pass, 'J' the auditors' re-review of that fix; in the factory,
+// 'L' the second audit fix pass and 'M' the review of it; and in the factory's Feature tier, 'K1',
+// 'K2', … the build's increments.
+const AUDIT_TAGS = { H: 'audit', I: 'final3', J: 'reaudit', L: 'refix', M: 'refixreview' }
 const roundTag = r => typeof r === 'number' ? `r${r}` : r === 'F' ? 'final' : r === 'G' ? 'final2' : AUDIT_TAGS[r] || (buildStep(r) ? `inc${buildStep(r)}` : r)
 
 const ballotOf = r => { const m = typeof r === 'string' && r.match(/^b(\d+)$/); return m ? Number(m[1]) : null }
@@ -671,6 +691,9 @@ function describe(S, c) {
   const lens = lensOf(c.author)
   if (lens && c.kind === 'finding' && S.tier === 'architecture') {
     return `${c.round === 'J' ? 're-review' : 'review'} finding by the ${lens} reviewer against ${c.target}'s ${c.round === 'J' ? 'revised ' : ''}milestone plan, severity ${c.severity}${c.judgment ? ', judgment' : ''}`
+  }
+  if (lens && c.kind === 'finding' && c.round === 'M') {
+    return `finding by the ${lens} auditor's review of the second fix pass, against ${c.target}'s final version after that pass, severity ${c.severity}${c.judgment ? ', judgment' : ''}`
   }
   if (lens && c.kind === 'finding') {
     return `${c.round === 'J' ? 're-review' : 'audit'} finding by the ${lens} auditor against ${c.target}'s ${c.round === 'J' ? 'fixed ' : ''}final version, severity ${c.severity}${c.judgment ? ', judgment' : ''}`
@@ -766,8 +789,9 @@ ${owner && a.id === owner.id ? 'You own the historical acceptance check. Inspect
 // Factory only (/council must not change): the neutral check already ran the gate on the exact
 // snapshot under review, so its reviewers read that result instead of each rerunning the whole gate
 // at the same time, where the load slows every probe and fails timing-sensitive tests. Empty when
-// that snapshot has no recorded suite run; the reviewers then run the gate as before.
-function measuredGateBlock(S, W, tag) {
+// that snapshot has no recorded suite run; the reviewers then run the gate as before. `alone`: the
+// reviewer is the only one at work (the review of the second fix pass).
+function measuredGateBlock(S, W, tag, alone = false) {
   const p = S.pos[W.L]
   if (!tierProfile(S).gated || S.mode !== 'implement' || p?.snapTag !== tag || !p.suite?.ran) return ''
   return `
@@ -775,7 +799,7 @@ function measuredGateBlock(S, W, tag) {
 # The gate result
 
 The neutral verifier ran \`${S.verify}\` on exactly this snapshot, and it ${p.suite.passed ? 'passed' : 'failed'}. Log: ${S.run.runDir}/logs/suite-${W.L}-${tag}.log (full record: ${S.run.runDir}/jobs/measure-${W.L}-${tag}/status.json).${p.suite.passed ? '' : `\nTail: ${oneLine(p.suite.tail, 600) || '(none)'}`}
-That is the gate result for this snapshot${S.auditors.length > 1 ? `, and the other ${tierProfile(S).changeReviewer}s are working on this machine now` : ''}. Don't rerun the full gate unless you have a specific reason to doubt that result, and then say why in your review. Run only the tests relevant to what you probe, and spend your time on targeted probes and mutation tests.`
+That is the gate result for this snapshot${!alone && S.auditors.length > 1 ? `, and the other ${tierProfile(S).changeReviewer}s are working on this machine now` : ''}. Don't rerun the full gate unless you have a specific reason to doubt that result, and then say why in your review. Run only the tests relevant to what you probe, and spend your time on targeted probes and mutation tests.`
 }
 
 // What the spec review settled without the user: the criteria already say it; this says why.
@@ -1689,6 +1713,36 @@ Write your review to ${auditPost(S, a, 'J')}.`
     + auditEvidenceBlock(S, a, W, roundTag('I'))
 }
 
+// The Factory's review of its second audit fix pass (refixReview): a fresh auditor, scoped to what
+// that pass changed and to the items it was for. Nothing is fixed after it.
+function refixReviewBody(S, a, W, items) {
+  const p = S.pos[W.L], tag = roundTag('L')
+  const item = id => {
+    const c = S.byId[id]
+    if (!c) return id === 'verify' ? '- The verification command, which failed on the version before.' : `- ${id}`
+    return c.kind === 'test' ? `- [${c.id}] a failing test, ${S.run.room}/tests/${c.id}/: ${oneLine(c.statement, 300)}` : `- [${c.id}] ${c.severity}: ${oneLine(c.statement, 300)}`
+  }
+  return `# What you are reviewing
+
+Independent auditors reviewed this change, and its author fixed what they upheld. Some of it still stood after that fix, so the author made a second, narrower fix pass, for these items only:
+${items.map(item).join('\n')}
+
+Review that second pass, not the whole change:
+- What it changed: ${p.delta && p.deltaRound === 'L' ? `${p.deltaPath} (${p.delta.files} files, +${p.delta.added}/−${p.delta.removed})` : `the difference between ${S.run.room}/${roundTag('I')}/${W.L}.diff and ${S.run.room}/${tag}/${W.L}.diff`}
+- The whole change as it now stands, as a diff against the starting commit: ${S.run.room}/${tag}/${W.L}.diff
+- The author's account of the pass: ${postPath(S, W.L, 'L')}
+- Your own checkout of the new version: ${auditCheckout(S, a, 'M')}. If it doesn't exist yet, create it with \`${S.cli} materialize --run-dir ${shp(S.run.runDir)} --seat ${W.L} --label ${tag} --name ${roundTag('M')}-${auditSlot(a)}\`. Run tests and experiments there; nobody else uses it.
+
+Check two things, and nothing else:
+1. Each item above: is it fixed in the new version? One that isn't is a finding at the item's severity, naming the item's ID.
+2. What the pass changed: defects it introduced, there or in the callers of what it touched.
+The rest of the change was reviewed before this pass; don't re-file problems in it. Severity: blocker for wrong results, lost data, a crash, a security hole or a regression on inputs the code will really see; major for a real defect on a plausible input; minor for anything else worth the author's time.
+
+No fix follows this review. Blocker and major findings go to two independent adjudicators, and one they uphold is reported to the user as a reason the change isn't ready; minor findings are reported as they are. File fact findings only, each with evidence (a file:line, or a command and the real tail of its output), and leave \`tests\` and \`probes\` empty. Finding nothing is a good outcome when it is true.${measuredGateBlock(S, W, tag, true)}
+
+Write your review to ${auditPost(S, a, 'M')}. In your output, \`summary\` is your verdict in 2-4 sentences.`
+}
+
 // ---- The Architecture tier's review of the milestone plan. Reviewers never see the debate: only
 // the task, the final design and the code (and, for the risk lens, the designs not chosen). Nothing
 // is built, so they read and don't write: the review is their output.
@@ -1762,7 +1816,13 @@ The author has since revised the plan once:
 Review only what the revision changed: problems it introduced, and revisions that don't fix what they claim to. Don't re-file findings the revision left alone, and don't widen the review to parts it didn't touch. This is the last pass and there is no further revision, so what you find here is reported to the user as it is ruled. File fact findings only, each with evidence (a file:line, or a command and the real tail of its output) and, in \`milestone\`, the milestone it is about (0 for the plan as a whole). Don't write any file: your review is your output.`
 }
 
-function auditPrompt(S, a, W, round) {
+function auditPrompt(S, a, W, round, items = []) {
+  if (round === 'M') {
+    return `You are an independent auditor, reviewing a change another AI made to complete a task. You haven't seen how it was made or anything said about it, and that is deliberate. You have no stake in it. Apart from the files named below, don't open anything under ${S.run.room}: it holds the discussion that produced the change.
+
+${taskBlock(S, 'M')}
+${refixReviewBody(S, a, W, items)}`
+  }
   if (tierProfile(S).architecture) {
     if (round === 'H') return planReviewBody(S, a, W)
     if (external(a) && !a.threadless) return `The review continues. You are still the ${a.lens} reviewer of the same plan; the task and your instructions from before still apply.\n${goalBriefBlock(S)}\n${planRereviewBody(S, a, W)}`
@@ -1828,7 +1888,7 @@ function auditFixPrompt(S, W, todo) {
 }
 
 // The Factory's second audit fix pass (auditRefix): only what still stands after the first, then a
-// neutral check of exactly those items, with no further review.
+// neutral check of exactly those items and, below Architecture, one review of what it changed.
 function auditRefixPrompt(S, W, todo) {
   const P = tierProfile(S)
   const head = external(W) && !W.threadless ? resumedPreamble(S, W, 'L')
@@ -1840,7 +1900,7 @@ Your audit fix pass is done, and these items still stand against your ${P.result
 
 ${auditFixParts(S, W, todo).join('\n\n')}
 
-Change nothing else. ${P.architecture ? `Write the revised post to ${postPath(S, W.L, 'L')}: complete, not a delta, ending with the milestone plan. Return the complete milestone list in \`milestones\`, every milestone, revised or not, with the same fields as before.` : `Work in your worktree (${W.wt}) and re-run the verification command. Write the updated final post to ${postPath(S, W.L, 'L')}: complete, not a delta.`} A neutral verifier then checks each item against your new version; no further review follows, so this pass is your last. List every item above in \`addressed\` or \`declined\`, by its ID, with evidence for each one you decline.`
+Change nothing else. ${P.architecture ? `Write the revised post to ${postPath(S, W.L, 'L')}: complete, not a delta, ending with the milestone plan. Return the complete milestone list in \`milestones\`, every milestone, revised or not, with the same fields as before.` : `Work in your worktree (${W.wt}) and re-run the verification command. Write the updated final post to ${postPath(S, W.L, 'L')}: complete, not a delta.`} ${P.architecture ? 'A neutral verifier then checks each item against your new version; no further review follows, so this pass is your last.' : 'A neutral verifier then checks each item against your new version, and a reviewer who hasn\'t seen it reviews what this pass changes. No further fix pass follows: this pass is your last.'} List every item above in \`addressed\` or \`declined\`, by its ID, with evidence for each one you decline.`
 }
 
 function versionText(S, c, Y, k) {
@@ -1850,6 +1910,10 @@ function versionText(S, c, Y, k) {
     : `${Y}'s round-${r} post (${S.run.room}/r${r}/${Y}.md)`
   if (c.kind === 'finding' && (c.round === 'H' || c.round === 'J') && tierProfile(S).architecture) {
     return c.round === 'H' ? `${Y}'s final milestone plan (${S.run.room}/${S.auditedTag}/${Y}.md)` : `${Y}'s revised milestone plan (${postPath(S, Y, 'I')})`
+  }
+  if (c.kind === 'finding' && c.round === 'M') {
+    const tag = roundTag('L')
+    return `${Y}'s final version after the second fix pass (diff ${S.run.room}/${tag}/${Y}.diff; any file: \`git -C ${S.run.repoRoot} show refs/council/${S.run.runId}/${Y}-${tag}:<path>\`)`
   }
   if (c.kind === 'finding' && (c.round === 'H' || c.round === 'J')) {
     const tag = c.round === 'H' ? S.auditedTag : roundTag('I')
@@ -3045,7 +3109,7 @@ function auditOutcome(S, c, W, audit) {
     bits.push(c.ruledBy.startsWith('panel') ? `the panel split, so it stays a judgment call: ${oneLine(c.note, 200)}` : 'a suggestion to the author, not adjudicated')
     if (taken) bits.push(`taken: ${oneLine(taken.how, 160)}`)
   } else if (c.status === 'open') {
-    bits.push(c.round === 'J' ? 'not adjudicated (minor, raised after the last fix)' : 'not ruled on')
+    bits.push(c.round === 'J' || c.round === 'M' ? 'not adjudicated (minor, raised after the last fix)' : 'not ruled on')
   } else {
     bits.push(rulingText(c, S.host === 'codex' ? 'the independent panel' : undefined))
     if (c.fixed) bits.push(tierProfile(S).architecture ? `fixed in the ${c.fixedIn === 'L' ? 'second ' : ''}revision` : `fixed in the ${c.fixedIn === 'L' ? 'second ' : ''}audit fix pass`)
@@ -3087,8 +3151,16 @@ function auditSection(S, W, audit) {
   }
   if (audit.refix) {
     lines.push(`- **Second ${arch ? 'revision' : 'audit fix pass'}:** ${audit.refix.ok
-      ? `${W.L} ${arch ? 'revised the plan' : 'fixed'} again for what still stood (${audit.refix.items.join(', ')}), and a neutral verifier checked those items; no re-review followed.`
+      ? `${W.L} ${arch ? 'revised the plan' : 'fixed'} again for what still stood (${audit.refix.items.join(', ')}), and a neutral verifier checked those items${arch || !audit.refixReview ? '; no re-review followed' : ''}.`
       : `${W.L}'s turn failed, so what stood after the first pass (${audit.refix.items.join(', ')}) still stands.`}`)
+  }
+  const rr = audit.refixReview
+  if (rr) {
+    const late = rr.findings.map(id => S.byId[id])
+    lines.push(rr.outcome === 'unchanged' ? '- **Review of the second fix pass:** none needed: the pass changed nothing.'
+      : rr.outcome === 'failed' ? `- **Review of the second fix pass** (${rr.lens}, ${rr.model}): returned nothing, so the pass went unreviewed.`
+      : late.length ? `- **Review of the second fix pass** (${rr.lens}, ${rr.model}); no fix followed it:\n${late.map(c => `  - [${c.id}] ${c.severity}: ${oneLine(c.statement, 240)} → ${auditOutcome(S, c, W.L, audit)}`).join('\n')}`
+      : `- **Review of the second fix pass** (${rr.lens}, ${rr.model}): nothing new.`)
   }
   if (historyCheck(S)) {
     const owner = evidenceOwner(S)
@@ -3221,6 +3293,7 @@ function auditResult(S, audit) {
     items: S.ledger.filter(c => lensOf(c.author)).map(c => ({ id: c.id, lens: lensOf(c.author), round: roundTag(c.round), kind: c.kind, severity: c.severity, judgment: c.judgment,
       status: c.fixed ? 'fixed' : c.status, statement: c.statement, evidence: c.evidence, note: c.note })),
     fixPass: audit.fixPass,
+    ...(audit.refixReview ? { refixReview: audit.refixReview } : {}),
     ...(audit.cycles ? { cycles: audit.cycles, repairPolicy: audit.repairPolicy, stopReason: audit.stopReason, gaps: audit.gaps } : {}),
   } : null
 }
@@ -3334,7 +3407,8 @@ function auditFacts(S, audit) {
   const f = items.filter(c => c.kind === 'finding' && c.round === 'H'), t = items.filter(c => c.kind === 'test'), late = items.filter(c => c.round === 'J')
   return `${S.auditors.map(a => `${a.lens} by ${a.name}${audit.reviews[a.lens] ? '' : ' (no review)'}`).join(', ')}; ` +
     `${plural(f.length, 'finding')}${f.length ? ` (${countsOf(f, c => `${c.severity} ${c.status}`)})` : ''}, ${plural(t.length, 'test')}${t.length ? ` (${countsOf(t, c => c.status)})` : ''}; ` +
-    `${audit.fixPass ? `a fix pass, then ${plural(late.length, 're-review finding')}` : 'no fix pass'}`
+    `${audit.fixPass ? `a fix pass, then ${plural(late.length, 're-review finding')}` : 'no fix pass'}` +
+    `${audit.refix ? `; a second fix pass${!audit.refix.ok ? ' that failed' : !audit.refixReview ? '' : audit.refixReview.outcome === 'reviewed' ? `, then ${plural(audit.refixReview.findings.length, 'finding')} in its review` : audit.refixReview.outcome === 'failed' ? ', whose review returned nothing' : ' that changed nothing'}` : ''}`
 }
 
 // Who voted for what, round by round, with a ballot's votes after its round: whether votes moved,
@@ -3729,11 +3803,21 @@ function runFacts(S, o) {
     turns: { claude: claude.length, byRole: count(S.host === 'codex' ? S.turnLog : claude, t => t.role), external: S.turnLog.filter(t => t.vendor !== 'claude').length,
       ...(S.host === 'codex' ? { byVendor: count(S.turnLog, t => t.vendor) } : {}) },
     reviewFindings: count(findings, c => c.severity),
+    ...(o.audit?.refixReview ? { refixReview: refixReviewFacts(S, o.audit.refixReview) } : {}),
     fabricated: S.ledger.filter(c => c.status === 'fabricated').length,
     relayFailures: S.relayFailures.length,
     overTierHints: overTierHints(S, o),
     ...(tierProfile(S).architecture ? { milestones: (S.milestones || []).length } : {}),
   }
+}
+
+// How the review of the second audit fix pass went: its outcome (unchanged, failed or reviewed),
+// the lens that reviewed it, and its findings by severity and by the panel's ruling.
+function refixReviewFacts(S, rr) {
+  const found = rr.findings.map(id => S.byId[id]).filter(Boolean)
+  const count = (xs, key) => xs.reduce((m, x) => { const k = key(x); m[k] = (m[k] || 0) + 1; return m }, {})
+  return { outcome: rr.outcome, ...(rr.lens ? { lens: rr.lens } : {}), findings: count(found, c => c.severity),
+    rulings: count(found.filter(c => W8[c.severity] >= 2), c => c.status) }
 }
 
 // The escalations that led to this run, first to last: Simple to Feature, then Feature to Architecture.

@@ -69,8 +69,9 @@ ${owner && a.id === owner.id ? 'You own the historical acceptance check. Inspect
 // Factory only (/council must not change): the neutral check already ran the gate on the exact
 // snapshot under review, so its reviewers read that result instead of each rerunning the whole gate
 // at the same time, where the load slows every probe and fails timing-sensitive tests. Empty when
-// that snapshot has no recorded suite run; the reviewers then run the gate as before.
-function measuredGateBlock(S, W, tag) {
+// that snapshot has no recorded suite run; the reviewers then run the gate as before. `alone`: the
+// reviewer is the only one at work (the review of the second fix pass).
+function measuredGateBlock(S, W, tag, alone = false) {
   const p = S.pos[W.L]
   if (!tierProfile(S).gated || S.mode !== 'implement' || p?.snapTag !== tag || !p.suite?.ran) return ''
   return `
@@ -78,7 +79,7 @@ function measuredGateBlock(S, W, tag) {
 # The gate result
 
 The neutral verifier ran \`${S.verify}\` on exactly this snapshot, and it ${p.suite.passed ? 'passed' : 'failed'}. Log: ${S.run.runDir}/logs/suite-${W.L}-${tag}.log (full record: ${S.run.runDir}/jobs/measure-${W.L}-${tag}/status.json).${p.suite.passed ? '' : `\nTail: ${oneLine(p.suite.tail, 600) || '(none)'}`}
-That is the gate result for this snapshot${S.auditors.length > 1 ? `, and the other ${tierProfile(S).changeReviewer}s are working on this machine now` : ''}. Don't rerun the full gate unless you have a specific reason to doubt that result, and then say why in your review. Run only the tests relevant to what you probe, and spend your time on targeted probes and mutation tests.`
+That is the gate result for this snapshot${!alone && S.auditors.length > 1 ? `, and the other ${tierProfile(S).changeReviewer}s are working on this machine now` : ''}. Don't rerun the full gate unless you have a specific reason to doubt that result, and then say why in your review. Run only the tests relevant to what you probe, and spend your time on targeted probes and mutation tests.`
 }
 
 // What the spec review settled without the user: the criteria already say it; this says why.
@@ -992,6 +993,36 @@ Write your review to ${auditPost(S, a, 'J')}.`
     + auditEvidenceBlock(S, a, W, roundTag('I'))
 }
 
+// The Factory's review of its second audit fix pass (refixReview): a fresh auditor, scoped to what
+// that pass changed and to the items it was for. Nothing is fixed after it.
+function refixReviewBody(S, a, W, items) {
+  const p = S.pos[W.L], tag = roundTag('L')
+  const item = id => {
+    const c = S.byId[id]
+    if (!c) return id === 'verify' ? '- The verification command, which failed on the version before.' : `- ${id}`
+    return c.kind === 'test' ? `- [${c.id}] a failing test, ${S.run.room}/tests/${c.id}/: ${oneLine(c.statement, 300)}` : `- [${c.id}] ${c.severity}: ${oneLine(c.statement, 300)}`
+  }
+  return `# What you are reviewing
+
+Independent auditors reviewed this change, and its author fixed what they upheld. Some of it still stood after that fix, so the author made a second, narrower fix pass, for these items only:
+${items.map(item).join('\n')}
+
+Review that second pass, not the whole change:
+- What it changed: ${p.delta && p.deltaRound === 'L' ? `${p.deltaPath} (${p.delta.files} files, +${p.delta.added}/−${p.delta.removed})` : `the difference between ${S.run.room}/${roundTag('I')}/${W.L}.diff and ${S.run.room}/${tag}/${W.L}.diff`}
+- The whole change as it now stands, as a diff against the starting commit: ${S.run.room}/${tag}/${W.L}.diff
+- The author's account of the pass: ${postPath(S, W.L, 'L')}
+- Your own checkout of the new version: ${auditCheckout(S, a, 'M')}. If it doesn't exist yet, create it with \`${S.cli} materialize --run-dir ${shp(S.run.runDir)} --seat ${W.L} --label ${tag} --name ${roundTag('M')}-${auditSlot(a)}\`. Run tests and experiments there; nobody else uses it.
+
+Check two things, and nothing else:
+1. Each item above: is it fixed in the new version? One that isn't is a finding at the item's severity, naming the item's ID.
+2. What the pass changed: defects it introduced, there or in the callers of what it touched.
+The rest of the change was reviewed before this pass; don't re-file problems in it. Severity: blocker for wrong results, lost data, a crash, a security hole or a regression on inputs the code will really see; major for a real defect on a plausible input; minor for anything else worth the author's time.
+
+No fix follows this review. Blocker and major findings go to two independent adjudicators, and one they uphold is reported to the user as a reason the change isn't ready; minor findings are reported as they are. File fact findings only, each with evidence (a file:line, or a command and the real tail of its output), and leave \`tests\` and \`probes\` empty. Finding nothing is a good outcome when it is true.${measuredGateBlock(S, W, tag, true)}
+
+Write your review to ${auditPost(S, a, 'M')}. In your output, \`summary\` is your verdict in 2-4 sentences.`
+}
+
 // ---- The Architecture tier's review of the milestone plan. Reviewers never see the debate: only
 // the task, the final design and the code (and, for the risk lens, the designs not chosen). Nothing
 // is built, so they read and don't write: the review is their output.
@@ -1065,7 +1096,13 @@ The author has since revised the plan once:
 Review only what the revision changed: problems it introduced, and revisions that don't fix what they claim to. Don't re-file findings the revision left alone, and don't widen the review to parts it didn't touch. This is the last pass and there is no further revision, so what you find here is reported to the user as it is ruled. File fact findings only, each with evidence (a file:line, or a command and the real tail of its output) and, in \`milestone\`, the milestone it is about (0 for the plan as a whole). Don't write any file: your review is your output.`
 }
 
-function auditPrompt(S, a, W, round) {
+function auditPrompt(S, a, W, round, items = []) {
+  if (round === 'M') {
+    return `You are an independent auditor, reviewing a change another AI made to complete a task. You haven't seen how it was made or anything said about it, and that is deliberate. You have no stake in it. Apart from the files named below, don't open anything under ${S.run.room}: it holds the discussion that produced the change.
+
+${taskBlock(S, 'M')}
+${refixReviewBody(S, a, W, items)}`
+  }
   if (tierProfile(S).architecture) {
     if (round === 'H') return planReviewBody(S, a, W)
     if (external(a) && !a.threadless) return `The review continues. You are still the ${a.lens} reviewer of the same plan; the task and your instructions from before still apply.\n${goalBriefBlock(S)}\n${planRereviewBody(S, a, W)}`
@@ -1131,7 +1168,7 @@ function auditFixPrompt(S, W, todo) {
 }
 
 // The Factory's second audit fix pass (auditRefix): only what still stands after the first, then a
-// neutral check of exactly those items, with no further review.
+// neutral check of exactly those items and, below Architecture, one review of what it changed.
 function auditRefixPrompt(S, W, todo) {
   const P = tierProfile(S)
   const head = external(W) && !W.threadless ? resumedPreamble(S, W, 'L')
@@ -1143,7 +1180,7 @@ Your audit fix pass is done, and these items still stand against your ${P.result
 
 ${auditFixParts(S, W, todo).join('\n\n')}
 
-Change nothing else. ${P.architecture ? `Write the revised post to ${postPath(S, W.L, 'L')}: complete, not a delta, ending with the milestone plan. Return the complete milestone list in \`milestones\`, every milestone, revised or not, with the same fields as before.` : `Work in your worktree (${W.wt}) and re-run the verification command. Write the updated final post to ${postPath(S, W.L, 'L')}: complete, not a delta.`} A neutral verifier then checks each item against your new version; no further review follows, so this pass is your last. List every item above in \`addressed\` or \`declined\`, by its ID, with evidence for each one you decline.`
+Change nothing else. ${P.architecture ? `Write the revised post to ${postPath(S, W.L, 'L')}: complete, not a delta, ending with the milestone plan. Return the complete milestone list in \`milestones\`, every milestone, revised or not, with the same fields as before.` : `Work in your worktree (${W.wt}) and re-run the verification command. Write the updated final post to ${postPath(S, W.L, 'L')}: complete, not a delta.`} ${P.architecture ? 'A neutral verifier then checks each item against your new version; no further review follows, so this pass is your last.' : 'A neutral verifier then checks each item against your new version, and a reviewer who hasn\'t seen it reviews what this pass changes. No further fix pass follows: this pass is your last.'} List every item above in \`addressed\` or \`declined\`, by its ID, with evidence for each one you decline.`
 }
 
 function versionText(S, c, Y, k) {
@@ -1153,6 +1190,10 @@ function versionText(S, c, Y, k) {
     : `${Y}'s round-${r} post (${S.run.room}/r${r}/${Y}.md)`
   if (c.kind === 'finding' && (c.round === 'H' || c.round === 'J') && tierProfile(S).architecture) {
     return c.round === 'H' ? `${Y}'s final milestone plan (${S.run.room}/${S.auditedTag}/${Y}.md)` : `${Y}'s revised milestone plan (${postPath(S, Y, 'I')})`
+  }
+  if (c.kind === 'finding' && c.round === 'M') {
+    const tag = roundTag('L')
+    return `${Y}'s final version after the second fix pass (diff ${S.run.room}/${tag}/${Y}.diff; any file: \`git -C ${S.run.repoRoot} show refs/council/${S.run.runId}/${Y}-${tag}:<path>\`)`
   }
   if (c.kind === 'finding' && (c.round === 'H' || c.round === 'J')) {
     const tag = c.round === 'H' ? S.auditedTag : roundTag('I')

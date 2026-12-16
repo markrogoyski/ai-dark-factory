@@ -173,11 +173,21 @@ function runFacts(S, o) {
     turns: { claude: claude.length, byRole: count(S.host === 'codex' ? S.turnLog : claude, t => t.role), external: S.turnLog.filter(t => t.vendor !== 'claude').length,
       ...(S.host === 'codex' ? { byVendor: count(S.turnLog, t => t.vendor) } : {}) },
     reviewFindings: count(findings, c => c.severity),
+    ...(o.audit?.refixReview ? { refixReview: refixReviewFacts(S, o.audit.refixReview) } : {}),
     fabricated: S.ledger.filter(c => c.status === 'fabricated').length,
     relayFailures: S.relayFailures.length,
     overTierHints: overTierHints(S, o),
     ...(tierProfile(S).architecture ? { milestones: (S.milestones || []).length } : {}),
   }
+}
+
+// How the review of the second audit fix pass went: its outcome (unchanged, failed or reviewed),
+// the lens that reviewed it, and its findings by severity and by the panel's ruling.
+function refixReviewFacts(S, rr) {
+  const found = rr.findings.map(id => S.byId[id]).filter(Boolean)
+  const count = (xs, key) => xs.reduce((m, x) => { const k = key(x); m[k] = (m[k] || 0) + 1; return m }, {})
+  return { outcome: rr.outcome, ...(rr.lens ? { lens: rr.lens } : {}), findings: count(found, c => c.severity),
+    rulings: count(found.filter(c => W8[c.severity] >= 2), c => c.status) }
 }
 
 // The escalations that led to this run, first to last: Simple to Feature, then Feature to Architecture.

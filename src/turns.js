@@ -155,11 +155,12 @@ const timeoutKindOf = r => r === 0 ? 'solve' : typeof r === 'number' ? 'debate' 
 // An auditor's turn: a Claude agent, or a Codex or Gemini CLI run in a checkout of the version under
 // review, which seat-run creates first (--checkout). The external thread starts fresh at the audit
 // and is resumed for the re-review. The Architecture tier's reviewers have no change to check out:
-// they read the plan and the repository, read-only, like the spec reviewers.
-function auditTurn(a, W, round) {
-  const prompt = auditPrompt(S, a, W, round)
+// they read the plan and the repository, read-only, like the spec reviewers. The review of the
+// second fix pass (round M, `items`: what that pass was for) is a fresh turn on a thread of its own.
+function auditTurn(a, W, round, items) {
+  const prompt = auditPrompt(S, a, W, round, items)
   const label = `${roundTag(round)} ${a.lens}: ${a.key}`
-  const schema = S.tier === 'architecture' ? PLAN_REVIEW_SCHEMA : historyCheck(S) ? FACTORY_AUDIT_SCHEMA : AUDIT_SCHEMA
+  const schema = S.tier === 'architecture' ? PLAN_REVIEW_SCHEMA : historyCheck(S) && round !== 'M' ? FACTORY_AUDIT_SCHEMA : AUDIT_SCHEMA
   if (a.vendor === 'claude' && !hostRuntime) return ask(prompt, { label, phase: 'Audit', schema, model: a.model, effort: a.effort }, 'auditor', a.name)
   if (S.tier === 'architecture') {
     return externalTurn({
@@ -168,11 +169,11 @@ function auditTurn(a, W, round) {
     }, prompt, schema, label, 'Audit')
   }
   return externalTurn({
-    key: `${roundTag(round)}-${auditSlot(a)}`, threadKey: `audit-${auditSlot(a)}`, configKey: `audit-${a.lens}`, fresh: round === 'H' || !!a.threadless, vendor: a.vendor, model: a.model, effort: a.effort,
+    key: `${roundTag(round)}-${auditSlot(a)}`, threadKey: round === 'M' ? `${roundTag(round)}-${auditSlot(a)}` : `audit-${auditSlot(a)}`, configKey: `audit-${a.lens}`, fresh: round === 'H' || round === 'M' || !!a.threadless, vendor: a.vendor, model: a.model, effort: a.effort,
     role: 'auditor', who: a.name, sandbox: 'workspace-write', cwd: auditCheckout(S, a, round),
     writable: [`${S.run.room}/tests`, `${S.run.room}/${roundTag(round)}`,
       ...(S.tier ? [`${S.run.runDir}/jobs`, `${S.run.runDir}/logs`] : [])], timeoutKind: 'audit',
-    checkout: `${W.L}-${round === 'H' ? S.auditedTag : roundTag('I')}`,
+    checkout: `${W.L}-${round === 'H' ? S.auditedTag : roundTag(round === 'M' ? 'L' : 'I')}`,
   }, prompt, schema, label, 'Audit')
 }
 
@@ -421,8 +422,9 @@ async function runAudit(W, o = {}) {
 
 // Factory only (/council must not change): what still stands after the audit fix pass (re-review
 // findings the panel upheld, findings the fix did not mend, failing tests) gets one more narrow pass
-// instead of ending the run blocked, then a neutral check of exactly those items. No re-review
-// follows, so the loop ends. arbiter: false keeps the single pass.
+// instead of ending the run blocked, then a neutral check of exactly those items and one review of
+// what the pass changed (refixReview). No fix follows, so the loop ends. arbiter: false keeps the
+// single pass.
 async function auditRefix(W, o, audit) {
   if (!auditRefixOn(S) || !audit.fixPass || !audit.fixResult) return
   // Only what the first pass was given or the re-review raised: audit findings, failing tests, and
@@ -433,6 +435,7 @@ async function auditRefix(W, o, audit) {
   const suite = (S.tier === 'simple' || S.tier === 'feature') && S.mode === 'implement' && S.baselineOk && p?.suite?.ran && !p.suite.passed ? (p.suite.tail || 'no output') : ''
   if (!standing.length && !failing.length && !suite) return
   const todo = { upheld: standing.filter(c => c.status === 'verified'), disputed: standing.filter(c => c.status === 'unresolved'), failing, suite, suggestions: [], needed: true }
+  const before = p?.tree?.round === 'I' ? p.tree.hash : null
   log(`audit: ${W.L} gets a second fix pass for what still stands (${[...standing, ...failing].map(c => c.id).concat(suite ? ['verify'] : []).join(', ')})`)
   const fix = await fixTurn(W, 'L', X => auditRefixPrompt(S, X, todo), o.fixSchema || SYNTH_SCHEMA)
   audit.refix = { items: [...standing, ...failing].map(c => c.id).concat(suite ? ['verify'] : []), ok: !!fix }
@@ -447,6 +450,44 @@ async function auditRefix(W, o, audit) {
   audit.lastCheck = 'L'
   audit.finalTag = roundTag('L')
   log(`audit: ${repairStoryLine(S, W, 'L', fix, 'made the second audit fix pass')}`)
+  await refixReview(W, audit, before)
+}
+
+// Factory only: one fresh auditor, from a vendor other than the fixer's where the auditors allow,
+// reviews what the second audit fix pass changed and whether the items it was for are fixed, with
+// the neutral check's gate result. Nothing more is fixed: its blocker and major findings go to the
+// panel, and one upheld leaves the run blocked; minor ones are reported. A pass that changed nothing
+// gets no review; a review that returns nothing, or a finding the panel can't rule on, leaves the
+// run incomplete. The Architecture tier's second revision isn't reviewed: it builds nothing, and
+// each milestone's own run reviews what it builds, with the plan's open findings in its args.
+async function refixReview(W, audit, before) {
+  if (tierProfile(S).architecture) return
+  if (!refixChanged(S, W.L, before)) {
+    audit.refixReview = { outcome: 'unchanged', findings: [] }
+    log(`audit: the second fix pass changed nothing, so there is nothing to review`)
+    return
+  }
+  const i = refixReviewer(S, W)
+  if (i < 0) return
+  const res = await withStandIn(S.auditors, i, `the ${S.auditors[i].lens} auditor`, x => auditTurn(x, W, 'M', audit.refix.items))
+  const a = S.auditors[i]
+  if (!res) {
+    audit.refixReview = { lens: a.lens, model: a.name, outcome: 'failed', findings: [] }
+    audit.gaps.push(`no review of the second fix pass from the ${a.lens} auditor`)
+    S.notes.push(`The ${a.lens} auditor (${a.name}) returned no review of the second fix pass.`)
+    log(`audit: the ${a.lens} auditor returned no review of the second fix pass`)
+    return
+  }
+  const { summary } = ingestAudit(S, a, 'M', W.L, res)
+  const raised = S.ledger.filter(c => c.round === 'M')
+  audit.refixReview = { lens: a.lens, model: a.name, outcome: 'reviewed', summary, findings: raised.map(c => c.id) }
+  log(`audit: ${a.lens} review of the second fix pass: ${raised.length ? raised.map(storyItem).join('; ') : 'nothing new'}`)
+  const heavy = raised.filter(c => c.kind === 'finding' && W8[c.severity] >= 2).map(c => c.id)
+  if (!heavy.length) return
+  applyPanel(S, heavy, await panelRun('M', heavy))
+  const unruled = heavy.filter(id => !S.byId[id].ruledBy)
+  if (unruled.length) audit.gaps.push(`no panel ruling on ${unruled.join(', ')}, raised in the review of the second fix pass`)
+  log(`audit: ${heavy.map(id => `${id}: ${storyRuling(S.byId[id])}`).join('; ')}`)
 }
 
 // The ballot (ballot: true): votes are cast in the same turn as the findings, before that round's

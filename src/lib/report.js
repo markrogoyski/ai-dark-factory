@@ -162,7 +162,7 @@ function auditOutcome(S, c, W, audit) {
     bits.push(c.ruledBy.startsWith('panel') ? `the panel split, so it stays a judgment call: ${oneLine(c.note, 200)}` : 'a suggestion to the author, not adjudicated')
     if (taken) bits.push(`taken: ${oneLine(taken.how, 160)}`)
   } else if (c.status === 'open') {
-    bits.push(c.round === 'J' ? 'not adjudicated (minor, raised after the last fix)' : 'not ruled on')
+    bits.push(c.round === 'J' || c.round === 'M' ? 'not adjudicated (minor, raised after the last fix)' : 'not ruled on')
   } else {
     bits.push(rulingText(c, S.host === 'codex' ? 'the independent panel' : undefined))
     if (c.fixed) bits.push(tierProfile(S).architecture ? `fixed in the ${c.fixedIn === 'L' ? 'second ' : ''}revision` : `fixed in the ${c.fixedIn === 'L' ? 'second ' : ''}audit fix pass`)
@@ -204,8 +204,16 @@ function auditSection(S, W, audit) {
   }
   if (audit.refix) {
     lines.push(`- **Second ${arch ? 'revision' : 'audit fix pass'}:** ${audit.refix.ok
-      ? `${W.L} ${arch ? 'revised the plan' : 'fixed'} again for what still stood (${audit.refix.items.join(', ')}), and a neutral verifier checked those items; no re-review followed.`
+      ? `${W.L} ${arch ? 'revised the plan' : 'fixed'} again for what still stood (${audit.refix.items.join(', ')}), and a neutral verifier checked those items${arch || !audit.refixReview ? '; no re-review followed' : ''}.`
       : `${W.L}'s turn failed, so what stood after the first pass (${audit.refix.items.join(', ')}) still stands.`}`)
+  }
+  const rr = audit.refixReview
+  if (rr) {
+    const late = rr.findings.map(id => S.byId[id])
+    lines.push(rr.outcome === 'unchanged' ? '- **Review of the second fix pass:** none needed: the pass changed nothing.'
+      : rr.outcome === 'failed' ? `- **Review of the second fix pass** (${rr.lens}, ${rr.model}): returned nothing, so the pass went unreviewed.`
+      : late.length ? `- **Review of the second fix pass** (${rr.lens}, ${rr.model}); no fix followed it:\n${late.map(c => `  - [${c.id}] ${c.severity}: ${oneLine(c.statement, 240)} → ${auditOutcome(S, c, W.L, audit)}`).join('\n')}`
+      : `- **Review of the second fix pass** (${rr.lens}, ${rr.model}): nothing new.`)
   }
   if (historyCheck(S)) {
     const owner = evidenceOwner(S)
@@ -338,6 +346,7 @@ function auditResult(S, audit) {
     items: S.ledger.filter(c => lensOf(c.author)).map(c => ({ id: c.id, lens: lensOf(c.author), round: roundTag(c.round), kind: c.kind, severity: c.severity, judgment: c.judgment,
       status: c.fixed ? 'fixed' : c.status, statement: c.statement, evidence: c.evidence, note: c.note })),
     fixPass: audit.fixPass,
+    ...(audit.refixReview ? { refixReview: audit.refixReview } : {}),
     ...(audit.cycles ? { cycles: audit.cycles, repairPolicy: audit.repairPolicy, stopReason: audit.stopReason, gaps: audit.gaps } : {}),
   } : null
 }
@@ -451,7 +460,8 @@ function auditFacts(S, audit) {
   const f = items.filter(c => c.kind === 'finding' && c.round === 'H'), t = items.filter(c => c.kind === 'test'), late = items.filter(c => c.round === 'J')
   return `${S.auditors.map(a => `${a.lens} by ${a.name}${audit.reviews[a.lens] ? '' : ' (no review)'}`).join(', ')}; ` +
     `${plural(f.length, 'finding')}${f.length ? ` (${countsOf(f, c => `${c.severity} ${c.status}`)})` : ''}, ${plural(t.length, 'test')}${t.length ? ` (${countsOf(t, c => c.status)})` : ''}; ` +
-    `${audit.fixPass ? `a fix pass, then ${plural(late.length, 're-review finding')}` : 'no fix pass'}`
+    `${audit.fixPass ? `a fix pass, then ${plural(late.length, 're-review finding')}` : 'no fix pass'}` +
+    `${audit.refix ? `; a second fix pass${!audit.refix.ok ? ' that failed' : !audit.refixReview ? '' : audit.refixReview.outcome === 'reviewed' ? `, then ${plural(audit.refixReview.findings.length, 'finding')} in its review` : audit.refixReview.outcome === 'failed' ? ', whose review returned nothing' : ' that changed nothing'}` : ''}`
 }
 
 // Who voted for what, round by round, with a ballot's votes after its round: whether votes moved,

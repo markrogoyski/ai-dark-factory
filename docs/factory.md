@@ -195,9 +195,27 @@ In the fix, feature and architecture tiers, the audit's single fix pass used to 
 on whatever still stood afterwards: a major the re-review raised and the panel upheld, or a finding
 the fix didn't mend. The factory now gives the author one more pass, for exactly those items (and
 any failing test or verification command), and the neutral verifier checks each item against the
-new version (round `L`, snapshot `refix`). No re-review follows, so the loop ends there. `/council`
+new version (round `L`, snapshot `refix`). `/council`
 keeps its single pass; `arbiter: false` (`--no-arbiter`) keeps it in the factory too, and also turns
 off [Pair's panel](pair.md#the-panel) under `strategy: "pair"`.
+
+In the fix and feature tiers, one fresh auditor then reviews that pass (round `M`, `room/refixreview/`):
+the correctness auditor, or another auditor when correctness shares a vendor with whoever made the
+pass. It reads only what the pass changed (its delta from the `final3` snapshot) and whether each
+item it was for is fixed, and it gets the neutral check's gate result for `refix` instead of
+rerunning the gate. No fix follows, so the loop still ends there:
+
+| the review | the run |
+|---|---|
+| finds nothing, or only minor findings (reported, never adjudicated) | ready, if nothing else stands |
+| finds a blocker or major (including an item not fixed after all) | the panel rules on it: upheld, the run ends blocked on it; refuted, it is reported and doesn't block; split, the run is incomplete |
+| returns nothing, or the panel can't rule | incomplete |
+| isn't run, because the pass changed nothing (an empty delta, or the same tree) | as the neutral check left it |
+
+It costs one auditor turn, and two panel turns when it finds a blocker or major. The review runs only
+where the second pass does, so `arbiter: false` turns both off. The Architecture tier's second
+revision gets no such review: it builds nothing, and each milestone's own run reviews what it
+builds, with the plan's open findings in its args.
 
 ## Architecture
 

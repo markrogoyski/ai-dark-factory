@@ -34,6 +34,25 @@ function auditRefixOn(S) {
   return !!S.factory && S.tier !== 'simple' && S.raw?.arbiter !== false
 }
 
+// Whether the second audit fix pass changed the version under review (refixReview): false only
+// when the neutral check measured its snapshot as the same as the first pass's (no file in its
+// delta, or the same tree, `before`), so a pass whose snapshot went unmeasured counts as a change.
+function refixChanged(S, L, before) {
+  const p = S.pos[L]
+  if (!p || p.snapTag !== roundTag('L')) return true
+  if (p.delta && p.deltaRound === 'L' && !p.delta.files) return false
+  return !(before && p.tree && p.tree.hash === before)
+}
+
+// Who reviews the second audit fix pass: the correctness auditor, unless it shares a vendor with
+// whoever made the pass (the author, or its fix stand-in) and another auditor doesn't. An index
+// into S.auditors, -1 when there are none.
+function refixReviewer(S, W) {
+  const fixer = (S.fixStandIns[W.L] || W).vendor
+  const ranked = [...S.auditors.keys()].sort((i, j) => (S.auditors[j].lens === 'correctness') - (S.auditors[i].lens === 'correctness'))
+  return ranked.find(i => S.auditors[i].vendor !== fixer) ?? ranked[0] ?? -1
+}
+
 // The state of one run: the config (parseConfig) plus everything that changes as the run goes.
 // Created once at boot; the functions below and in the other lib/ files read and update it.
 function newState(config) {
@@ -200,9 +219,10 @@ function crossVendorText(S) {
 }
 
 // Round tags: 0..3 are rounds; 'F' the final version; 'G' the fix pass; 'ratify' the reviews;
-// 'H' the audit, 'I' the audit fix pass, 'J' the auditors' re-review of that fix; and in the
-// factory's Feature tier, 'K1', 'K2', … the build's increments.
-const AUDIT_TAGS = { H: 'audit', I: 'final3', J: 'reaudit', L: 'refix' }
+// 'H' the audit, 'I' the audit fix pass, 'J' the auditors' re-review of that fix; in the factory,
+// 'L' the second audit fix pass and 'M' the review of it; and in the factory's Feature tier, 'K1',
+// 'K2', … the build's increments.
+const AUDIT_TAGS = { H: 'audit', I: 'final3', J: 'reaudit', L: 'refix', M: 'refixreview' }
 const roundTag = r => typeof r === 'number' ? `r${r}` : r === 'F' ? 'final' : r === 'G' ? 'final2' : AUDIT_TAGS[r] || (buildStep(r) ? `inc${buildStep(r)}` : r)
 
 const ballotOf = r => { const m = typeof r === 'string' && r.match(/^b(\d+)$/); return m ? Number(m[1]) : null }
@@ -262,6 +282,9 @@ function describe(S, c) {
   const lens = lensOf(c.author)
   if (lens && c.kind === 'finding' && S.tier === 'architecture') {
     return `${c.round === 'J' ? 're-review' : 'review'} finding by the ${lens} reviewer against ${c.target}'s ${c.round === 'J' ? 'revised ' : ''}milestone plan, severity ${c.severity}${c.judgment ? ', judgment' : ''}`
+  }
+  if (lens && c.kind === 'finding' && c.round === 'M') {
+    return `finding by the ${lens} auditor's review of the second fix pass, against ${c.target}'s final version after that pass, severity ${c.severity}${c.judgment ? ', judgment' : ''}`
   }
   if (lens && c.kind === 'finding') {
     return `${c.round === 'J' ? 're-review' : 'audit'} finding by the ${lens} auditor against ${c.target}'s ${c.round === 'J' ? 'fixed ' : ''}final version, severity ${c.severity}${c.judgment ? ', judgment' : ''}`
