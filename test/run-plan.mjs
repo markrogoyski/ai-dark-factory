@@ -49,7 +49,8 @@ function fixture(t, input = plan([task('one'), task('two', ['one'])])) {
     mkdirSync(join(run.runDir, 'room/final'), { recursive: true })
     writeFileSync(join(run.runDir, 'room/final/A.md'), `Implemented ${item.id}. Preserve existing behavior.\n`)
     const m = plumbing('measure', '--run-dir', run.runDir, '--seat', 'A', '--label', 'final', '--max-wait', '5')
-    return { status: 'done', mode: 'implement', runDir: run.runDir, final: { readiness: ready, snapshotRef: m.snapshot.ref, snapshotTree: m.snapshot.tree,
+    // The runner's --output file holds the full result, the only kind verify-delivery takes.
+    return { artifactType: 'dark-factory-result', artifactVersion: 1, status: 'done', mode: 'implement', runDir: run.runDir, final: { readiness: ready, snapshotRef: m.snapshot.ref, snapshotTree: m.snapshot.tree,
       post: join(run.runDir, 'room/final/A.md'), summary: `Implemented ${item.id}` }, delivery: { status: 'pending' }, metrics: { turns: 3 } }
   }
   const options = { cwd: repo, workflow: 'run-plan', args: { planFile: file } }

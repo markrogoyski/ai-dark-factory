@@ -4,11 +4,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { simulate } from './fixtures/simulate.mjs'
+import { briefResult } from '../plugins/dark-factory/lib/codex-runner.mjs'
 
 const CLI = fileURLToPath(new URL('../plugins/dark-factory/bin/dark-factory', import.meta.url))
 const GATE = 'node tests/changed.cjs && node tests/preserved.cjs'
@@ -116,4 +117,44 @@ test('the advisory Ensemble result itself is not a delivery result', async t => 
   writeFileSync(file, JSON.stringify(result))
   assert.equal(cli(f.repo, 'apply', '--run-dir', f.run.runDir, '--result', file).code, 1)
   assert.equal(git(f.repo, 'status', '--porcelain', '--untracked-files=no'), '')
+})
+
+// A held Pair run: its implementation retro's challenger showed a defect, and with no panel it
+// stands. The compact --brief result a transport relays is not the delivery result: apply and
+// verify-delivery refuse it, pointing at the full result, which they refuse as held.
+test('the compact --brief result of a held Pair run is refused by apply and verify-delivery', async t => {
+  const f = fixture(t)
+  const strip = (v, r) => { for (const k of Object.keys(v)) if (!(k in r.schema.properties)) delete v[k] }
+  const modify = (v, r) => {
+    if (r.label === 'pair-rethink') { strip(v, r); Object.assign(v, { summary: 'It holds.', recommendation: 'keep' }) }
+    if (r.label === 'review rethink') {
+      strip(v, r)
+      Object.assign(v, { summary: 'One defect.', recommendation: 'keep', defects: [{ defect: 'The empty input returns the wrong result.', evidence: 'probe-empty.cjs prints 1' }] })
+    }
+  }
+  const { result } = await simulate('pair', { rethink: true, arbiter: false }, { setup: f.setup, measure: f.measure, modify })
+  assert.equal(result.final.readiness.state, 'ready', JSON.stringify(result.final.readiness))
+  assert.equal(result.final.deliveryHold.status, 'held', JSON.stringify(result.final.deliveryHold))
+  const hostRunDir = join(f.dir, 'host')
+  mkdirSync(hostRunDir)
+  writeFileSync(join(hostRunDir, 'result.json'), JSON.stringify({ ...result, hostRunDir }))
+  const compact = briefResult({ ...result, hostRunDir })
+  assert.equal(compact.resultFile, join(hostRunDir, 'result.json'))
+  assert.deepEqual(compact.final.deliveryHold, result.final.deliveryHold, 'the compact result shows the hold')
+  const file = join(f.dir, 'brief.json')
+  writeFileSync(file, JSON.stringify(compact))
+  const applied = cli(f.repo, 'apply', '--run-dir', f.run.runDir, '--result', file)
+  assert.equal(applied.code, 1, JSON.stringify(applied.out))
+  assert.ok(applied.out.error.includes(compact.resultFile), applied.out.error)
+  assert.equal(readFileSync(join(f.repo, 'value'), 'utf8'), 'broken\n')
+  assert.equal(git(f.repo, 'status', '--porcelain', '--untracked-files=no'), '')
+  put(f.repo, 'value', 'fixed\n')
+  const verified = cli(f.repo, 'verify-delivery', '--run-dir', f.run.runDir, '--result', file, '--max-wait', '30')
+  assert.equal(verified.code, 1, JSON.stringify(verified.out))
+  assert.ok(verified.out.error.includes(compact.resultFile), verified.out.error)
+  assert.ok(!existsSync(join(f.run.runDir, 'delivery.json')), 'nothing is recorded as delivered')
+  // The full result it points at is refused as held.
+  const held = cli(f.repo, 'verify-delivery', '--run-dir', f.run.runDir, '--result', compact.resultFile, '--max-wait', '30')
+  assert.equal(held.code, 1)
+  assert.match(held.out.error, /delivery is held \(final\.deliveryHold\)/)
 })

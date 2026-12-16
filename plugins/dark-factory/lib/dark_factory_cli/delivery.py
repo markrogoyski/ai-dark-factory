@@ -174,12 +174,22 @@ def run_delivery_job(jd, spec):
 
 def load_result(run, path):
     """The full result from a saved file, RUN/result.json, or a native workflow's task output,
-    which wraps the result under "result"."""
+    which wraps the result under "result". Only a full result (dark-factory-result v1) is taken:
+    a summary, the runner's compact --brief result (which may leave out what holds delivery) or
+    anything unmarked is refused."""
     report = json.loads(read(path or os.path.join(run['runDir'], 'result.json')))
     if isinstance(report, dict) and report.get('artifactType') is None and isinstance(report.get('result'), dict):
         report = report['result']
-    if not isinstance(report, dict) or report.get('artifactType') == 'dark-factory-summary':
+    kind = report.get('artifactType') if isinstance(report, dict) else None
+    if kind == 'dark-factory-summary':
         raise CouncilError('delivery requires the full result; summary.json is informational only')
+    if kind == 'dark-factory-compact-result':
+        full = report.get('resultFile')
+        raise CouncilError('delivery requires the full result; this is the compact --brief result. Pass its resultFile' +
+                           (f' ({full})' if isinstance(full, str) and full else '') + ' as --result')
+    if kind != 'dark-factory-result' or report.get('artifactVersion') != 1:
+        raise CouncilError('delivery requires a full dark-factory-result v1 (artifactType "dark-factory-result"); '
+                           'summary.json and the compact --brief result are informational only')
     if os.path.realpath(report.get('runDir', '')) != os.path.realpath(run['runDir']):
         raise CouncilError('result belongs to a different run')
     return report
@@ -248,8 +258,6 @@ def checkout_matches_setup(run, action):
 def cmd_apply(a):
     run = load_run(a.run_dir)
     report = load_result(run, a.result)
-    if report.get('artifactType') != 'dark-factory-result' or report.get('artifactVersion') != 1:
-        raise CouncilError('apply requires a full dark-factory-result v1; summary.json is informational only')
     final, repo = report.get('final', {}), run['repoRoot']
     accept = bool(getattr(a, 'accept_held', False))
     ref = delivery_snapshot(run, final, accept_held=accept)

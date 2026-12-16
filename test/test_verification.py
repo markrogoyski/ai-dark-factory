@@ -661,6 +661,33 @@ class Verification(TmpDirCase):
         self.assertEqual(council.read(os.path.join(self.repo, 'value')), 'broken\n')
         self.assertFalse(self.git('diff', '--cached'))
 
+    def test_delivery_helpers_refuse_the_compact_brief_result_and_name_its_result_file(self):
+        # The runner's --brief result leaves out most of final; a held result must not pass as clear.
+        report = self.report()
+        compact = json.loads(council.read(report))
+        compact.update({'artifactType': 'dark-factory-compact-result', 'resultFile': report})
+        brief = os.path.join(self.rd, 'brief.json')
+        council.write_json(brief, compact)
+        for command in ('apply', 'verify-delivery'):
+            rejected = self.cli(command, '--run-dir', self.rd, '--result', brief, error=True)
+            self.assertIn('compact --brief result', rejected['error'])
+            self.assertIn(report, rejected['error'])
+        self.assertEqual(council.read(os.path.join(self.repo, 'value')), 'broken\n')
+        self.assertFalse(self.git('diff', '--cached'))
+
+    def test_delivery_helpers_refuse_a_result_without_the_full_result_marker(self):
+        report = self.report()
+        full = json.loads(council.read(report))
+        for marker in ({'artifactType': None}, {'artifactVersion': 2}, {'artifactType': 'dark-factory-other'}):
+            value = {**full, **marker}
+            if value['artifactType'] is None:
+                del value['artifactType']
+            council.write_json(report, value)
+            for command in ('apply', 'verify-delivery'):
+                rejected = self.cli(command, '--run-dir', self.rd, '--result', report, error=True)
+                self.assertIn('full dark-factory-result v1', rejected['error'])
+        self.assertEqual(council.read(os.path.join(self.repo, 'value')), 'broken\n')
+
     def test_apply_refuses_dirty_checkout_and_untracked_collisions_before_mutation(self):
         council.write(os.path.join(self.wt, 'new.txt'), 'reviewed')
         self.report()

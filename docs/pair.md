@@ -531,8 +531,10 @@ standalone runner instead of the native path, which is the default. One Sonnet t
 writes the arguments to a file, runs `dark-factory-codex --workflow pair --brief --args-file FILE
 [--cwd REPO]` in the background outside the Bash sandbox, waits for its exit-code file, and returns
 the compact `--brief` result: status, stage, readiness, findings, notes, metrics,
-`forTheOrchestrator` (including showing the retro) and `hostRunDir`. `resultFile` names the full
-`result.json`, too large for an agent to relay.
+`forTheOrchestrator` (including showing the retro), `final.deliveryHold` and `hostRunDir`.
+`resultFile` names the full `result.json`, too large for an agent to relay. The compact result
+has its own `artifactType` (`dark-factory-compact-result`) and is never a delivery result: pass
+`resultFile` (or omit `--result`) to `apply` and `verify-delivery`, which refuse the compact one.
 
 - No per-turn relays or measurement transports. The Claude author resumes its CLI session between
   turns, and the result records exact `elapsedMs` and a checkpoint.

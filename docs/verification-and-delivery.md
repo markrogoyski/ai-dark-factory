@@ -242,6 +242,11 @@ Factory and Pair results include a compact `summary` and, when saved, `summaryFi
   `hostRunDir/result.json` hold the full result. Native runs return the summary inline, with no
   extra model turn.
 - Full results have `artifactType: "dark-factory-result"` and `artifactVersion: 1`; summaries have
-  `artifactType: "dark-factory-summary"`.
+  `artifactType: "dark-factory-summary"`, and the runner's compact `--brief` result (what
+  `runtime: "cli"` relays) has `artifactType: "dark-factory-compact-result"`.
 - Summaries show readiness, open findings, snapshot identity and evidence paths, not the
   conversation. They are informational and can't be passed to delivery helpers.
+- `apply` and `verify-delivery` take only a full result (`dark-factory-result` v1, or a native
+  workflow task output wrapping one). They refuse a summary, a compact `--brief` result (naming
+  its `resultFile`, the full result to pass instead) and anything unmarked: a compact result
+  keeps `final.deliveryHold` for you to read, but leaves out the rest of what delivery checks.
