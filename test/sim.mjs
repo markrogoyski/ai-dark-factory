@@ -2643,7 +2643,7 @@ async function scenarioFactoryArchitecture() {
       case 'solve': return designSolve(role.L)
       case 'check': return check(prompt, () => 'verified', id => role.tag === 'final3' && id === 'XG1' ? 'yes' : 'no', undefined, role.tag === 'final3' ? ALL_MET : {})
       case 'debate': return debate(role.L, 'A', role.L === 'B' ? { findings: [{ target: 'A', severity: 'minor', kind: 'fact', statement: 'A never says where the cursor lives', evidence: 'room/r0/A.md' }] } : {})
-      case 'synth': return { ...synth(), summary: 'final design', adopted: [{ from: 'C', idea: 'keep the cursor behind the Storage interface' }], milestones: MILESTONES }
+      case 'synth': return { ...synth(), summary: 'final design', adopted: [{ from: 'C', idea: 'keep the cursor behind the Storage interface' }], milestones: [...MILESTONES, { title: 'Placeholder', task: ' ', criteria: ['x'] }] }
       case 'audit': return role.tag === 'grounding'
         ? { summary: 'Milestone 2 relies on a hook that is not there.', findings: [{ severity: 'major', kind: 'fact', statement: 'SyncClient::pull has no page callback to resume from; milestone 2 must add one', evidence: 'src/SyncClient.php:88-120', milestone: 2 }] }
         : role.tag === 'risk'
@@ -2697,6 +2697,7 @@ async function scenarioFactoryArchitecture() {
   // The milestones: made safe, revised, and ready to run.
   assert.deepEqual(result.milestones.map(m => [m.n, m.title, m.tier, m.after]), [[1, 'Cursor store', 'simple', []], [2, 'Resumable pull', 'feature', [1]], [3, 'Backfill', 'feature', [2]]])
   assert.ok(result.milestones[1].task.startsWith('Add a page callback'), 'the revision\'s milestones replace the first ones')
+  assert.ok(result.notes.includes(`${result.design.author}'s milestone plan listed 1 milestone with no task, left out of the plan with any dependency on it.`), result.notes.join('\n'))
   const a2 = result.milestones[1].args
   assert.deepEqual([a2.tier, a2.tierConfirmed, a2.noSplit, a2.plan], ['feature', true, true, [`/tmp/proj/.council/test-farch/room/final3/${W}.md`]])
   assert.ok(a2.task.includes('This is milestone 2 of 3 of a larger piece of work: Make the sync resumable') && a2.task.includes('it builds on milestone 1, already done') &&

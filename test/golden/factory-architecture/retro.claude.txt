@@ -27,7 +27,7 @@ Return up to 3 things that worked and should be kept, and 3 to 5 changes, the mo
 1. **<change>** <why>. Evidence: <evidence>. Where: <where>.
 ```
 Don't copy the process notes or run facts into it; the next command attaches them exactly.
-2. Run this with the Bash tool, exactly as written: dark-factory retro --run-dir '/tmp/proj/.council/test-farch' --expect 3582-e97a769f
+2. Run this with the Bash tool, exactly as written: dark-factory retro --run-dir '/tmp/proj/.council/test-farch' --expect 3680-4ca762e5
    The last line it prints is JSON. "ok": set saved to its "path". "sandboxed": run the same command again with the sandbox disabled (dangerouslyDisableSandbox: true). "error", or "sandboxed" again: set saved to "" and error to what it printed.
 
 # The report
@@ -97,9 +97,13 @@ Reviewers who never saw the debate reviewed the milestone plan, each through one
 - **Revision:** A revised the plan for what was upheld, and it was checked again.
 - **Re-review of the revision** (grounding, sequencing, risk): nothing new.
 
+### Problems during the run
+
+- A's milestone plan listed 1 milestone with no task, left out of the plan with any dependency on it.
+
 # Process notes and run facts
 
-=====BEGIN PAYLOAD 3582-e97a769f=====
+=====BEGIN PAYLOAD 3680-4ca762e5=====
 ## Process notes
 
 - None: no turn reported anything in its way.
@@ -120,7 +124,8 @@ Reviewers who never saw the debate reviewed the milestone plan, each through one
 - Spec review: coverage by Codex Astra, intent by Claude Opus; 0 findings; criteria unchanged.
 - Audit: grounding by Codex Astra, sequencing by Claude Opus, risk by Gemini Hydrogen; 2 findings (major verified 1, minor judgment 1), 0 tests; a fix pass, then 0 re-review findings.
 - Final readiness: ready: the final version was checked and nothing known stands against it.
-- Problems during the run: none.
+- Problems during the run:
+  - A's milestone plan listed 1 milestone with no task, left out of the plan with any dependency on it.
 
 ## Run facts (data)
 
@@ -221,4 +226,4 @@ Reviewers who never saw the debate reviewed the milestone plan, each through one
   "milestones": 3
 }
 ```
-=====END PAYLOAD 3582-e97a769f=====
+=====END PAYLOAD 3680-4ca762e5=====

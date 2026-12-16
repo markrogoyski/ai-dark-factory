@@ -19,6 +19,7 @@ async function architectureRun() {
   const plan = await synthesize(W, outcome, ARCH_SYNTH_SCHEMA)
   if (!plan) return failure(S, 'failed', `${W.L}, the author of the chosen design, wrote no milestone plan`, { seats: reveal(S), design: S.pos[W.L].post })
   S.milestones = planMilestones(plan.milestones)
+  noteTaskless(W, plan.milestones)
   log(`architecture: ${W.L}'s design, in ${plural(S.milestones.length, 'milestone')}: ${S.milestones.map(m => `${m.n} ${m.tier}`).join(', ') || 'none'}`)
 
   // ---- The review of the plan, and one revision
@@ -27,6 +28,7 @@ async function architectureRun() {
   const audit = await runAudit(W, { fixSchema: ARCH_SYNTH_SCHEMA })
   if (audit.fixResult) {
     const revised = planMilestones(audit.fixResult.milestones)
+    noteTaskless(W, audit.fixResult.milestones)
     if (revised.length) S.milestones = revised
     else S.notes.push(`${W.L}'s revision listed no milestones; the plan keeps the ones it had.`)
   }
@@ -38,6 +40,12 @@ async function architectureRun() {
   if (S.retro) phase('Retro')
   const retro = await runRetro({ outcome, W, endorsements: [], fixPass: false, ready, audit, reportMd: report.markdown })
   return architectureResult(S, { outcome, W, rows: decisionRows, table: decisionTable, ready, audit, report, retro, runPlan })
+}
+
+// A milestone listed with no task has nothing to run, so the plan leaves it out: said in the report.
+function noteTaskless(W, list) {
+  const n = taskless(list)
+  if (n) S.notes.push(`${W.L}'s milestone plan listed ${plural(n, 'milestone')} with no task, left out of the plan with any dependency on it.`)
 }
 
 // The milestone plan as a run-plan plan file, saved beside the design when run-plan would accept

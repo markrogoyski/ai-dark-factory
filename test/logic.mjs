@@ -1727,7 +1727,7 @@ describe('the Architecture tier', () => {
     assert.deepEqual(['XG2: no hook', '[XS1] order', 'XK3'].map(L.idOf), ['XG2', 'XS1', 'XK3'])
   })
 
-  test('planMilestones: a task each, earlier-only dependencies, simple or feature, at most eight', () => {
+  test('planMilestones: a task each, earlier-only dependencies, simple or feature, the text kept whole', () => {
     const L = loadLib()
     const ms = L.planMilestones([{ title: '', task: 'one', criteria: ['a', '', 'b'], after: [1, 0], tier: 'simple', working: 'w' }, null, { title: 'x', task: ' ' },
       { title: 'Two', task: 'two', criteria: 'not a list', after: [1, 1, 2, 5, 'x'], tier: 'architecture' }])
@@ -1735,7 +1735,12 @@ describe('the Architecture tier', () => {
       { n: 1, title: 'Milestone 1', task: 'one', criteria: ['a', 'b'], after: [], tier: 'simple', working: 'w' },
       { n: 2, title: 'Two', task: 'two', criteria: [], after: [1], tier: 'feature', working: '' },
     ])
-    assert.equal(L.planMilestones(Array.from({ length: 11 }, (_, i) => ({ task: `t${i}` }))).length, L.MAX_MILESTONES)
+    assert.equal(L.planMilestones(Array.from({ length: 11 }, (_, i) => ({ task: `t${i}` }))).length, 11, 'none is dropped past MAX_MILESTONES')
+    assert.equal(L.taskless([{ task: 'one' }, null, { task: ' ' }]), 2)
+    // A milestone left out for having no task: the ones after it keep the dependencies the author numbered.
+    assert.deepEqual(L.planMilestones([{ task: 'a' }, { task: '' }, { task: 'c', after: [1, 2] }, { task: 'd', after: [3] }]).map(m => [m.n, m.task, m.after]),
+      [[1, 'a', []], [2, 'c', [1]], [3, 'd', [2]]])
+    assert.equal(L.planMilestones([{ task: 'a', title: '  A\n  title  ' }])[0].title, 'A title')
     assert.deepEqual(L.planMilestones(undefined), [])
   })
 
@@ -1861,6 +1866,50 @@ describe('the Architecture tier', () => {
     // No milestones: nothing to export or say.
     S.milestones = []
     assert.equal(L.runPlanLine(S, L.runPlanExport(L.milestoneRunPlan(S, W), false, '')), '')
+  })
+
+  test('milestone args and the run-plan export carry every requirement complete: long criteria, many criteria, the task and the user\'s criteria', () => {
+    const { L, S } = archState()
+    const W = S.seats[0]
+    S.verify = 'make test'
+    const long = (head, tail) => `${head} ${'x'.repeat(560)} ${tail}`
+    S.task = long('Make the sync resumable.', 'It must never fetch a page twice.')
+    S.factory.args = { task: S.task, criteria: [long('No page is fetched twice', 'even after a crash in the middle of a page.')] }
+    const multi = 'The cursor survives a restart:\n  run `make resume-test` and see it pass.'
+    const criteria = [long('Round-trips a cursor', 'including the zero cursor.'), multi, ...Array.from({ length: 8 }, (_, i) => `criterion ${i + 3}`)]
+    S.milestones = L.planMilestones([
+      { title: 'Store', task: long('Add a cursor store.', 'Keep the old table.'), criteria: criteria.map(c => `  ${c} `), after: [], tier: 'feature', working: long('Cursors are saved', 'and read back.') },
+      { title: 'Resume', task: 'Resume from the cursor.', criteria: [], after: [1], tier: 'feature', working: long('An interrupted sync resumes', 'from its last page.') },
+    ])
+    const statement = long('Resume needs the store\'s read path', 'so add it to milestone 1.')
+    Object.assign(L.addClaim(S, { id: 'XS1', round: 'H', author: 'XS', kind: 'finding', target: 'A', severity: 'major', statement, evidence: 'final/A.md' }), { status: 'verified', milestone: 1 })
+    const [m1, m2] = S.milestones
+    assert.deepEqual([m1.criteria, m1.task, m1.working], [criteria, long('Add a cursor store.', 'Keep the old table.'), long('Cursors are saved', 'and read back.')], 'the normalized milestone keeps the text whole')
+    const args = L.milestoneArgs(S, m1, '/r/room/final/A.md', L.milestoneFindings(S, 'A', 1))
+    for (const c of [S.task, m1.task, statement, ...criteria.filter(c => c !== multi)]) assert.ok(args.task.includes(c), `the milestone's own run gets it whole: ${c.slice(0, 40)}`)
+    assert.ok(args.task.includes('- The cursor survives a restart:\n    run `make resume-test` and see it pass.') && !args.task.includes('[…]'), args.task)
+    const x = L.milestoneRunPlan(S, W)
+    assert.equal(x.error, '')
+    assert.deepEqual(x.plan.tasks.map(t => t.criteria), [criteria, [m2.working]])
+    assert.ok(x.plan.tasks[0].task.includes(S.task) && x.plan.tasks[0].task.includes(statement) && !x.plan.tasks[0].task.includes('[…]'))
+    assert.deepEqual(x.plan.acceptance.criteria, [`Together the milestones deliver the work the plan was made for, as the design /r/room/final/A.md describes: ${S.task}`, S.factory.args.criteria[0]])
+    assert.deepEqual(L.runPlanDefinition(x.plan).tasks[0].criteria, criteria, 'run-plan takes them as they are')
+    // The report still shortens them for reading.
+    assert.ok(L.milestoneLine(S, m1, 'A').includes('[…]'))
+  })
+
+  test('planMilestones: a plan longer than asked for keeps every milestone, and the report says so', () => {
+    const { L, S } = archState()
+    const W = S.seats[0]
+    S.verify = 'make test'
+    S.milestones = L.planMilestones(Array.from({ length: L.MAX_MILESTONES + 2 }, (_, i) => ({ title: `M${i + 1}`, task: `t${i + 1}`, criteria: [`c${i + 1}`], after: i ? [i] : [], tier: 'simple', working: '' })))
+    assert.equal(S.milestones.length, L.MAX_MILESTONES + 2)
+    const x = L.milestoneRunPlan(S, W)
+    assert.deepEqual([x.error, x.plan.tasks.length, x.plan.tasks.at(-1).after], ['', L.MAX_MILESTONES + 2, [`m${L.MAX_MILESTONES + 1}`]])
+    const outcome = { kind: 'consensus', W: 'A', voters: ['A', 'B', 'C'], via: 'votes', round: 1 }
+    const audit = { ran: true, checked: true, reviews: {}, fixPass: false, gaps: [], addressed: [], rereviews: {} }
+    const md = L.architectureReport(S, { outcome, W, rows: L.rankPositions(S), ready: L.readiness(S, 'A', 'F', [], []), audit, runPlan: L.runPlanExport(x, true, '') }).markdown
+    assert.ok(md.includes(`- **${L.MAX_MILESTONES + 2} milestones** (more than the ${L.MAX_MILESTONES} the plan was asked for; none was left out), each to be built by a factory run of its own:`), md)
   })
 
   test('run-plan options: tierConfirmed and noSplit are true or false, for Factory tasks only', () => {

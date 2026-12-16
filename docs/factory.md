@@ -215,7 +215,9 @@ It builds nothing: it hands back milestones, each ready to be a factory run of i
 4. **Milestone plan.** The chosen design's author merges in the best of the others (credited) and
    lists at most 8 milestones, each with a title, a self-contained task, draft criteria, the
    earlier milestones it builds on, a tier (simple or feature), and what works once it lands.
-   There is no ratification; the review checks the plan.
+   A plan that lists more keeps every milestone, and the report says so. Tasks, criteria and the
+   run's own task and criteria reach each milestone's `args` and the run-plan export whole; only
+   the report shortens them. There is no ratification; the review checks the plan.
 5. **Review** by reviewers who never saw the debate:
 
    | lens | model | IDs | question |

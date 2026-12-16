@@ -4685,19 +4685,33 @@ function runPlanReport(S) {
 // result. Pure, like the rest of lib/; the flow is src/architecture.js, and the rules every tier
 // shares are in tiers.js.
 
-// The milestones the final plan lists, made safe: at most MAX_MILESTONES, each with a task, and
-// each building only on milestones before it. A tier other than simple is feature: a milestone
-// is new work, and one too big for a feature build is the sequencing review's to catch.
+// The milestones the final plan lists, made safe: each with a task, and each building only on
+// milestones before it. A tier other than simple is feature: a milestone is new work, and one too
+// big for a feature build is the sequencing review's to catch. The text is kept whole (trimmed):
+// task, criteria and what works become requirements of the milestone's own run and of the run-plan
+// export, so only the report shortens them. A plan longer than MAX_MILESTONES keeps every milestone,
+// and the report says so. A milestone with no task is left out (there is nothing to run), and
+// dependencies keep pointing at the milestones the author numbered.
 function planMilestones(list) {
-  const raw = (Array.isArray(list) ? list : []).filter(m => m && String(m.task || '').trim()).slice(0, MAX_MILESTONES)
-  return raw.map((m, k) => ({
-    n: k + 1, title: oneLine(m.title, 120) || `Milestone ${k + 1}`, task: String(m.task).trim(),
-    criteria: (Array.isArray(m.criteria) ? m.criteria : []).map(c => oneLine(c, 400)).filter(Boolean).slice(0, 8),
-    after: [...new Set((Array.isArray(m.after) ? m.after : []).filter(x => Number.isInteger(x) && x >= 1 && x <= k))],
+  const all = Array.isArray(list) ? list : []
+  const kept = all.map((m, i) => [m, i + 1]).filter(([m]) => m && String(m.task || '').trim())
+  const number = new Map(kept.map(([, i], k) => [i, k + 1]))
+  return kept.map(([m], k) => ({
+    n: k + 1, title: String(m.title ?? '').replace(/\s+/g, ' ').trim() || `Milestone ${k + 1}`, task: String(m.task).trim(),
+    criteria: (Array.isArray(m.criteria) ? m.criteria : []).map(c => String(c ?? '').trim()).filter(Boolean),
+    after: [...new Set((Array.isArray(m.after) ? m.after : []).map(x => number.get(x)).filter(x => x && x <= k))],
     tier: m.tier === 'simple' ? 'simple' : 'feature',
-    working: oneLine(m.working, 400),
+    working: String(m.working ?? '').trim(),
   }))
 }
+
+// How many milestones the author listed that planMilestones left out for having no task.
+function taskless(list) {
+  return (Array.isArray(list) ? list : []).filter(m => !(m && String(m.task || '').trim())).length
+}
+
+// One item of a list in a task's text, whole: a line that continues is indented under its dash.
+const listItem = t => `- ${String(t).trim().replace(/\n/g, '\n  ')}`
 
 // Review findings that still stand against milestone n of L's plan.
 function milestoneFindings(S, L, n) {
@@ -4709,11 +4723,11 @@ function milestoneFindings(S, L, n) {
 // setup writes them. A run-plan task carries them as its criteria instead.
 function milestoneTask(S, m, design, findings, criteria) {
   const lines = [m.task, '',
-    `This is milestone ${m.n} of ${S.milestones.length} of a larger piece of work: ${oneLine(S.task, 300)}`,
+    `This is milestone ${m.n} of ${S.milestones.length} of a larger piece of work: ${String(S.task ?? '').trim()}`,
     `Its design is the reference document ${design}. Build this milestone only${m.after.length ? `; it builds on ${m.after.length === 1 ? 'milestone' : 'milestones'} ${listText(m.after.map(String))}, already done` : ''}.` +
       (m.working ? ` Once it lands: ${sentence(m.working)}` : '')]
-  if (criteria && m.criteria.length) lines.push('', 'Draft acceptance criteria from the plan, to check against the code as it now is:', ...m.criteria.map(c => `- ${c}`))
-  if (findings.length) lines.push('', 'Findings from the review of the plan that still stand against this milestone:', ...findings.map(c => `- ${oneLine(c.statement, 400)}`))
+  if (criteria && m.criteria.length) lines.push('', 'Draft acceptance criteria from the plan, to check against the code as it now is:', ...m.criteria.map(listItem))
+  if (findings.length) lines.push('', 'Findings from the review of the plan that still stand against this milestone:', ...findings.map(c => listItem(c.statement)))
   return lines.join('\n')
 }
 
@@ -4748,7 +4762,7 @@ function milestoneRunPlan(S, W) {
   const options = Object.fromEntries(Object.entries(milestoneOptions(S)).filter(([k]) => RUN_PLAN_OPTIONS.includes(k)))
   const original = S.factory && S.factory.args || S.raw
   // The user's own criteria describe the change when the change was asked for; otherwise they are the design's.
-  const supplied = changeAsked(S) && Array.isArray(original.criteria) ? original.criteria.map(c => oneLine(c, 400)).filter(Boolean) : []
+  const supplied = changeAsked(S) && Array.isArray(original.criteria) ? original.criteria.map(c => String(c ?? '').trim()).filter(Boolean) : []
   const plan = {
     version: 1, id,
     defaults: { ...options, plan: [design, ...S.plan] },
@@ -4759,7 +4773,7 @@ function milestoneRunPlan(S, W) {
     })),
     acceptance: {
       verify: S.verify,
-      criteria: [`Together the milestones deliver the work the plan was made for, as the design ${design} describes: ${oneLine(S.task, 400)}`, ...supplied],
+      criteria: [`Together the milestones deliver the work the plan was made for, as the design ${design} describes: ${String(S.task ?? '').trim()}`, ...supplied],
     },
   }
   let error = ''
@@ -4843,7 +4857,7 @@ function archFacts(S, o) {
 
 function milestoneLine(S, m, L) {
   const open = milestoneFindings(S, L, m.n)
-  return `${m.n}. **${m.title}** (${m.tier}${m.after.length ? `, after ${m.after.join(', ')}` : ''}): ${sentence(oneLine(m.task, 300))}` +
+  return `${m.n}. **${oneLine(m.title, 120)}** (${m.tier}${m.after.length ? `, after ${m.after.join(', ')}` : ''}): ${sentence(oneLine(m.task, 300))}` +
     (m.working ? ` Once it lands: ${sentence(oneLine(m.working, 200))}` : '') +
     ` Draft criteria: ${m.criteria.length ? m.criteria.map(c => oneLine(c, 140)).join('; ') : 'none'}.` +
     (open.length ? ` Still open: ${open.map(c => `[${c.id}] ${oneLine(c.statement, 160)}`).join('; ')}.` : '')
@@ -4858,7 +4872,8 @@ function architectureReport(S, o) {
   const merged = S.adoptions.filter(a => a.by === W.L && a.round === 'F')
   const plan = [`- **The final design:** ${S.pos[W.L].post}${audit.fixPass ? ', as revised after the review' : ''}.`]
   if (merged.length) plan.push(`- **Merged from the other designs:** ${merged.map(a => `${who(S, a.from)}: ${oneLine(a.idea, 160)}`).join('; ')}`)
-  plan.push(ms.length ? `- **${plural(ms.length, 'milestone')}**, each to be built by a factory run of its own:\n${ms.map(m => `  ${milestoneLine(S, m, W.L)}`).join('\n')}` : '- **Milestones:** the plan lists none.')
+  const over = ms.length > MAX_MILESTONES ? ` (more than the ${MAX_MILESTONES} the plan was asked for; none was left out)` : ''
+  plan.push(ms.length ? `- **${plural(ms.length, 'milestone')}**${over}, each to be built by a factory run of its own:\n${ms.map(m => `  ${milestoneLine(S, m, W.L)}`).join('\n')}` : '- **Milestones:** the plan lists none.')
   const exported = runPlanLine(S, o.runPlan)
   if (exported) plan.push(exported)
 
