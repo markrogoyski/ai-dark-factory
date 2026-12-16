@@ -263,11 +263,13 @@ inspection; the run never invents repair scope or weakens criteria.
   it, or start a new plan. Older journals without the digest resume with a warning. When the
   engine lives inside the target repository, its digest follows the plan's own commits, so a
   change only warns; use a frozen export.
-- **Budgets.** Before launching, the controller reserves an attempt's allowed turns and time. A
-  completed attempt settles to measured usage; an interrupted one keeps its full reservation, so
-  restarting can't replenish the budget. Interrupted delivery reserves extra verification time
-  before retrying; if none remains, the task is rolled back and parked. Time between completed
-  invocations isn't charged.
+- **Budgets.** Before launching, the controller reserves an attempt's allowed turns and time. The
+  task's runner gets the time in whole minutes and stops itself at that deadline with its result
+  (blocked, so the task parks; a review that had finished keeps its result); the controller stops a
+  runner still running a minute later. A completed attempt settles to measured usage; an
+  interrupted one keeps its full reservation, so restarting can't replenish the budget.
+  Interrupted delivery reserves extra verification time before retrying; if none remains, the task
+  is rolled back and parked. Time between completed invocations isn't charged.
 
 ## Interruption and recovery
 

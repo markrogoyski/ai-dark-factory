@@ -18,6 +18,14 @@ const alive = pid => {
 }
 const inside = (root, path) => { const rel = relative(root, path); return rel !== '..' && !rel.startsWith('../') && !isAbsolute(rel) }
 
+// A child runner stops itself at its own time budget, the reservation rounded up to whole minutes
+// (reserved counts an earlier attempt's time on a resume), and writes its result: a reviewed result
+// whose budget ran out in a retro is kept, and parks. So the kill for the attempt's time waits until a
+// minute past that deadline, and stays the backstop for a child that does not stop.
+export function childKillAfter(remaining, reserved) {
+  return remaining + Math.ceil(reserved / 60000) * 60000 - reserved + 60000
+}
+
 export async function runPlan(options, dependencies = {}) {
   let state, stateDir, planPath, planRel, repo, lock, lockOwned = false, branch, controlFiles = {}
   let interrupted = false, stopChild = null
@@ -61,8 +69,9 @@ export async function runPlan(options, dependencies = {}) {
   const interrupt = () => { interrupted = true; stopChild?.() }
   process.once('SIGINT', interrupt); process.once('SIGTERM', interrupt)
 
-  async function processCall(S, command, argv, label) {
-    const timeout = millisecondsLeft(S)
+  // reserved: a child runner's own time budget in milliseconds before rounding (childKillAfter).
+  async function processCall(S, command, argv, label, reserved = null) {
+    const timeout = reserved === null ? millisecondsLeft(S) : childKillAfter(millisecondsLeft(S), reserved)
     const log = join(S.active.directory, `${label}.log`)
     return await new Promise((done, reject) => {
       const child = spawn(command, argv, { cwd: repo, env: { ...process.env, PATH: `${join(plugin, 'bin')}:${process.env.PATH || ''}` }, detached: true, stdio: ['ignore', 'pipe', 'pipe'] })
@@ -389,7 +398,7 @@ export async function runPlan(options, dependencies = {}) {
       else {
         const target = item.resume ? ['--resume', assertLocation(entry.hostRunDir)] : ['--cwd', repo]
         const child = await processCall(S, process.execPath, [runner, '--workflow', 'brief', ...target, '--args-file', argsFile,
-          '--output', resultFile, '--concurrency', String(options.concurrency || 3), '--timeout-min', String(options.timeoutMin || 90)], 'workflow')
+          '--output', resultFile, '--concurrency', String(options.concurrency || 3), '--timeout-min', String(options.timeoutMin || 90)], 'workflow', (a.priorMs || 0) + a.milliseconds)
         result = existsSync(resultFile) ? json(resultFile) : { status: 'failed', error: `Grooming runner exited ${child.code}: ${child.error}` }
       }
       unchanged(S); clean()
@@ -420,7 +429,7 @@ export async function runPlan(options, dependencies = {}) {
         if (dependencies.runTask) result = await dependencies.runTask(S, task, args)
         else {
           const child = await processCall(S, process.execPath, [runner, '--workflow', task.workflow, '--cwd', repo, '--args-file', argsFile,
-            '--output', resultFile, '--concurrency', String(options.concurrency || 3), '--timeout-min', String(options.timeoutMin || 90)], 'workflow')
+            '--output', resultFile, '--concurrency', String(options.concurrency || 3), '--timeout-min', String(options.timeoutMin || 90)], 'workflow', a.milliseconds)
           result = existsSync(resultFile) ? json(resultFile) : { status: 'failed', error: `Task runner exited ${child.code}: ${child.error}` }
         }
       }

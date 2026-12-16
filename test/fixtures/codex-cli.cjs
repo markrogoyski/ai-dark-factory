@@ -102,6 +102,14 @@ if ('brief' in schema.properties) {
       if (n >= 2) result.resolutions = [{ id: `P${n - 1}`, status: 'fixed', evidence: 'Checked the implementation and tests.' }]
     }
   }
+} else if ('variations' in schema.properties) {
+  kind = 'rethink'
+  Object.assign(result, { summary: 'The build holds.', recommendation: 'keep', why: 'Nothing the build taught changes a boundary.' })
+} else if ('objections' in schema.properties) {
+  kind = 'rethink-check'
+  Object.assign(result, { summary: 'The retro holds.', recommendation: 'keep', why: 'Nothing the build taught changes a boundary.' })
+  // FACTORY_TEST_DEFECT: the challenger of the implementation retro shows a defect review missed.
+  if (process.env.FACTORY_TEST_DEFECT) result.defects = [{ defect: process.env.FACTORY_TEST_DEFECT, evidence: 'probe.cjs prints -1, expected 1' }]
 } else if ('approach' in schema.properties) {
   kind = 'ensemble-solve'
   const post = prompt.match(/Write your complete result to (.+\.md)\./)[1]

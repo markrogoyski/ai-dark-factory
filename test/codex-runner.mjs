@@ -1670,3 +1670,81 @@ for (const workflow of ['pair', 'factory']) test(`provenance: an answered Pair s
   assert.notDeepEqual(recomputedProvenance(done, { env, attempts: [firstSetup] }).inputs.providerSettings, expected.inputs.providerSettings,
     'the first setup directory would change it')
 })
+
+// The run's time budget running out after review (in the implementation retro or the process retro)
+// keeps the reviewed result, blocked on the budget, as the turn budget does there; running out in
+// review stops the run as the turn budget does. The runner's deadline timer is replaced so it fires
+// as the named turn starts: the hard abort cuts that turn off in flight, as it would a turn still
+// running at the deadline.
+function pairDeadline(t, extraEnv = {}) {
+  const dir = temporary(t), repo = join(dir, 'repo'), bin = join(dir, 'bin')
+  initRepo(repo); mkdirSync(bin)
+  mkdirSync(join(repo, 'tests'))
+  writeFileSync(join(repo, 'tests/preserved.cjs'), "require('node:assert/strict').equal(require('../sum.cjs')(2, 0), 2)\n")
+  execFileSync('git', ['-C', repo, 'add', 'tests'])
+  execFileSync('git', ['-C', repo, 'commit', '-qm', 'Add preserved test root'])
+  for (const name of ['codex', 'claude']) writeFileSync(join(bin, name), readFileSync(join(root, 'test/fixtures/codex-cli.cjs')), { mode: 0o755 })
+  const env = { ...process.env, PATH: `${bin}:${process.env.PATH}`, CODEX_HOME: join(dir, 'codex-home'), CLAUDE_CONFIG_DIR: join(dir, 'claude-home'),
+    FACTORY_TEST_REPO: repo, FACTORY_TEST_RUN_PATH: join(dir, 'run-path'), FACTORY_TEST_LOG: join(dir, 'calls.jsonl'), COUNCIL_JOB_POLL: '0.01', ...extraEnv }
+  return async (at, flags = []) => {
+    let fire = null, cut = ''
+    const result = await runWorkflow(parseCLI(['--cwd', repo, '--workflow', 'pair', '--author', 'sol', '--no-brief', '--max-run-min', '30', ...flags, 'Fix sum to add its operands']), {
+      progress: line => {
+        const event = JSON.parse(line)
+        if (fire && event.type === 'turn.started' && at.test(event.label)) { cut = event.label; const f = fire; fire = null; f() }
+      },
+      prepare: async () => null, runtime: { env }, setTimer: f => { fire = f },
+    })
+    assert.match(cut, at, 'the deadline fired as the named turn started')
+    assert.deepEqual(JSON.parse(readFileSync(join(result.hostRunDir, 'result.json'), 'utf8')).status, result.status)
+    return result
+  }
+}
+const timeStop = 'Run time budget exhausted (30 minutes).'
+const keptReview = result => {
+  assert.deepEqual([result.status, result.stopReason], ['blocked', timeStop], result.error)
+  assert.equal(result.final.readiness.state, 'ready')
+  assert.match(result.final.snapshotRef, /^refs\/council\/.+\/A-pair-code-2$/)
+  assert.ok(result.runDir && existsSync(join(result.runDir, 'summary.json')), 'the run directory keeps the summary')
+  assert.deepEqual([result.summary.status, result.summary.stopReason], ['blocked', timeStop])
+  assert.equal(resultExitCode(result), resultExitCode({ status: 'blocked' }))
+}
+
+test('time budget: running out in the implementation retro\'s challenge keeps the reviewed result, unchecked', async t => {
+  const result = await pairDeadline(t)(/^review rethink$/, ['--rethink'])
+  keptReview(result)
+  assert.equal(result.rethink.budgetStop, timeStop)
+  assert.equal(result.rethink.check, null)
+  assert.deepEqual(result.rethink.defects, [])
+  assert.deepEqual(result.final.deliveryHold, { status: 'clear', reasons: [] })
+  assert.match(result.report.markdown, /the run's budget ran out \(Run time budget exhausted \(30 minutes\)\.\) before .* challenged it, so it stands unchecked/)
+  assert.match(result.forTheOrchestrator, /budget ran out during the implementation retro/)
+})
+
+test('time budget: running out before the panel rules on the retro\'s defect keeps the reviewed result and holds delivery', async t => {
+  const result = await pairDeadline(t, { FACTORY_TEST_DEFECT: 'sum(-1, 2) returns -3.' })(/^panel rethink-1/, ['--rethink'])
+  keptReview(result)
+  assert.equal(result.rethink.budgetStop, timeStop)
+  assert.deepEqual(result.rethink.defects.map(d => [d.id, d.defect, d.ruling, d.holds]), [['D1', 'sum(-1, 2) returns -3.', null, true]])
+  assert.equal(result.rethink.panel.status, 'stopped')
+  assert.equal(result.final.deliveryHold.status, 'held')
+  assert.match(result.final.deliveryHold.reasons[0], /^D1: .* the run's budget ran out before the panel ruled on it, so it stands\.$/)
+  assert.equal(result.delivery.status, 'held')
+  assert.equal(briefResult(result).final.deliveryHold.status, 'held')
+})
+
+test('time budget: running out in the process retro keeps the reviewed result', async t => {
+  const result = await pairDeadline(t)(/^retro$/)
+  keptReview(result)
+  assert.equal(result.retro.error, 'the retro agent failed')
+  assert.match(result.forTheOrchestrator, /time budget ran out after review/)
+})
+
+test('time budget: running out in review stops the run as the turn budget does, with its run directory', async t => {
+  const result = await pairDeadline(t)(/^review pair-code-2$/)
+  assert.deepEqual([result.status, result.stopReason], ['blocked', timeStop])
+  assert.equal(result.final.readiness.state, 'incomplete')
+  assert.ok(result.final.readiness.incomplete.includes(timeStop))
+  assert.ok(!result.final.snapshotRef, 'no reviewed snapshot is offered')
+  assert.ok(result.runDir && existsSync(join(result.runDir, 'summary.json')), 'the run directory keeps the summary')
+})

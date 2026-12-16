@@ -6,7 +6,7 @@ import { mkdtempSync, realpathSync, mkdirSync, writeFileSync, readFileSync, rmSy
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { runPlan } from '../plugins/dark-factory/lib/run-plan-runner.mjs'
+import { runPlan, childKillAfter } from '../plugins/dark-factory/lib/run-plan-runner.mjs'
 import { parseCLI, resultExitCode, validateResult } from '../plugins/dark-factory/lib/codex-runner.mjs'
 import { build } from '../tools/build.mjs'
 import { loadLib } from './lib.mjs'
@@ -656,14 +656,28 @@ test('run-plan rethink: only defects that hold after the panel park the task; a 
   // The task's budget ran out in the retro: the reviewed result stays ready, but the run is blocked on
   // the budget. Unruled defects hold and park it with their question; with nothing held it still
   // parks, never commits.
-  const budget = 'Run turn budget exhausted (20).'
-  const stopped = { ...done({ recommendation: 'cleanup', rebuild: false, briefFile: '', defects: [{ ...upheld, ruling: null }], panel: { status: 'stopped' }, budgetStop: budget },
-    { status: 'held', reasons: ['D3 stands.'] }), status: 'blocked', stopReason: budget }
-  assert.equal(policy.runPlanOutcome(s, one, stopped), 'parked')
-  assert.match(policy.runPlanRethinkPark(s, one, stopped).question, /showed a defect that review missed: \(1\) The cache never expires\./)
-  const unchecked = { ...done({ recommendation: 'keep', rebuild: false, briefFile: '', defects: [], panel: null, check: null, budgetStop: budget }), status: 'blocked', stopReason: budget }
-  assert.equal(policy.runPlanRethinkPark(s, one, unchecked), null)
-  assert.equal(policy.runPlanOutcome(s, one, unchecked), 'parked')
+  for (const budget of ['Run turn budget exhausted (20).', 'Run time budget exhausted (30 minutes).']) {
+    const stopped = { ...done({ recommendation: 'cleanup', rebuild: false, briefFile: '', defects: [{ ...upheld, ruling: null }], panel: { status: 'stopped' }, budgetStop: budget },
+      { status: 'held', reasons: ['D3 stands.'] }), status: 'blocked', stopReason: budget }
+    assert.equal(policy.runPlanOutcome(s, one, stopped), 'parked')
+    assert.match(policy.runPlanRethinkPark(s, one, stopped).question, /showed a defect that review missed: \(1\) The cache never expires\./)
+    const unchecked = { ...done({ recommendation: 'keep', rebuild: false, briefFile: '', defects: [], panel: null, check: null, budgetStop: budget }), status: 'blocked', stopReason: budget }
+    assert.equal(policy.runPlanRethinkPark(s, one, unchecked), null)
+    assert.equal(policy.runPlanOutcome(s, one, unchecked), 'parked')
+  }
+  // The time budget ran out in the process retro: the ready result is blocked on the budget and parks.
+  const late = { ...done({ recommendation: 'keep', rebuild: false, briefFile: '', defects: [], panel: null }), status: 'blocked', stopReason: 'Run time budget exhausted (30 minutes).' }
+  assert.equal(policy.runPlanOutcome(s, one, late), 'parked')
+})
+
+// A task's runner stops itself at its own time budget, the reservation rounded up to whole minutes,
+// and writes its result (a reviewed result the budget stopped in a retro parks with it); run-plan's
+// kill comes a minute after that deadline.
+test('run-plan kills a task runner only a minute past the runner\'s own time budget', () => {
+  assert.equal(childKillAfter(1_800_000, 1_800_000), 1_860_000)
+  assert.equal(childKillAfter(1_799_950, 1_800_000), 1_859_950, 'time spent before the launch still counts')
+  assert.equal(childKillAfter(90_500, 90_500), 180_000, 'the runner was given 2 whole minutes')
+  assert.equal(childKillAfter(60_000, 150_000), 150_000, 'a resumed pass counts its earlier time: 3 minutes in all')
 })
 
 test('run-plan rethink: defects park without a commit, and the answered rerun commits', async t => {

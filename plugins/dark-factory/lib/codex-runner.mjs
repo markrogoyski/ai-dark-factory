@@ -253,7 +253,11 @@ export function createRuntime({ repo, hostRunDir, concurrency = 3, timeoutMin = 
   let cancelled = false
   let sequence = initialSequence
   const started = Date.now()
-  let spentTurns = spentBefore, limitStop = ''
+  let spentTurns = spentBefore, limitStop = '', timeUp = false
+  // Once the run's time budget has run out (expire), a turn cut off in flight, or asked for after,
+  // fails as the turn budget refuses one (RUN_LIMIT), so the workflow ends it as a budget stop;
+  // any other cancellation is an interruption.
+  const interrupted = () => timeUp ? Object.assign(new Error(limitStop), { code: 'RUN_LIMIT' }) : new Error('Run interrupted')
   const childEnv = { ...env, PATH: `${join(plugin, 'bin')}:${env.PATH || ''}`, COUNCIL_TRANSCRIPT_WAIT: '0' }
 
   function runDirectory(run) {
@@ -274,7 +278,7 @@ export function createRuntime({ repo, hostRunDir, concurrency = 3, timeoutMin = 
   async function turn(request) {
     return limit(async () => {
       if (vendors && !vendors.includes(request.vendor)) throw drift('Provider is outside pinned admission: ' + request.vendor)
-      if (cancelled || signal?.aborted) throw new Error('Run interrupted')
+      if (cancelled || signal?.aborted) throw interrupted()
       if (maxTurns && spentTurns >= maxTurns) { limitStop = `Run turn budget exhausted (${maxTurns}).`; throw Object.assign(new Error(limitStop), { code: 'RUN_LIMIT' }) }
       spentTurns++
       const runDir = runDirectory(request.run)
@@ -305,11 +309,11 @@ export function createRuntime({ repo, hostRunDir, concurrency = 3, timeoutMin = 
         let result = await execute(args, options)
         let lastProgress = Date.now()
         while (result.status === 'running') {
-          if (cancelled || signal?.aborted) throw new Error('Run interrupted')
+          if (cancelled || signal?.aborted) throw interrupted()
           if (Date.now() - lastProgress >= 30_000) { emit({ type: 'turn.running', label: request.label, job: key }); lastProgress = Date.now() }
           result = await execute(['wait', '--run-dir', runDir, '--job', key, '--max-wait', '5'], options)
         }
-        if (cancelled || signal?.aborted) throw new Error('Run interrupted')
+        if (cancelled || signal?.aborted) throw interrupted()
         if (result.status === 'done') {
           try { validateResult(result.result, request.schema) } catch (error) {
             result = { ...result, status: 'error', error: `Invalid ${request.label || key} output: ${error.message}`, errorClass: 'schema' }
@@ -333,14 +337,14 @@ export function createRuntime({ repo, hostRunDir, concurrency = 3, timeoutMin = 
       } catch (error) {
         if (error.code === 'ENGINE_DRIFT') throw error
         emit({ type: 'turn.failed', label: request.label, job: key, error: error.message })
-        if (signal?.aborted) throw error
+        if (signal?.aborted) throw timeUp ? interrupted() : error
         return { status: 'error', error: error.message, errorClass: 'runtime' }
       } finally { activeJobs.delete(jobDir) }
     })
   }
 
   async function agent(request) {
-    if (cancelled || signal?.aborted) throw new Error('Run interrupted')
+    if (cancelled || signal?.aborted) throw interrupted()
     const runDir = runDirectory(request.run)
     const key = `host-${++sequence}-${String(request.role || request.label || 'agent').replace(/[^\w-]/g, '-')}`
     const scratch = confined(runDir, join(runDir, 'scratch', key))
@@ -404,7 +408,7 @@ export function createRuntime({ repo, hostRunDir, concurrency = 3, timeoutMin = 
 
   // Execute the shared engine's measurement request without another model turn.
   async function measure({ run, seat, label, replay }) {
-    if (cancelled || signal?.aborted) throw new Error('Run interrupted')
+    if (cancelled || signal?.aborted) throw interrupted()
     if (!/^[A-Z]$/.test(seat) || !/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(label)) throw new Error('Invalid measurement key')
     const runDir = runDirectory(run), key = `measure-${seat}-${label}`
     const jobDir = confined(runDir, join(runDir, 'jobs', key))
@@ -415,10 +419,10 @@ export function createRuntime({ repo, hostRunDir, concurrency = 3, timeoutMin = 
       let result = await execute(['measure', '--run-dir', runDir, '--seat', seat, '--label', label,
         ...(replay ? ['--replay-json', JSON.stringify(replay)] : []), '--max-wait', '5'], options)
       while (result.status === 'running') {
-        if (cancelled || signal?.aborted) throw new Error('Run interrupted')
+        if (cancelled || signal?.aborted) throw interrupted()
         result = await execute(['wait', '--run-dir', runDir, '--job', key, '--max-wait', '5'], options)
       }
-      if (cancelled || signal?.aborted) throw new Error('Run interrupted')
+      if (cancelled || signal?.aborted) throw interrupted()
       emit({ type: 'measurement.completed', job: key, status: result.status, passed: result.suite?.passed })
       return result
     } finally { activeJobs.delete(jobDir) }
@@ -461,11 +465,18 @@ export function createRuntime({ repo, hostRunDir, concurrency = 3, timeoutMin = 
       logs(join(runDir, 'logs'))
     }
   }
+  // The run's time budget ran out: every turn in flight is cancelled, and it and any later one fail as
+  // a budget stop with this message.
+  function expire(message) {
+    limitStop = message
+    timeUp = true
+    cancel()
+  }
   function brief({ document, source }) {
     const input = source ? ['--reuse', source] : ['--document', JSON.stringify(document)]
     return callHelper(['brief', '--repo', repo, '--host-dir', hostRunDir, ...input], { cwd: repo, env: childEnv, signal })
   }
-  return { agent, turn, measure, brief, cancel, now: () => Date.now(), elapsedBefore, budgetStop: () => limitStop, checkpointState: () => ({ sequence, elapsedMs: elapsedBefore + Date.now() - started, spentTurns }) }
+  return { agent, turn, measure, brief, cancel, expire, now: () => Date.now(), elapsedBefore, budgetStop: () => limitStop, checkpointState: () => ({ sequence, elapsedMs: elapsedBefore + Date.now() - started, spentTurns }) }
 }
 
 export async function runWorkflow(options, dependencies = {}) {
@@ -614,7 +625,14 @@ export async function runWorkflow(options, dependencies = {}) {
     runtime.history = () => (dependencies.history || runHistory)({ repo, env: process.env, exclude: hostRunDir })
     let timedOut = false
     const interrupt = () => { runtime.cancel(); controller.abort() }
-    const timer = args.maxRunMin ? setTimeout(() => { timedOut = true; interrupt() }, Math.max(1, positiveInteger(args.maxRunMin, 'maxRunMin') * 60000 - elapsedBefore)) : null
+    // The time budget's hard stop: at the deadline every turn in flight is killed, so a hung turn
+    // cannot outlast it, and fails as a budget stop (expire), which the workflow handles as it
+    // handles the turn budget. A run already interrupted stays interrupted. dependencies.setTimer
+    // replaces setTimeout in tests.
+    const maxRunMin = args.maxRunMin ? positiveInteger(args.maxRunMin, 'maxRunMin') : null
+    const timeStop = maxRunMin ? `Run time budget exhausted (${maxRunMin} minutes).` : ''
+    const expire = () => { if (controller.signal.aborted) return; timedOut = true; runtime.expire(timeStop); controller.abort() }
+    const timer = maxRunMin ? (dependencies.setTimer || setTimeout)(expire, Math.max(1, maxRunMin * 60000 - elapsedBefore)) : null
     process.once('SIGINT', interrupt); process.once('SIGTERM', interrupt)
     let result, childStarts = 0
     try {
@@ -655,10 +673,12 @@ export async function runWorkflow(options, dependencies = {}) {
 
       result = await execute(isFactory ? scripts.get('factory') : compileWorkflow(source), args, workflow)
       if (!result || typeof result !== 'object') throw new Error('The workflow returned no result')
-      if (controller.signal.aborted) throw new Error('Run interrupted')
+      // A run the time budget stopped keeps what the workflow returned: blocked on the budget below,
+      // with a reviewed result (the budget ran out in a retro) still as review left it.
+      if (controller.signal.aborted && !timedOut) throw new Error('Run interrupted')
     } catch (error) {
       runtime.cancel()
-      result = timedOut ? { status: 'blocked', stopReason: 'Run time budget exhausted.', final: { readiness: { state: 'incomplete', blocked: [], incomplete: ['Run time budget exhausted.'] } } }
+      result = timedOut ? { status: 'blocked', stopReason: timeStop, final: { readiness: { state: 'incomplete', blocked: [], incomplete: [timeStop] } } }
         : { status: 'failed', error: controller.signal.aborted ? 'Run interrupted' : error.message }
     } finally {
       if (timer) clearTimeout(timer)
@@ -667,6 +687,10 @@ export async function runWorkflow(options, dependencies = {}) {
     const runtimeStats = runtime.checkpointState()
     writeJsonAtomic(join(hostRunDir, 'host.json'), { ...hostInfo, ...runtimeStats })
     if (runtime.budgetStop() && result.final?.readiness?.state !== 'ready') result = { ...result, status: 'blocked', stopReason: runtime.budgetStop(), final: { ...result.final, readiness: { state: 'incomplete', blocked: result.final?.readiness?.blocked || [], incomplete: [runtime.budgetStop()] } } }
+    // The time budget ran out after review had a ready result: the run is still blocked on the budget,
+    // and the reviewed readiness and snapshot stand. Pair's implementation retro already says so.
+    else if (timedOut && result.status !== 'blocked') result = { ...result, status: 'blocked', stopReason: timeStop,
+      ...(typeof result.forTheOrchestrator === 'string' ? { forTheOrchestrator: `${result.forTheOrchestrator} The run's time budget ran out after review (stopReason), so the run is blocked on the budget, but the reviewed result stands as review left it: final.readiness and final.snapshotRef. Tell the user the run was cut short.` } : {}) }
     // A budget stop cannot continue, so a Pair result loses any resume steps here.
     result = withdrawResume({ ...result })
     result = { ...result, host: 'codex', hostRunDir, hostEvents: events, checkpoint: existsSync(join(hostRunDir, 'checkpoint.json')) ? join(hostRunDir, 'checkpoint.json') : null }
