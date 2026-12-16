@@ -665,9 +665,9 @@ test('run-plan rethink: only defects that hold after the panel park the task; a 
     assert.equal(policy.runPlanRethinkPark(s, one, unchecked), null)
     assert.equal(policy.runPlanOutcome(s, one, unchecked), 'parked')
   }
-  // The time budget ran out in the process retro: the ready result is blocked on the budget and parks.
-  const late = { ...done({ recommendation: 'keep', rebuild: false, briefFile: '', defects: [], panel: null }), status: 'blocked', stopReason: 'Run time budget exhausted (30 minutes).' }
-  assert.equal(policy.runPlanOutcome(s, one, late), 'parked')
+  // The time budget ran out in the process retro: the ready result stays done and commits.
+  const late = done({ recommendation: 'keep', rebuild: false, briefFile: '', defects: [], panel: null })
+  assert.equal(policy.runPlanOutcome(s, one, late), 'ready')
 })
 
 // A task's runner stops itself at its own time budget, the reservation rounded up to whole minutes,

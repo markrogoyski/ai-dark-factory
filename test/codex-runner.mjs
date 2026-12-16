@@ -1733,11 +1733,18 @@ test('time budget: running out before the panel rules on the retro\'s defect kee
   assert.equal(briefResult(result).final.deliveryHold.status, 'held')
 })
 
-test('time budget: running out in the process retro keeps the reviewed result', async t => {
+// The process retro is notes on the workflow: as with the turn budget, cutting it off leaves a ready
+// result done, with a note that it was cut short.
+test('time budget: running out in the process retro leaves the reviewed result done', async t => {
   const result = await pairDeadline(t)(/^retro$/)
-  keptReview(result)
+  assert.equal(result.status, 'done', result.error || result.stopReason)
+  assert.equal(result.final.readiness.state, 'ready')
+  assert.match(result.final.snapshotRef, /^refs\/council\/.+\/A-pair-code-2$/)
+  assert.equal(result.summary.status, 'done')
   assert.equal(result.retro.error, 'the retro agent failed')
-  assert.match(result.forTheOrchestrator, /time budget ran out after review/)
+  const cut = `The run's time budget ran out after review (${timeStop}), so the process retro was cut short; the reviewed result stands as review left it.`
+  assert.ok(result.notes.includes(cut), result.notes.join('\n'))
+  assert.ok(result.forTheOrchestrator.includes(cut))
 })
 
 test('time budget: running out in review stops the run as the turn budget does, with its run directory', async t => {

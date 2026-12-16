@@ -687,10 +687,14 @@ export async function runWorkflow(options, dependencies = {}) {
     const runtimeStats = runtime.checkpointState()
     writeJsonAtomic(join(hostRunDir, 'host.json'), { ...hostInfo, ...runtimeStats })
     if (runtime.budgetStop() && result.final?.readiness?.state !== 'ready') result = { ...result, status: 'blocked', stopReason: runtime.budgetStop(), final: { ...result.final, readiness: { state: 'incomplete', blocked: result.final?.readiness?.blocked || [], incomplete: [runtime.budgetStop()] } } }
-    // The time budget ran out after review had a ready result: the run is still blocked on the budget,
-    // and the reviewed readiness and snapshot stand. Pair's implementation retro already says so.
-    else if (timedOut && result.status !== 'blocked') result = { ...result, status: 'blocked', stopReason: timeStop,
-      ...(typeof result.forTheOrchestrator === 'string' ? { forTheOrchestrator: `${result.forTheOrchestrator} The run's time budget ran out after review (stopReason), so the run is blocked on the budget, but the reviewed result stands as review left it: final.readiness and final.snapshotRef. Tell the user the run was cut short.` } : {}) }
+    // The time budget ran out after review had a ready result, in the process retro (notes on the
+    // workflow, not the user's project): as with the turn budget there, the result keeps its status.
+    // Pair's implementation retro blocks the run itself, and says so.
+    else if (timedOut && result.status !== 'blocked') {
+      const cut = `The run's time budget ran out after review (${timeStop}), so the process retro was cut short; the reviewed result stands as review left it.`
+      result = { ...result, ...(Array.isArray(result.notes) ? { notes: [...result.notes, cut] } : {}),
+        ...(typeof result.forTheOrchestrator === 'string' ? { forTheOrchestrator: `${result.forTheOrchestrator} ${cut} Tell the user the process retro did not run to the end.` } : {}) }
+    }
     // A budget stop cannot continue, so a Pair result loses any resume steps here.
     result = withdrawResume({ ...result })
     result = { ...result, host: 'codex', hostRunDir, hostEvents: events, checkpoint: existsSync(join(hostRunDir, 'checkpoint.json')) ? join(hostRunDir, 'checkpoint.json') : null }

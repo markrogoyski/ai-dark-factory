@@ -72,7 +72,7 @@ In Claude Code the same controls are object arguments.
 | Option | Limits |
 |---|---|
 | `maxTurns` (`--max-turns`) | Workflow model turns, including orchestration and explicit recovery turns. Retries inside a provider's CLI helper don't count. |
-| `maxRunMin` (`--max-run-min`) | Run time. Needs the standalone runner, which cancels active jobs at the deadline: a job it cuts off counts as one the turn budget refused, and the run is `blocked` with the time budget in `stopReason`. A result review had settled before then (the budget ran out in a retro) keeps its readiness and snapshot. Native Claude Code workflows reject it before launching work (no replay-safe clock): use `maxTurns`, or launch through `dark-factory-codex`. Run-plan always uses that runner, so its time limits always apply. |
+| `maxRunMin` (`--max-run-min`) | Run time. Needs the standalone runner, which cancels active jobs at the deadline: a job it cuts off counts as one the turn budget refused, and the run is `blocked` with the time budget in `stopReason`. A result review had settled before then keeps its readiness and snapshot: blocked when the budget ran out in Pair's implementation retro, and still `done` when it ran out in the process retro, with a note that the retro was cut short. Native Claude Code workflows reject it before launching work (no replay-safe clock): use `maxTurns`, or launch through `dark-factory-codex`. Run-plan always uses that runner, so its time limits always apply. |
 | `--timeout-min` | Per-turn deadline. |
 | `--concurrency` | Simultaneous turns in Codex. |
 
