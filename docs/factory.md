@@ -233,9 +233,16 @@ It builds nothing: it hands back milestones, each ready to be a factory run of i
 4. **Milestone plan.** The chosen design's author merges in the best of the others (credited) and
    lists at most 8 milestones, each with a title, a self-contained task, draft criteria, the
    earlier milestones it builds on, a tier (simple or feature), and what works once it lands.
-   A plan that lists more keeps every milestone, and the report says so. Tasks, criteria and the
-   run's own task and criteria reach each milestone's `args` and the run-plan export whole; only
-   the report shortens them. There is no ratification; the review checks the plan.
+   A plan that lists more keeps every milestone, and the report says so. A milestone with no task
+   is left out: the ones after it are renumbered, a dependency on it becomes one on what it built
+   on, and the review's findings, numbered as the author's post numbers them, still land on the
+   milestone they name. Each milestone's task, criteria and what works, and the run's own task,
+   reach its `args` and the run-plan export whole; only the report shortens them. Criteria are
+   single lines: whitespace in one, newlines included, is collapsed and every word kept. A
+   multi-line task (a groomed ticket) is quoted at the end of each milestone's task, so its
+   headings and bullets read as the request's. When the change itself was asked for, your own
+   criteria go in each milestone's task too, labelled as the whole work's, not the milestone's.
+   There is no ratification; the review checks the plan.
 5. **Review** by reviewers who never saw the debate:
 
    | lens | model | IDs | question |
@@ -250,13 +257,14 @@ It builds nothing: it hands back milestones, each ready to be a factory run of i
    the run if `agy` can't start. Then the audit's triage, one revision by the author, and the
    reviewers' re-review.
 6. **Result.** `milestones[]`, each with the review findings still open against it and `args` for
-   its own run: its task with the draft criteria and those findings, the final design as its
-   `plan` document, its tier, `tierConfirmed: true` and `noSplit: true`.
+   its own run: its task with the draft criteria, those findings and (when the change was asked
+   for) your criteria for the whole work, the final design as its `plan` document, its tier,
+   `tierConfirmed: true` and `noSplit: true`.
 7. **Run-plan export.** The same milestones as a [run-plan](run-plan.md) plan, in `runPlan`:
 
    | field | what it holds |
    |---|---|
-   | `plan` | the plan: one Factory task per milestone (`m1`, `m2`, ...), each with its milestone's task, `after` mapped to task IDs, its tier with `tierConfirmed` and `noSplit`, and its draft criteria as the task's criteria (what works once it lands when it lists none); the final design (and the run's own `plan` documents) in `defaults.plan`; a final acceptance with the run's verification command; run-plan's default limits |
+   | `plan` | the plan: one Factory task per milestone (`m1`, `m2`, ...), each with its milestone's task, `after` mapped to task IDs, its tier with `tierConfirmed` and `noSplit`, and its draft criteria as the task's criteria (what works once it lands when it lists none); the final design (and the run's own `plan` documents) in `defaults.plan`; a final acceptance with the run's verification command, a criterion that it delivers the request as the design describes (with your own criteria when the change was asked for), and the request quoted whole in `acceptance.args.context`; `limits` sized from the milestones (below) |
    | `valid` | run-plan's own validator accepts the plan, checked in the run |
    | `error` | why run-plan would refuse it (for example, no verification command, or a milestone with neither criteria nor a working state), or why it wasn't saved |
    | `planFile` | where a small turn saved a valid plan: `run-plan.json` in the room, beside the design; empty when it is invalid or wasn't saved |
@@ -266,7 +274,17 @@ It builds nothing: it hands back milestones, each ready to be a factory run of i
    milestones and offers two ways to build them, and the user picks: one at a time with Factory,
    in order, committing each before the next; or the whole plan in one run-plan run (copy
    `planFile` to `launchFile`, then `/dark-factory:run-plan` with that file), which commits each
-   verified task itself. Nothing starts or chains unasked. Keep the run directory until the
+   verified task itself. Nothing starts or chains unasked.
+
+   The plan's `limits` are derived from the documented turn ranges, each at its high end with half
+   again as headroom: a simple milestone 17 turns (8–11), a feature milestone 63 (27–42; live
+   feature runs took 46–59), each task's grooming pass 3 (2), the final acceptance council 75
+   (30–50). `maxTurns` adds every milestone and its grooming pass to the acceptance once;
+   `taskMaxTurns` is the largest single task, so 75 whenever the acceptance is the largest.
+   Minutes are 3 a turn (live runs took about 1.7–3.0), and `maxAttempts` stays 2. One simple and
+   two feature milestones get 227 turns and 681 minutes in all, 75 turns and 225 minutes a task. A
+   retried attempt isn't budgeted; edit `limits` in the copy before launching, or raise them on
+   resume with `extendLimits`. Keep the run directory until the
    milestones are done (`cleanup` without `--all` keeps the room), since each milestone run reads
    the design from it, and run-plan freezes it by hash.
 

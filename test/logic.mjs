@@ -1779,8 +1779,8 @@ describe('the Architecture tier', () => {
     const ms = L.planMilestones([{ title: '', task: 'one', criteria: ['a', '', 'b'], after: [1, 0], tier: 'simple', working: 'w' }, null, { title: 'x', task: ' ' },
       { title: 'Two', task: 'two', criteria: 'not a list', after: [1, 1, 2, 5, 'x'], tier: 'architecture' }])
     assert.deepEqual(ms, [
-      { n: 1, title: 'Milestone 1', task: 'one', criteria: ['a', 'b'], after: [], tier: 'simple', working: 'w' },
-      { n: 2, title: 'Two', task: 'two', criteria: [], after: [1], tier: 'feature', working: '' },
+      { n: 1, authored: 1, title: 'Milestone 1', task: 'one', criteria: ['a', 'b'], after: [], tier: 'simple', working: 'w' },
+      { n: 2, authored: 4, title: 'Two', task: 'two', criteria: [], after: [1], tier: 'feature', working: '' },
     ])
     assert.equal(L.planMilestones(Array.from({ length: 11 }, (_, i) => ({ task: `t${i}` }))).length, 11, 'none is dropped past MAX_MILESTONES')
     assert.equal(L.taskless([{ task: 'one' }, null, { task: ' ' }]), 2)
@@ -1847,7 +1847,8 @@ describe('the Architecture tier', () => {
     assert.equal(x.plan.tasks[1].task, own.task)
     assert.equal(x.plan.tasks[0].task, L.milestoneArgs(S, S.milestones[0], '/r/room/final/A.md', []).task.split('\n\nDraft acceptance criteria')[0])
     assert.deepEqual(x.plan.defaults, { plan: ['/r/room/final/A.md', '/abs/PLAN.md'] }, 'the design and the run\'s own documents, as each milestone run gets them')
-    assert.deepEqual(x.plan.acceptance, { verify: 'make test', criteria: ['Together the milestones deliver the work the plan was made for, as the design /r/room/final/A.md describes: Make the sync resumable'] })
+    assert.deepEqual(x.plan.acceptance, { verify: 'make test', criteria: ['Together the milestones deliver the work the plan was made for, as the design /r/room/final/A.md describes; the request itself is quoted in full in the context.'],
+      args: { context: 'The request this plan was made for, which the first acceptance criterion refers to:\n\nMake the sync resumable' } })
     const checked = L.runPlanDefinition(x.plan)
     assert.deepEqual(checked.tasks.map(t => [t.id, t.after, t.args.tier, t.args.tierConfirmed, t.args.noSplit]), [['m1', [], 'simple', true, true], ['m2', ['m1'], 'feature', true, true], ['m3', ['m1', 'm2'], 'feature', true, true]])
     // Each task's Factory run gets the tier confirmed and the task unsplit; nothing else from the export is lost.
@@ -1866,7 +1867,7 @@ describe('the Architecture tier', () => {
     const fo = res.forTheOrchestrator
     assert.ok(fo.includes('start neither unasked') && fo.includes('Workflow({name: "dark-factory:factory", args: milestones[i].args})') &&
       fo.includes('the deliberate way to chain them') && fo.includes('`cp /r/room/run-plan.json /repo/architecture-run-a.plan.json`') &&
-      fo.includes('Workflow({name: "dark-factory:run-plan", args: {planFile: "/repo/architecture-run-a.plan.json", repo: "/repo"}})') && fo.includes('default limits'), fo)
+      fo.includes('Workflow({name: "dark-factory:run-plan", args: {planFile: "/repo/architecture-run-a.plan.json", repo: "/repo"}})') && fo.includes('The plan\'s limits (227 turns and 681 minutes in all, 75 turns and 225 minutes a task)'), fo)
     // Valid but not saved: the orchestrator writes runPlan.plan itself if the user picks run-plan.
     const unsaved = L.architectureResult(S, { outcome, W, rows: [], table: '', ready, audit, report, retro: null, runPlan: L.runPlanExport(x, false, 'the export turn returned nothing') })
     assert.deepEqual([unsaved.runPlan.valid, unsaved.runPlan.planFile, unsaved.runPlan.error], [true, '', 'the export turn returned nothing'])
@@ -1931,18 +1932,115 @@ describe('the Architecture tier', () => {
     const statement = long('Resume needs the store\'s read path', 'so add it to milestone 1.')
     Object.assign(L.addClaim(S, { id: 'XS1', round: 'H', author: 'XS', kind: 'finding', target: 'A', severity: 'major', statement, evidence: 'final/A.md' }), { status: 'verified', milestone: 1 })
     const [m1, m2] = S.milestones
-    assert.deepEqual([m1.criteria, m1.task, m1.working], [criteria, long('Add a cursor store.', 'Keep the old table.'), long('Cursors are saved', 'and read back.')], 'the normalized milestone keeps the text whole')
+    const single = criteria.map(c => c.replace(/\s+/g, ' '))
+    assert.deepEqual([m1.criteria, m1.task, m1.working], [single, long('Add a cursor store.', 'Keep the old table.'), long('Cursors are saved', 'and read back.')], 'the normalized milestone keeps the text whole, each criterion on one line')
     const args = L.milestoneArgs(S, m1, '/r/room/final/A.md', L.milestoneFindings(S, 'A', 1))
-    for (const c of [S.task, m1.task, statement, ...criteria.filter(c => c !== multi)]) assert.ok(args.task.includes(c), `the milestone's own run gets it whole: ${c.slice(0, 40)}`)
-    assert.ok(args.task.includes('- The cursor survives a restart:\n    run `make resume-test` and see it pass.') && !args.task.includes('[…]'), args.task)
+    for (const c of [S.task, m1.task, statement, ...single, S.factory.args.criteria[0]]) assert.ok(args.task.includes(c), `the milestone's own run gets it whole: ${c.slice(0, 40)}`)
+    assert.ok(args.task.includes('- The cursor survives a restart: run `make resume-test` and see it pass.') && !args.task.includes('[…]'), args.task)
     const x = L.milestoneRunPlan(S, W)
     assert.equal(x.error, '')
-    assert.deepEqual(x.plan.tasks.map(t => t.criteria), [criteria, [m2.working]])
+    assert.deepEqual(x.plan.tasks.map(t => t.criteria), [single, [m2.working]])
     assert.ok(x.plan.tasks[0].task.includes(S.task) && x.plan.tasks[0].task.includes(statement) && !x.plan.tasks[0].task.includes('[…]'))
-    assert.deepEqual(x.plan.acceptance.criteria, [`Together the milestones deliver the work the plan was made for, as the design /r/room/final/A.md describes: ${S.task}`, S.factory.args.criteria[0]])
-    assert.deepEqual(L.runPlanDefinition(x.plan).tasks[0].criteria, criteria, 'run-plan takes them as they are')
+    assert.deepEqual(x.plan.acceptance.criteria.slice(1), [S.factory.args.criteria[0]])
+    assert.ok(x.plan.acceptance.args.context.endsWith(S.task))
+    assert.deepEqual(L.runPlanDefinition(x.plan).tasks[0].criteria, single, 'run-plan takes them as they are')
     // The report still shortens them for reading.
     assert.ok(L.milestoneLine(S, m1, 'A').includes('[…]'))
+  })
+
+  test('criteria are single lines: a multi-line ticket or criterion keeps every word, and the request reaches the acceptance as context', () => {
+    const { L, S } = archState()
+    const W = S.seats[0]
+    S.verify = 'make test'
+    const ticket = '# Resumable sync\n\n## Goal\nMake the sync resumable.\n\n## Acceptance criteria\n- No page is fetched twice\n- An interrupted sync resumes\n\nGroomed by dark-factory'
+    S.task = ticket
+    S.factory.args = { task: ticket, criteria: ['No page is fetched twice,\n  even after a crash'] }
+    S.milestones = L.planMilestones([
+      { title: 'Store', task: 'Add a cursor store.\n\n- keep the old table', criteria: ['The cursor survives a restart:\n  run `make resume-test`.'], after: [], tier: 'simple', working: '' },
+      { title: 'Resume', task: 'Resume from the cursor.', criteria: [], after: [1], tier: 'feature', working: 'An interrupted sync\nresumes.' },
+    ])
+    assert.deepEqual(S.milestones.map(m => [m.criteria, m.working]), [[['The cursor survives a restart: run `make resume-test`.'], ''], [[], 'An interrupted sync resumes.']])
+    assert.equal(S.milestones[0].task, 'Add a cursor store.\n\n- keep the old table', 'a task keeps its lines')
+    const x = L.milestoneRunPlan(S, W)
+    assert.equal(x.error, '')
+    assert.deepEqual(x.plan.acceptance.criteria, ['Together the milestones deliver the work the plan was made for, as the design /r/room/final/A.md describes; the request itself is quoted in full in the context.',
+      'No page is fetched twice, even after a crash'])
+    assert.ok(x.plan.acceptance.args.context.includes(ticket), 'the whole request goes where context belongs')
+    // The milestone's own task quotes a multi-line request at its end, so its headings and bullets read as the request's.
+    const t1 = x.plan.tasks[0].task
+    assert.ok(t1.includes('This is milestone 1 of 2 of a larger piece of work, whose request is quoted at the end.') && t1.endsWith(`\n${ticket.split('\n').map(l => `> ${l}`.trimEnd()).join('\n')}`), t1)
+    // Run-plan hands the acceptance council single-line criteria and the request in its context.
+    const checked = L.runPlanDefinition(x.plan)
+    const state = { plan: checked, decisions: [], head: 'h', turns: 0, elapsedMs: 0, active: null,
+      tasks: { m1: { status: 'done', attempts: 1 }, m2: { status: 'done', attempts: 1 }, acceptance: { status: 'pending', attempts: 0 } } }
+    const next = L.runPlanNext(state)
+    state.active = { decisionsFile: '/d.json', turns: 75, milliseconds: 60000 }
+    const brief = L.runPlanBrief(state, next)
+    assert.ok(brief.criteria.length === 4 && brief.criteria.every(c => !/\n|\s\s/.test(c)) && brief.context.includes(ticket), JSON.stringify(brief.criteria))
+    // A hand-written plan's multi-line criterion is collapsed too, for each task's setup and its grooming pass.
+    const hand = L.runPlanDefinition({ version: 1, id: 'p', tasks: [{ id: 'a', task: 'Do a', criteria: ['a works:\n- even empty'] }], acceptance: { verify: 'true', criteria: ['done'] } })
+    const handState = { plan: hand, decisions: [], tasks: { a: { attempts: 0 } }, groom: { enabled: true, tasks: { a: { status: 'pending' } } }, active: { decisionsFile: '/d.json', turns: 5, milliseconds: 60000 } }
+    assert.deepEqual(L.runPlanBrief(handState, hand.tasks[0]).criteria, ['a works: - even empty'])
+    assert.deepEqual(L.runPlanGroomArgs(handState, { id: 'a', resume: false }).criteria, ['a works: - even empty'])
+  })
+
+  test('milestone args: the change\'s own criteria go in each milestone\'s task as the whole work\'s, when the change was asked for', () => {
+    const { L, S } = archState()
+    S.factory.args = { task: S.task, criteria: ['no page is fetched twice', 'an interrupted\nsync resumes'] }
+    const task = L.milestoneArgs(S, S.milestones[0], '/r/room/final/A.md', []).task
+    assert.ok(task.includes('Acceptance criteria of the whole piece of work, which the milestones meet together (not this milestone\'s own; check them only where this milestone bears on them):\n- no page is fetched twice\n- an interrupted sync resumes'), task)
+    S.factory.intake.mode = 'design'
+    assert.ok(!L.milestoneArgs(S, S.milestones[0], '/r/room/final/A.md', []).task.includes('whole piece of work'), 'a design\'s criteria describe the design, not the code')
+  })
+
+  test('planMilestones: a milestone left out keeps the author\'s numbers for the findings, and its dependants inherit its dependencies', () => {
+    const { L, S } = archState()
+    S.milestones = L.planMilestones([
+      { title: 'A', task: 'a', criteria: ['ca'] },
+      { title: 'B', task: 'b', criteria: ['cb'] },
+      { title: 'gone', task: '', after: [1, 2] },
+      { title: 'gone too', task: ' ', after: [3] },
+      { title: 'D', task: 'd', criteria: ['cd'], after: [4] },
+    ])
+    assert.deepEqual(S.milestones.map(m => [m.n, m.title, m.after]), [[1, 'A', []], [2, 'B', []], [3, 'D', [1, 2]]], 'D depended on 4, which depended on 3, which depended on 1 and 2')
+    // The reviewers number milestones as the author's post does: 5 is D, now the third.
+    Object.assign(L.addClaim(S, { id: 'XS1', round: 'H', author: 'XS', kind: 'finding', target: 'A', severity: 'major', statement: 'D needs a lock' }), { status: 'verified', milestone: 5 })
+    Object.assign(L.addClaim(S, { id: 'XS2', round: 'H', author: 'XS', kind: 'finding', target: 'A', severity: 'major', statement: 'about the dropped one' }), { status: 'verified', milestone: 3 })
+    assert.deepEqual([1, 2, 3].map(n => L.milestoneFindings(S, 'A', n).map(c => c.id)), [[], [], ['XS1']])
+    const outcome = { kind: 'consensus', W: 'A', voters: ['A', 'B', 'C'], via: 'votes', round: 1 }
+    const audit = { ran: true, checked: true, reviews: {}, fixPass: false, gaps: [], addressed: [], rereviews: {} }
+    const ready = L.readiness(S, 'A', 'F', [], [])
+    const report = L.architectureReport(S, { outcome, W: S.seats[0], rows: L.rankPositions(S), ready, audit })
+    const res = L.architectureResult(S, { outcome, W: S.seats[0], rows: [], table: '', ready, audit, report, retro: null })
+    assert.deepEqual(res.final.standingFindings.map(f => [f.id, f.milestone]), [['XS1', 3], ['XS2', 0]])
+    assert.ok(report.markdown.includes('[XS1] major, milestone 3') && report.markdown.includes('(major, verified, milestone 3)'), report.markdown)
+    assert.ok(!report.markdown.includes('milestone 5'), report.markdown)
+  })
+
+  test('next steps: a valid plan that wasn\'t saved is written straight to the launch file, with no copy', () => {
+    const { L, S } = archState()
+    S.verify = 'make test'
+    S.milestones[1].working = 'resumes'
+    const x = L.milestoneRunPlan(S, S.seats[0])
+    const unsaved = L.architectureNextSteps(S, L.runPlanExport(x, false, 'the export turn returned nothing'))
+    assert.ok(unsaved.includes('write runPlan.plan as JSON to /repo/architecture-run-a.plan.json yourself') && !unsaved.includes('cp ') && !unsaved.includes('<the file you write>'), unsaved)
+    const saved = L.architectureNextSteps(S, L.runPlanExport(x, true, ''))
+    assert.ok(saved.includes('`cp /r/room/run-plan.json /repo/architecture-run-a.plan.json`'), saved)
+  })
+
+  test('run-plan export: limits derived from the milestones\' tiers and count, editable in the plan', () => {
+    const { L, S } = archState()
+    S.verify = 'make test'
+    S.milestones[1].working = 'resumes'
+    // One simple and one feature milestone: 17 + 63 turns, a grooming pass of 3 each, and the acceptance's 75.
+    const { limits } = L.milestoneRunPlan(S, S.seats[0]).plan
+    assert.deepEqual(limits, { maxTurns: 17 + 63 + 2 * 3 + 75, maxRunMin: 3 * (17 + 63 + 2 * 3 + 75), maxAttempts: 2, taskMaxTurns: 75, taskMaxRunMin: 225 })
+    S.milestones = L.planMilestones(Array.from({ length: 4 }, (_, i) => ({ task: `t${i}`, criteria: ['c'], tier: 'feature' })))
+    const four = L.milestoneRunPlan(S, S.seats[0])
+    assert.deepEqual([four.error, four.plan.limits.maxTurns, four.plan.limits.maxRunMin], ['', 4 * 66 + 75, 3 * (4 * 66 + 75)])
+    assert.deepEqual(L.runPlanDefinition(four.plan).limits, four.plan.limits, 'run-plan takes them as they are')
+    const fo = L.architectureNextSteps(S, L.runPlanExport(four, true, ''))
+    assert.ok(fo.includes(`${4 * 66 + 75} turns and ${3 * (4 * 66 + 75)} minutes in all, 75 turns and 225 minutes a task`) && !fo.includes('offer to raise') && !fo.includes('default limits'), fo)
   })
 
   test('planMilestones: a plan longer than asked for keeps every milestone, and the report says so', () => {

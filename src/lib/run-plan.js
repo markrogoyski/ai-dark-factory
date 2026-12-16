@@ -4,6 +4,10 @@
 // Factory task on the tier the plan gave it, as one task, as an Architecture milestone's own run does.
 const RUN_PLAN_OPTIONS = ['tier', 'tierConfirmed', 'noSplit', 'strategy', 'pair', 'author', 'reviewer', 'maxReviews', 'maxDesignReviews', 'lenses', 'rethink', 'arbiter', 'seats', 'simple', 'roles', 'panel', 'spec', 'audit', 'repair', 'effort', 'context', 'plan', 'verify', 'rounds', 'retro', 'evidence']
 
+// A criterion is one line: a setup lists each as one bullet, so a newline in one would read as more
+// criteria. Every word is kept; whitespace, newlines included, collapses to single spaces.
+function criterionText(c) { return String(c ?? '').replace(/\s+/g, ' ').trim() }
+
 function runPlanDefinition(S) {
   const fail = message => { throw new Error(`run-plan: ${message}`) }
   const object = x => x && typeof x === 'object' && !Array.isArray(x)
@@ -125,7 +129,7 @@ function runPlanGroomArgs(S, item) {
   const refs = Array.isArray(options.plan) ? options.plan : options.plan ? [options.plan] : []
   // The pass runs on roles.intake from the defaults or the task's args, else the host's intake.
   const intake = options.roles && typeof options.roles === 'object' ? options.roles.intake : undefined
-  return { task: task.task, criteria: task.criteria, ...(options.context ? { context: options.context } : {}), ...(refs.length ? { plan: refs } : {}),
+  return { task: task.task, criteria: task.criteria.map(criterionText), ...(options.context ? { context: options.context } : {}), ...(refs.length ? { plan: refs } : {}),
     ...(intake ? { roles: { intake } } : {}), ...(S.repo ? { repo: S.repo } : {}), ...caps }
 }
 
@@ -210,7 +214,7 @@ function runPlanBrief(S, task) {
   // A groomed ticket is the task text; the task's run re-checks it at its own revision.
   const groomed = task.id !== 'acceptance' && S.groom?.enabled && S.groom.tasks?.[task.id]?.status === 'ready' ? S.groom.tasks[task.id].ticket : null
   const rebuild = S.tasks[task.id]?.rebuildBrief
-  return { ...options, task: groomed || task.task, context, criteria: task.criteria, plan: [...refs, ...(rebuild ? [rebuild] : []), S.active.decisionsFile],
+  return { ...options, task: groomed || task.task, context, criteria: task.criteria.map(criterionText), plan: [...refs, ...(rebuild ? [rebuild] : []), S.active.decisionsFile],
     ...(task.workflow !== 'pair' ? { spec, ...(answer.tier ? { tier: answer.tier, tierConfirmed: true } : {}), ...(answer.noSplit ? { noSplit: true } : {}) } : {}),
     // The runner writes the acceptance task and its criteria: no user wording to shape into a goal.
     ...(task.id === 'acceptance' ? { mode: 'investigate', verify: S.plan.acceptance.verify, brief: false } : {}),

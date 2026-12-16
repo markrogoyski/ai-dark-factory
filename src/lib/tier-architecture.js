@@ -4,21 +4,30 @@
 
 // The milestones the final plan lists, made safe: each with a task, and each building only on
 // milestones before it. A tier other than simple is feature: a milestone is new work, and one too
-// big for a feature build is the sequencing review's to catch. The text is kept whole (trimmed):
-// task, criteria and what works become requirements of the milestone's own run and of the run-plan
-// export, so only the report shortens them. A plan longer than MAX_MILESTONES keeps every milestone,
-// and the report says so. A milestone with no task is left out (there is nothing to run), and
-// dependencies keep pointing at the milestones the author numbered.
+// big for a feature build is the sequencing review's to catch. The text is kept whole: task, criteria
+// and what works become requirements of the milestone's own run and of the run-plan export, so only
+// the report shortens them. A criterion is one line by contract (a setup lists each as one bullet),
+// so criteria and what works keep every word with their whitespace, newlines included, collapsed; a
+// task keeps its lines. A plan longer than MAX_MILESTONES keeps every milestone, and the report says
+// so. A milestone with no task is left out (there is nothing to run): the ones after it are
+// renumbered, each keeps the author's number as authored (the reviewers number milestones as the
+// author's post does), and a dependency on one left out becomes a dependency on what it built on.
 function planMilestones(list) {
   const all = Array.isArray(list) ? list : []
   const kept = all.map((m, i) => [m, i + 1]).filter(([m]) => m && String(m.task || '').trim())
   const number = new Map(kept.map(([, i], k) => [i, k + 1]))
-  return kept.map(([m], k) => ({
-    n: k + 1, title: String(m.title ?? '').replace(/\s+/g, ' ').trim() || `Milestone ${k + 1}`, task: String(m.task).trim(),
-    criteria: (Array.isArray(m.criteria) ? m.criteria : []).map(c => String(c ?? '').trim()).filter(Boolean),
-    after: [...new Set((Array.isArray(m.after) ? m.after : []).map(x => number.get(x)).filter(x => x && x <= k))],
+  // The milestones (new numbers) that author's milestone i builds on, through any left out.
+  const deps = (i, seen) => (all[i - 1] && Array.isArray(all[i - 1].after) ? all[i - 1].after : []).flatMap(x => {
+    if (!Number.isInteger(x) || x < 1 || x >= i || seen.has(x)) return []
+    seen.add(x)
+    return number.has(x) ? [number.get(x)] : deps(x, seen)
+  })
+  return kept.map(([m, i], k) => ({
+    n: k + 1, authored: i, title: criterionText(m.title) || `Milestone ${k + 1}`, task: String(m.task).trim(),
+    criteria: (Array.isArray(m.criteria) ? m.criteria : []).map(criterionText).filter(Boolean),
+    after: [...new Set(deps(i, new Set()))].sort((a, b) => a - b),
     tier: m.tier === 'simple' ? 'simple' : 'feature',
-    working: String(m.working ?? '').trim(),
+    working: criterionText(m.working),
   }))
 }
 
@@ -30,21 +39,43 @@ function taskless(list) {
 // One item of a list in a task's text, whole: a line that continues is indented under its dash.
 const listItem = t => `- ${String(t).trim().replace(/\n/g, '\n  ')}`
 
+// The plan's number for the milestone a review finding names: reviewers number the milestones as
+// the author's post does (authored). 0 for the plan as a whole, or a milestone left out.
+function findingMilestone(S, c) {
+  const m = c.milestone ? (S.milestones || []).find(m => (m.authored ?? m.n) === c.milestone) : null
+  return m ? m.n : 0
+}
+
 // Review findings that still stand against milestone n of L's plan.
 function milestoneFindings(S, L, n) {
-  return S.ledger.filter(c => isStanding(S, c) && c.target === L && c.milestone === n)
+  return S.ledger.filter(c => isStanding(S, c) && c.target === L && findingMilestone(S, c) === n)
+}
+
+// The user's own criteria, when the change itself was asked for: they describe the whole of the
+// work the milestones build. Otherwise they are the design's.
+function askedCriteria(S) {
+  const original = S.factory && S.factory.args || S.raw
+  return changeAsked(S) && Array.isArray(original.criteria) ? original.criteria.map(criterionText).filter(Boolean) : []
 }
 
 // A milestone's task, made to stand alone, with the final design as its reference document. With
 // criteria, its draft criteria go in the text: a Factory run of its own gets no criteria, so its
-// setup writes them. A run-plan task carries them as its criteria instead.
+// setup writes them. A run-plan task carries them as its criteria instead. The user's criteria for
+// the whole work follow, labelled as such. A request of one line is named inline; a longer one (a
+// groomed ticket, with headings and bullets) is quoted at the end, so its lines read as the
+// request's, not as this milestone's own requirements.
 function milestoneTask(S, m, design, findings, criteria) {
+  const request = String(S.task ?? '').trim()
+  const quoted = request.includes('\n')
   const lines = [m.task, '',
-    `This is milestone ${m.n} of ${S.milestones.length} of a larger piece of work: ${String(S.task ?? '').trim()}`,
+    `This is milestone ${m.n} of ${S.milestones.length} of a larger piece of work${quoted ? ', whose request is quoted at the end.' : `: ${request}`}`,
     `Its design is the reference document ${design}. Build this milestone only${m.after.length ? `; it builds on ${m.after.length === 1 ? 'milestone' : 'milestones'} ${listText(m.after.map(String))}, already done` : ''}.` +
       (m.working ? ` Once it lands: ${sentence(m.working)}` : '')]
   if (criteria && m.criteria.length) lines.push('', 'Draft acceptance criteria from the plan, to check against the code as it now is:', ...m.criteria.map(listItem))
   if (findings.length) lines.push('', 'Findings from the review of the plan that still stand against this milestone:', ...findings.map(c => listItem(c.statement)))
+  const whole = askedCriteria(S)
+  if (whole.length) lines.push('', 'Acceptance criteria of the whole piece of work, which the milestones meet together (not this milestone\'s own; check them only where this milestone bears on them):', ...whole.map(listItem))
+  if (quoted) lines.push('', 'The request for the whole piece of work, quoted:', ...request.split('\n').map(l => `> ${l}`.trimEnd()))
   return lines.join('\n')
 }
 
@@ -64,33 +95,52 @@ function milestoneArgs(S, m, design, findings) {
   return { ...milestoneOptions(S), task: milestoneTask(S, m, design, findings, true), plan: [design, ...S.plan], tier: m.tier, tierConfirmed: true, noSplit: true }
 }
 
+// The exported plan's run-plan limits, derived from what its tasks are documented to take, each at
+// the high end of its range with half again as headroom (fix passes, panel turns, stand-ins, the
+// goal stage's re-check): a simple milestone about 8-11 agent turns, so 17; a feature milestone
+// 27-42, so 63; a grooming pass 2, so 3; the final acceptance, a council investigation, about 30-50,
+// so 75. Live Factory feature runs took 46-59 turns. Minutes are 3 a turn, above every live run's
+// rate (about 1.7-3.0 minutes a turn). One task's caps fit its largest task, the acceptance
+// included; the plan's caps add every milestone, its grooming pass and the acceptance once. A
+// retried attempt is not budgeted: the user edits limits in the file, or raises them on resume.
+const PLAN_TURNS = { simple: 17, feature: 63, groom: 3, acceptance: 75 }
+const PLAN_MIN_PER_TURN = 3
+function milestoneLimits(ms) {
+  const taskMaxTurns = Math.max(PLAN_TURNS.acceptance, ...ms.map(m => PLAN_TURNS[m.tier]))
+  const maxTurns = ms.reduce((n, m) => n + PLAN_TURNS[m.tier] + PLAN_TURNS.groom, PLAN_TURNS.acceptance)
+  const minutes = turns => Math.min(10080, turns * PLAN_MIN_PER_TURN)
+  return { maxTurns, maxRunMin: minutes(maxTurns), maxAttempts: 2, taskMaxTurns, taskMaxRunMin: minutes(taskMaxTurns) }
+}
+
 // The milestone plan as a run-plan plan, to build every milestone in one /dark-factory:run-plan run
 // instead of one Factory run at a time. Each milestone is a Factory task (m1, m2, ...) with what its
 // own run would get: its task, the final design (in the defaults' plan), its confirmed tier, and its
 // draft criteria as the task's criteria (what works once it lands, when it lists none). The final
-// acceptance checks the work the plan was made for with this run's verification command. The plan
-// keeps run-plan's default limits. Checked with run-plan's own definition check, so a plan it would
-// refuse is caught here: error is its reason, '' when it would accept the plan. file: where this run
-// saves it, beside the design; launchFile: where it goes to run, since run-plan reads a plan only
-// from inside the repository and outside .council.
+// acceptance checks the work the plan was made for with this run's verification command: its
+// criteria are single lines that point at the request, which its context quotes whole, and the
+// user's own criteria when the change was asked for. Limits come from milestoneLimits. Checked with
+// run-plan's own definition check, so a plan it would refuse is caught here: error is its reason, ''
+// when it would accept the plan. file: where this run saves it, beside the design; launchFile: where
+// it goes to run, since run-plan reads a plan only from inside the repository and outside .council.
 function milestoneRunPlan(S, W) {
   const design = S.pos[W.L].post
   const id = `architecture-${S.run.runId}`.replace(/[^A-Za-z0-9_-]/g, '-').slice(0, 64)
   const options = Object.fromEntries(Object.entries(milestoneOptions(S)).filter(([k]) => RUN_PLAN_OPTIONS.includes(k)))
-  const original = S.factory && S.factory.args || S.raw
-  // The user's own criteria describe the change when the change was asked for; otherwise they are the design's.
-  const supplied = changeAsked(S) && Array.isArray(original.criteria) ? original.criteria.map(c => String(c ?? '').trim()).filter(Boolean) : []
+  const ms = S.milestones || []
+  const request = `The request this plan was made for, which the first acceptance criterion refers to:\n\n${String(S.task ?? '').trim()}`
   const plan = {
     version: 1, id,
+    limits: milestoneLimits(ms),
     defaults: { ...options, plan: [design, ...S.plan] },
-    tasks: (S.milestones || []).map(m => ({
+    tasks: ms.map(m => ({
       id: `m${m.n}`, title: m.title, task: milestoneTask(S, m, design, milestoneFindings(S, W.L, m.n), false),
       criteria: m.criteria.length ? m.criteria : m.working ? [m.working] : [],
       after: m.after.map(n => `m${n}`), workflow: 'factory', args: { tier: m.tier, tierConfirmed: true, noSplit: true },
     })),
     acceptance: {
       verify: S.verify,
-      criteria: [`Together the milestones deliver the work the plan was made for, as the design ${design} describes: ${String(S.task ?? '').trim()}`, ...supplied],
+      criteria: [`Together the milestones deliver the work the plan was made for, as the design ${design} describes; the request itself is quoted in full in the context.`, ...askedCriteria(S)],
+      args: { context: [options.context, request].filter(Boolean).join('\n\n') },
     },
   }
   let error = ''
@@ -133,7 +183,7 @@ function runPlanLine(S, x) {
 // How to build the milestones, for the orchestrator: one at a time with Factory, as always, or the
 // whole plan with run-plan when the export is valid. The user picks; neither starts unasked.
 function architectureNextSteps(S, x) {
-  const one = 'Those args hold the milestone\'s task with its draft criteria and any review findings still open against it, the final design as its plan document, and the tier the plan gave it, confirmed. ' +
+  const one = `Those args hold the milestone's task with its draft criteria${askedCriteria(S).length ? ', the user\'s criteria for the whole work' : ''} and any review findings still open against it, the final design as its plan document, and the tier the plan gave it, confirmed. ` +
     'If the user settles an open finding or question first, put the answer in the task. ' +
     'Each run starts from HEAD and stops on a dirty tree, so present each result as usual and wait for the user to commit it before the next milestone starts. '
   const factory = S.host === 'codex' ? 'For each, write milestones[i].args to an args file and launch the runner. ' : 'For each: Workflow({name: "dark-factory:factory", args: milestones[i].args}). '
@@ -141,18 +191,18 @@ function architectureNextSteps(S, x) {
     return 'Then offer to build the milestones one at a time, in order. Don\'t start one unasked, and don\'t chain them: the user decides after each. ' + factory + one +
       (x ? `There is no run-plan file: run-plan would refuse the exported plan (runPlan.error: ${oneLine(x.error, 300)}). Say so in one sentence, with what would fix it. ` : '')
   }
-  const file = x.planFile || '<the file you write>'
   const launch = S.host === 'codex' ? `launch the runner with --workflow run-plan --plan-file ${shp(x.launchFile)}` : `Workflow({name: "dark-factory:run-plan", args: {planFile: "${x.launchFile}", repo: "${S.run.repoRoot}"}})`
+  const l = x.plan.limits
   return 'Then offer the user two ways to build the milestones, and let the user pick; start neither unasked. ' +
     '(a) One at a time, in order, each as a Factory run of its own. Don\'t chain them yourself: the user decides after each. ' + factory + one +
     '(b) The whole plan in one run-plan run, the deliberate way to chain them: ' +
     (x.planFile ? `runPlan.planFile (${x.planFile}) holds` : 'runPlan.plan is') + ' a plan run-plan\'s own validator accepts, one Factory task per milestone (m1, m2, ...) with the same task, design and confirmed tier, ' +
-    'its draft criteria as the task\'s criteria, and a final acceptance that runs this run\'s verification command. ' +
-    (x.planFile ? '' : `It wasn't saved (runPlan.error), so if the user picks this, write runPlan.plan as JSON to ${x.launchFile} yourself instead of copying. `) +
-    `Run-plan reads a plan only from inside the repository and outside .council, so copy it there first: \`cp ${shp(file)} ${shp(x.launchFile)}\`; then ${launch}. ` +
+    'its draft criteria as the task\'s criteria, and a final acceptance that runs this run\'s verification command. Run-plan reads a plan only from inside the repository and outside .council: ' +
+    (x.planFile ? `copy it there first: \`cp ${shp(x.planFile)} ${shp(x.launchFile)}\`; ` : `it wasn't saved (runPlan.error), so if the user picks this, write runPlan.plan as JSON to ${x.launchFile} yourself; `) +
+    `then ${launch}. ` +
     'Run-plan grooms each task, then builds them in order, committing each verified task on the current branch: the user\'s choice authorizes those commits. ' +
-    'The plan keeps run-plan\'s default limits (200 turns and 120 minutes in all, 50 turns and 30 minutes a task), which a plan with feature milestones can outgrow: say so, and offer to raise limits in the copy before launching. ' +
-    'If the user settles an open finding or question first, put the answer in that task\'s task text in the copy. '
+    `The plan's limits (${l.maxTurns} turns and ${l.maxRunMin} minutes in all, ${l.taskMaxTurns} turns and ${l.taskMaxRunMin} minutes a task) are sized from its milestones' tiers with headroom, not measured on this repository, and a retried attempt is not budgeted: say so, and that they can be changed in the ${x.planFile ? 'copy' : 'file'} before launching. ` +
+    `If the user settles an open finding or question first, put the answer in that task's task text in the ${x.planFile ? 'copy' : 'file'}. `
 }
 
 // The request asked for the change itself, and got a plan: intake judged it too big for one
@@ -199,7 +249,7 @@ function architectureReport(S, o) {
   fin.push(`- **Neutral check of the final plan:** ${finalSummary(S, W.L)}`)
   if (S.declined.length) fin.push(`- **Declined:** ${S.declined.map(d => `${oneLine(d.ref, 80)}: ${oneLine(d.why, 160) || 'no reason given'}`).join('; ')}`)
   const open = S.ledger.filter(c => isStanding(S, c) && c.target === W.L)
-    .map(c => `standing finding [${c.id}] from ${who(S, c.author)} (${c.severity}, ${c.status}${c.milestone ? `, milestone ${c.milestone}` : ''}): ${oneLine(c.statement, 200)}`)
+    .map(c => `standing finding [${c.id}] from ${who(S, c.author)} (${c.severity}, ${c.status}${findingMilestone(S, c) ? `, milestone ${findingMilestone(S, c)}` : ''}): ${oneLine(c.statement, 200)}`)
   for (const q of S.questions.filter(q => !answered(S, q.id))) open.push(`assumption on [${q.id}] ${oneLine(q.text, 160)}: ${Object.entries(q.assumptions).map(([L, a]) => `${L} assumed ${oneLine(a, 120)}`).join('; ')}`)
   fin.push(open.length ? `- **Still open:**\n${open.map(x => `  - ${x}`).join('\n')}` : '- **Still open:** nothing.')
 
@@ -241,7 +291,7 @@ function architectureResult(S, o) {
     ...(runPlan ? { runPlan } : {}),
     final: {
       author: W.L, model: W.name, post: design, check: finalSummary(S, W.L), readiness: ready, criteria: S.pos[W.L].criteria, revised: audit.fixPass,
-      standingFindings: S.ledger.filter(c => isStanding(S, c) && c.target === W.L).map(c => ({ id: c.id, from: c.author, severity: c.severity, status: c.status, milestone: c.milestone || 0, statement: c.statement })),
+      standingFindings: S.ledger.filter(c => isStanding(S, c) && c.target === W.L).map(c => ({ id: c.id, from: c.author, severity: c.severity, status: c.status, milestone: findingMilestone(S, c), statement: c.statement })),
     },
     scorecards: {
       positions: o.rows,

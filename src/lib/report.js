@@ -186,7 +186,7 @@ function auditSection(S, W, audit) {
     for (const p of r ? r.probes : []) lines.push(`  - Probe: ${oneLine(p.change, 160)} → ${p.verdict}: ${oneLine(p.touches, 200)}`)
     const items = S.ledger.filter(c => c.author === a.id && c.round === 'H')
     for (const c of items) {
-      lines.push(`  - [${c.id}] ${c.kind === 'test' ? 'test' : `${c.severity}${c.judgment || c.status === 'judgment' ? ', judgment' : ''}${c.milestone ? `, milestone ${c.milestone}` : ''}`}: ${oneLine(c.statement, 240)} → ${auditOutcome(S, c, W.L, audit)}`)
+      lines.push(`  - [${c.id}] ${c.kind === 'test' ? 'test' : `${c.severity}${c.judgment || c.status === 'judgment' ? ', judgment' : ''}${findingMilestone(S, c) ? `, milestone ${findingMilestone(S, c)}` : ''}`}: ${oneLine(c.statement, 240)} → ${auditOutcome(S, c, W.L, audit)}`)
     }
     if (r && !items.length) lines.push('  - No findings.')
   }

@@ -6,6 +6,13 @@ The last line it prints is JSON: set hash to its "hash" and error to "". If a st
 {
   "version": 1,
   "id": "architecture-test-farch",
+  "limits": {
+    "maxTurns": 227,
+    "maxRunMin": 681,
+    "maxAttempts": 2,
+    "taskMaxTurns": 75,
+    "taskMaxRunMin": 225
+  },
   "defaults": {
     "plan": [
       "/tmp/proj/.council/test-farch/room/final3/A.md"
@@ -66,8 +73,11 @@ The last line it prints is JSON: set hash to its "hash" and error to "". If a st
   "acceptance": {
     "verify": "make test",
     "criteria": [
-      "Together the milestones deliver the work the plan was made for, as the design /tmp/proj/.council/test-farch/room/final3/A.md describes: Make the sync resumable across restarts, per endpoint, without re-downloading pages"
-    ]
+      "Together the milestones deliver the work the plan was made for, as the design /tmp/proj/.council/test-farch/room/final3/A.md describes; the request itself is quoted in full in the context."
+    ],
+    "args": {
+      "context": "The request this plan was made for, which the first acceptance criterion refers to:\n\nMake the sync resumable across restarts, per endpoint, without re-downloading pages"
+    }
   }
 }
 =====END FILE=====

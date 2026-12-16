@@ -70,7 +70,9 @@ tracked plan also has its `progress` field committed with each task.
 - `workflow` defaults to `factory`.
 - Task IDs are stable. `after` dependencies can appear in any order; missing IDs and cycles are
   rejected.
-- Each task and the final acceptance need explicit criteria.
+- Each task and the final acceptance need explicit criteria. A criterion is one line: whitespace in
+  one, newlines included, is collapsed to single spaces when it is handed to a task's run, its
+  grooming pass or the acceptance, since their setups list each criterion as one bullet.
 - The `limits` shown are the defaults. They count workflow model turns (including failed and
   explicit recovery turns, not retries inside a provider's CLI helper) and minutes. They are
   execution limits, not dollar forecasts.
@@ -96,9 +98,12 @@ tracked plan also has its `progress` field committed with each task.
 - An [Architecture result](factory.md#architecture) carries its milestones as a plan already
   (`runPlan`): one Factory task per milestone (`m1`, `m2`, ...) with its dependencies, confirmed
   tier and criteria, the reviewed design as a reference, and a final acceptance with the run's
-  verification command, checked by this validator in that run. Copy `runPlan.planFile` to
-  `runPlan.launchFile` (inside the repository, outside `.council`) and run that. It keeps the
-  default `limits`; a plan with several feature milestones may need more.
+  verification command, checked by this validator in that run. Its acceptance criteria are single
+  lines that point at the request, which `acceptance.args.context` quotes whole. Copy
+  `runPlan.planFile` to `runPlan.launchFile` (inside the repository, outside `.council`) and run
+  that. Its `limits` are sized from the milestones' tiers and count, at the high end of each tier's
+  documented turn range with half again as headroom, 3 minutes a turn
+  ([how](factory.md#architecture)); edit them in the copy before launching.
 
 ## Running it
 
