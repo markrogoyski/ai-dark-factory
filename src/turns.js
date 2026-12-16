@@ -456,15 +456,20 @@ async function auditRefix(W, o, audit) {
 // Factory only: one fresh auditor, from a vendor other than the fixer's where the auditors allow,
 // reviews what the second audit fix pass changed and whether the items it was for are fixed, with
 // the neutral check's gate result. Nothing more is fixed: its blocker and major findings go to the
-// panel, and one upheld leaves the run blocked; minor ones are reported. A pass that changed nothing
-// gets no review; a review that returns nothing, or a finding the panel can't rule on, leaves the
-// run incomplete. The Architecture tier's second revision isn't reviewed: it builds nothing, and
-// each milestone's own run reviews what it builds, with the plan's open findings in its args.
+// panel, and one upheld leaves the run blocked; minor and judgment ones are reported. A pass that
+// changed nothing gets no review, and what it was for still stands; a review that returns nothing,
+// or a finding the panel can't rule on, leaves the run incomplete. The Architecture tier's second
+// revision isn't reviewed: it builds nothing, and each milestone's own run reviews what it builds,
+// with the plan's open findings in its args.
 async function refixReview(W, audit, before) {
   if (tierProfile(S).architecture) return
   if (!refixChanged(S, W.L, before)) {
+    // The bytes the first pass left are the bytes its check ruled on: an item that still stood
+    // there cannot be fixed on these same bytes, even if the second check claims it is.
+    const kept = S.ledger.filter(c => c.kind === 'finding' && c.target === W.L && c.fixed && c.fixedIn === 'L')
+    for (const c of kept) { c.fixed = false; delete c.fixedIn }
     audit.refixReview = { outcome: 'unchanged', findings: [] }
-    log(`audit: the second fix pass changed nothing, so there is nothing to review`)
+    log(`audit: the second fix pass changed nothing, so there is nothing to review${kept.length ? `; ${kept.map(c => c.id).join(', ')} ${kept.length === 1 ? 'is' : 'are'} not fixed` : ''}`)
     return
   }
   const i = refixReviewer(S, W)
@@ -482,7 +487,8 @@ async function refixReview(W, audit, before) {
   const raised = S.ledger.filter(c => c.round === 'M')
   audit.refixReview = { lens: a.lens, model: a.name, outcome: 'reviewed', summary, findings: raised.map(c => c.id) }
   log(`audit: ${a.lens} review of the second fix pass: ${raised.length ? raised.map(storyItem).join('; ') : 'nothing new'}`)
-  const heavy = raised.filter(c => c.kind === 'finding' && W8[c.severity] >= 2).map(c => c.id)
+  // Judgment findings, which the prompt doesn't ask for, are reported, not adjudicated, as in the re-review.
+  const heavy = raised.filter(c => c.kind === 'finding' && !c.judgment && W8[c.severity] >= 2).map(c => c.id)
   if (!heavy.length) return
   applyPanel(S, heavy, await panelRun('M', heavy))
   const unruled = heavy.filter(id => !S.byId[id].ruledBy)

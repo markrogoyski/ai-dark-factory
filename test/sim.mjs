@@ -2672,13 +2672,26 @@ async function scenarioFactoryFeatureHard() {
   assert.ok(silent.result.report.markdown.includes(`- **Review of the second fix pass** (${lens}, ${silent.result.audit.refixReview.model}): returned nothing, so the pass went unreviewed.`))
   assert.ok(!silent.calls.some(c => c.role.kind === 'panel' && c.role.tag === 'refixreview'))
 
-  // The pass changed nothing (its snapshot's delta is empty): no review, and the run is ready.
+  // The review files a major judgment finding, which the prompt doesn't ask for: it isn't sent to
+  // the panel, it is reported as a judgment call, and it neither blocks the run nor leaves it incomplete.
+  const JUDGED = { summary: 'Holds, but I would restructure it.', tests: [], probes: [], findings: [
+    { severity: 'major', kind: 'judgment', statement: 'the budget read belongs in its own method', evidence: 'src/Budget.php:21' }] }
+  const jm = await factory('factory-refix-judgment', hard({ review: JUDGED }), { task: FEATURE_TASK }, { audit: true })
+  const [judged] = jm.result.audit.refixReview.findings
+  assert.ok(!jm.calls.some(c => c.role.kind === 'panel' && c.role.tag === 'refixreview'), 'a judgment finding is not adjudicated')
+  assert.deepEqual([jm.result.final.readiness.state, jm.result.final.standingFindings], ['ready', []], JSON.stringify(jm.result.final.readiness))
+  assert.ok(jm.result.report.markdown.includes(`[${judged}] major: the budget read belongs in its own method → a judgment call, not adjudicated (raised after the last fix)`), jm.result.report.markdown)
+
+  // The pass changed nothing (its snapshot's delta is empty): no review, and the check's claim that
+  // the same bytes now fix the item it was for doesn't hold: the item still stands and blocks.
   const same = await factory('factory-refix-unchanged', hard({ unchanged: true }), { task: FEATURE_TASK }, { audit: true })
   assert.ok(!same.calls.some(c => c.role.kind === 'refixreview'), 'nothing to review')
-  assert.deepEqual([same.result.final.readiness.state, same.result.audit.refixReview], ['ready', { outcome: 'unchanged', findings: [] }])
-  assert.ok(same.result.report.markdown.includes('- **Review of the second fix pass:** none needed: the pass changed nothing.'))
+  const sameXc = same.result.audit.items.find(i => i.id.startsWith('XC')).id
+  assert.deepEqual([same.result.final.readiness.state, same.result.final.readiness.blocked, same.result.audit.refixReview], ['blocked', [`standing major ${sameXc}`], { outcome: 'unchanged', findings: [] }], JSON.stringify(same.result.final.readiness))
+  assert.ok(same.result.report.markdown.includes('- **Review of the second fix pass:** none needed: the pass changed nothing.') &&
+    new RegExp(`\\[${sameXc}\\] major: .* → upheld.*; still stands against the final version`).test(same.result.report.markdown) && !same.result.report.markdown.includes('fixed in the second audit fix pass'), same.result.report.markdown)
   return 'four increments; a silent turn and a failing increment carried forward; scorecard pick; the tests lens\'s finding fixed and re-reviewed; the re-review\'s upheld major fixed in a second pass, checked and reviewed once from another vendor; ' +
-    'that review\'s upheld major blocks with no third pass, a dismissed one and a minor don\'t, a silent review leaves it incomplete, and an unchanged pass gets none'
+    'that review\'s upheld major blocks with no third pass, a dismissed one, a minor and a judgment call don\'t, a silent review leaves it incomplete, and an unchanged pass gets none and fixes nothing'
 }
 
 // ---------------------------------------------------------------- the Architecture tier
@@ -3019,7 +3032,7 @@ const AB_REQUIRED = {
   scenarioFactorySplit: { 'factory-split': ['-'], 'factory-split-whole': ['council:feature'], 'factory-split-one': ['council:feature'], 'factory-split-pinned': ['-'] },
   scenarioFactoryFeature: { 'factory-feature': ['council:feature'] },
   scenarioFactoryFeatureHard: { 'factory-feature-hard': ['council:feature'], 'factory-refix-upheld': ['council:feature'], 'factory-refix-dismissed': ['council:feature'],
-    'factory-refix-silent': ['council:feature'], 'factory-refix-unchanged': ['council:feature'] },
+    'factory-refix-silent': ['council:feature'], 'factory-refix-judgment': ['council:feature'], 'factory-refix-unchanged': ['council:feature'] },
   scenarioFactoryArchitecture: { 'factory-architecture': ['council:architecture'] },
   scenarioFactoryFeatureToArchitecture: { 'factory-feature-arch': ['council:feature>council:architecture'] },
   scenarioDirectCouncil: { 'direct-envelope': ['council:fix[0]'] },

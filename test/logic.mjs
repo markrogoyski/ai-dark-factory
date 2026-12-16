@@ -1708,6 +1708,34 @@ describe('the Feature tier', () => {
     council.pos.A = { ...council.pos.A, snapTag: 'final', suite: { ran: true, passed: true, tail: 'OK' } }
     assert.equal(C.measuredGateBlock(council, council.seats[0], 'final'), '', '/council is unchanged')
   })
+
+  test('a gate that passed only in the author\'s worktree is reported as failing in a clean checkout', () => {
+    const { L, S } = featureState()
+    const [A] = S.seats
+    S.pos.A.suite = { ran: true, passed: true, tail: 'OK', scratchFailed: true }
+    const b = L.measuredGateBlock(S, A, 'inc2')
+    assert.ok(!b.includes('and it passed') && b.includes('it failed in a clean checkout of it. Log: /r/logs/suite-A-inc2.log') &&
+      b.includes('It passed only when rerun in the author\'s worktree (/r/logs/suite-A-inc2-live.log)') && b.includes('your own checkout is clean, so expect the gate to fail there too'), b)
+  })
+
+  test('the first re-review is not called the last pass where a second fix pass may follow', () => {
+    const { L, S } = featureState()
+    const [A] = S.seats
+    S.auditedTag = 'inc2'
+    const j = () => L.auditPrompt(S, { ...S.auditors[0], threadless: true }, A, 'J')
+    assert.ok(L.auditRefixOn(S) && !j().includes('This is the last pass') && j().includes('goes to the author for one more, narrower fix pass, which a fresh auditor reviews'), j())
+    S.raw.arbiter = false
+    assert.ok(!L.auditRefixOn(S) && j().includes('This is the last pass and there is no further fix'), 'arbiter: false keeps the single pass')
+  })
+
+  test('an unruled re-review major is not reported as a minor', () => {
+    const { L, S } = featureState()
+    const audit = { addressed: [], testsAtAudit: {} }
+    const major = L.addClaim(S, { round: 'M', author: 'XC', kind: 'finding', target: 'A', severity: 'major', statement: 's' })
+    const minor = L.addClaim(S, { round: 'M', author: 'XC', kind: 'finding', target: 'A', severity: 'minor', statement: 't' })
+    assert.equal(L.auditOutcome(S, minor, 'A', audit), 'not adjudicated (minor, raised after the last fix)')
+    assert.equal(L.auditOutcome(S, major, 'A', audit), 'not ruled on (major, raised after the last fix)')
+  })
 })
 
 describe('the Architecture tier', () => {
@@ -1959,6 +1987,11 @@ describe('the Architecture tier', () => {
     const fix = L.auditFixPrompt(S, A, { upheld: [], disputed: [], failing: [], suggestions: [], suite: '', needed: true })
     assert.ok(fix.includes('# Revision pass') && fix.includes('each through one lens: grounding, sequencing and risk') && fix.includes('`milestones`') && !fix.includes('re-run the verification command'))
     assert.match(L.describe(S, L.addClaim(S, { round: 'J', author: 'XG', kind: 'finding', target: 'A', severity: 'major', statement: 's' })), /^re-review finding by the grounding reviewer against A's revised milestone plan/)
+    // A second revision may follow the re-review, so it isn't called the last pass.
+    const rr = L.auditPrompt(S, S.auditors[1], A, 'J')
+    assert.ok(!rr.includes('This is the last pass') && rr.includes('goes to the author for one more, narrower revision, which isn\'t reviewed again'), rr)
+    S.raw.arbiter = false
+    assert.ok(L.auditPrompt(S, S.auditors[1], A, 'J').includes('This is the last pass and there is no further revision'))
   })
 
   test('preflight: the factory names the auditors that use the failing vendor; the council\'s advice is unchanged', () => {

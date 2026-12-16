@@ -159,10 +159,10 @@ function auditOutcome(S, c, W, audit) {
     bits.push(c.status === 'open' ? 'not ruled on' : c.status === 'verified' ? 'a valid test' : rulingText(c, S.host === 'codex' ? 'the independent panel' : undefined))
     if (before) bits.push(`${before} on the audited version${audit.fixPass && now ? `, ${now} after the fix` : ''}`)
   } else if (c.judgment) {
-    bits.push(c.ruledBy.startsWith('panel') ? `the panel split, so it stays a judgment call: ${oneLine(c.note, 200)}` : 'a suggestion to the author, not adjudicated')
+    bits.push(c.ruledBy.startsWith('panel') ? `the panel split, so it stays a judgment call: ${oneLine(c.note, 200)}` : c.round === 'M' ? 'a judgment call, not adjudicated (raised after the last fix)' : 'a suggestion to the author, not adjudicated')
     if (taken) bits.push(`taken: ${oneLine(taken.how, 160)}`)
   } else if (c.status === 'open') {
-    bits.push(c.round === 'J' || c.round === 'M' ? 'not adjudicated (minor, raised after the last fix)' : 'not ruled on')
+    bits.push(c.round === 'J' || c.round === 'M' ? (W8[c.severity] >= 2 ? `not ruled on (${c.severity}, raised after the last fix)` : 'not adjudicated (minor, raised after the last fix)') : 'not ruled on')
   } else {
     bits.push(rulingText(c, S.host === 'codex' ? 'the independent panel' : undefined))
     if (c.fixed) bits.push(tierProfile(S).architecture ? `fixed in the ${c.fixedIn === 'L' ? 'second ' : ''}revision` : `fixed in the ${c.fixedIn === 'L' ? 'second ' : ''}audit fix pass`)

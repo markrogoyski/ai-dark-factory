@@ -23,8 +23,9 @@ Factory setup stores the full gate in `<runDir>/verify.sh` and explicit executio
   overrides, cwd, output, exit status and timing. `--suite-timeout` sets the gate deadline.
 - **Who runs it.** The neutral checker measures every snapshot it checks, once. A factory tier's
   auditors and reviewers get that measurement of the snapshot they review (pass or fail, the
-  command, its log and job record, the tail on failure) and are told not to rerun the full gate
-  without a specific reason, which they must state: three auditors running it at once on one
+  command, its log and job record, the tail on failure; a pass recorded only from the author's
+  worktree is given as the clean checkout's failure, with both logs) and are told not to rerun the
+  full gate without a specific reason, which they must state: three auditors running it at once on one
   machine slowed every probe and failed timing-sensitive tests. They run focused tests, probes and
   mutations instead. A snapshot with no recorded suite run leaves them to run the gate as before.
   `/council`'s audit is unchanged, and delivery verification always runs the gate again.

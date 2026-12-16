@@ -207,10 +207,10 @@ rerunning the gate. No fix follows, so the loop still ends there:
 
 | the review | the run |
 |---|---|
-| finds nothing, or only minor findings (reported, never adjudicated) | ready, if nothing else stands |
-| finds a blocker or major (including an item not fixed after all) | the panel rules on it: upheld, the run ends blocked on it; refuted, it is reported and doesn't block; split, the run is incomplete |
+| finds nothing, or only minor or judgment findings (reported, never adjudicated) | ready, if nothing else stands |
+| finds a blocker or major fact (including an item not fixed after all) | the panel rules on it: upheld, the run ends blocked on it; refuted, it is reported and doesn't block; split, the run is incomplete |
 | returns nothing, or the panel can't rule | incomplete |
-| isn't run, because the pass changed nothing (an empty delta, or the same tree) | as the neutral check left it |
+| isn't run, because the pass changed nothing (an empty delta, or the same tree) | the items it was for still stand, even where the neutral check ruled them fixed on the same bytes |
 
 It costs one auditor turn, and two panel turns when it finds a blocker or major. The review runs only
 where the second pass does, so `arbiter: false` turns both off. The Architecture tier's second

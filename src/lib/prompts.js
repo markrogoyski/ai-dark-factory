@@ -74,11 +74,17 @@ ${owner && a.id === owner.id ? 'You own the historical acceptance check. Inspect
 function measuredGateBlock(S, W, tag, alone = false) {
   const p = S.pos[W.L]
   if (!tierProfile(S).gated || S.mode !== 'implement' || p?.snapTag !== tag || !p.suite?.ran) return ''
+  // scratchFailed: the gate failed in the clean checkout and passed only when rerun in the author's
+  // worktree; the recorded tail is that worktree's pass, so the clean run's log is named instead.
+  const logs = `${S.run.runDir}/logs/suite-${W.L}-${tag}`, scratch = p.suite.passed && p.suite.scratchFailed
+  const result = scratch
+    ? `it failed in a clean checkout of it. Log: ${logs}.log (full record: ${S.run.runDir}/jobs/measure-${W.L}-${tag}/status.json); read its end for why. It passed only when rerun in the author's worktree (${logs}-live.log), so it depends on a file the snapshot doesn't contain, such as an ignored local config file, and your own checkout is clean, so expect the gate to fail there too.`
+    : `it ${p.suite.passed ? 'passed' : 'failed'}. Log: ${logs}.log (full record: ${S.run.runDir}/jobs/measure-${W.L}-${tag}/status.json).${p.suite.passed ? '' : `\nTail: ${oneLine(p.suite.tail, 600) || '(none)'}`}`
   return `
 
 # The gate result
 
-The neutral verifier ran \`${S.verify}\` on exactly this snapshot, and it ${p.suite.passed ? 'passed' : 'failed'}. Log: ${S.run.runDir}/logs/suite-${W.L}-${tag}.log (full record: ${S.run.runDir}/jobs/measure-${W.L}-${tag}/status.json).${p.suite.passed ? '' : `\nTail: ${oneLine(p.suite.tail, 600) || '(none)'}`}
+The neutral verifier ran \`${S.verify}\` on exactly this snapshot, and ${result}
 That is the gate result for this snapshot${!alone && S.auditors.length > 1 ? `, and the other ${tierProfile(S).changeReviewer}s are working on this machine now` : ''}. Don't rerun the full gate unless you have a specific reason to doubt that result, and then say why in your review. Run only the tests relevant to what you probe, and spend your time on targeted probes and mutation tests.`
 }
 
@@ -987,7 +993,7 @@ The author has since made one fix pass:
 - The author's account of it: ${postPath(S, W.L, 'I')}
 - A checkout of the fixed version: ${auditCheckout(S, a, 'J')}. If it doesn't exist yet, create it with \`${S.cli} materialize --run-dir ${shp(S.run.runDir)} --seat ${W.L} --label ${roundTag('I')} --name ${roundTag('J')}-${auditSlot(a)}\`.
 
-Review only what the fix changed: defects it introduced, and fixes that don't fix what they claim to. Don't re-file findings the fix left alone, and don't widen the review to code the fix didn't touch. This is the last pass and there is no further fix, so what you find here is reported to the user as it is ruled. File fact findings only, each with evidence (a file:line, or a command and the real tail of its output). Leave \`tests\` and \`probes\` empty.${measuredGateBlock(S, W, roundTag('I'))}
+Review only what the fix changed: defects it introduced, and fixes that don't fix what they claim to. Don't re-file findings the fix left alone, and don't widen the review to code the fix didn't touch. ${auditRefixOn(S) ? 'A blocker or major finding here that the adjudicators don\'t refute goes to the author for one more, narrower fix pass, which a fresh auditor reviews; nothing is fixed after that. Minor findings are reported to the user as they are.' : 'This is the last pass and there is no further fix, so what you find here is reported to the user as it is ruled.'} File fact findings only, each with evidence (a file:line, or a command and the real tail of its output). Leave \`tests\` and \`probes\` empty.${measuredGateBlock(S, W, roundTag('I'))}
 
 Write your review to ${auditPost(S, a, 'J')}.`
     + auditEvidenceBlock(S, a, W, roundTag('I'))
@@ -1093,7 +1099,7 @@ The author has since revised the plan once:
 - The revised design and milestone plan: ${postPath(S, W.L, 'I')}
 - The version you reviewed: ${S.run.room}/${S.auditedTag}/${W.L}.md
 
-Review only what the revision changed: problems it introduced, and revisions that don't fix what they claim to. Don't re-file findings the revision left alone, and don't widen the review to parts it didn't touch. This is the last pass and there is no further revision, so what you find here is reported to the user as it is ruled. File fact findings only, each with evidence (a file:line, or a command and the real tail of its output) and, in \`milestone\`, the milestone it is about (0 for the plan as a whole). Don't write any file: your review is your output.`
+Review only what the revision changed: problems it introduced, and revisions that don't fix what they claim to. Don't re-file findings the revision left alone, and don't widen the review to parts it didn't touch. ${auditRefixOn(S) ? 'A blocker or major finding here that the adjudicators don\'t refute goes to the author for one more, narrower revision, which isn\'t reviewed again. Minor findings are reported to the user as they are.' : 'This is the last pass and there is no further revision, so what you find here is reported to the user as it is ruled.'} File fact findings only, each with evidence (a file:line, or a command and the real tail of its output) and, in \`milestone\`, the milestone it is about (0 for the plan as a whole). Don't write any file: your review is your output.`
 }
 
 function auditPrompt(S, a, W, round, items = []) {
